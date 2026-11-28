@@ -175,6 +175,7 @@ header {
 #radio-genreD:checked ~ header .genre-links label[for="radio-genreD"],
 #radio-genreE:checked ~ header .genre-links label[for="radio-genreE"],
 #radio-genreF:checked ~ header .genre-links label[for="radio-genreF"],
+#radio-genreH:checked ~ header .genre-links label[for="radio-genreH"],
 #radio-genreG:checked ~ header .genre-links label[for="radio-genreG"] {
   background: linear-gradient(135deg, #0076ff 0%, #00d2ff 100%);
   color: #ffffff;
@@ -236,6 +237,7 @@ nav {
 #radio-genreD:checked ~ .container nav .list-genreD,
 #radio-genreE:checked ~ .container nav .list-genreE,
 #radio-genreF:checked ~ .container nav .list-genreF,
+#radio-genreH:checked ~ .container nav .list-genreH,
 #radio-genreG:checked ~ .container nav .list-genreG {
   display: block;
 }
@@ -871,6 +873,7 @@ main:has(:target) #default-content {
   #radio-genreD:checked ~ .container nav .list-genreD .mobile-genre-title,
   #radio-genreE:checked ~ .container nav .list-genreE .mobile-genre-title,
   #radio-genreF:checked ~ .container nav .list-genreF .mobile-genre-title,
+  #radio-genreH:checked ~ .container nav .list-genreH .mobile-genre-title,
   #radio-genreG:checked ~ .container nav .list-genreG .mobile-genre-title {
     position: sticky;
     top: calc(var(--header-h, 49px) - 60px);
@@ -900,6 +903,7 @@ main:has(:target) #default-content {
   #radio-genreD:checked ~ .container nav .list-genreD a,
   #radio-genreE:checked ~ .container nav .list-genreE a,
   #radio-genreF:checked ~ .container nav .list-genreF a,
+  #radio-genreH:checked ~ .container nav .list-genreH a,
   #radio-genreG:checked ~ .container nav .list-genreG a { display: block; }
 
   #radio-genreA:checked ~ .container nav .list-genreA .toggle-icon,
@@ -908,6 +912,7 @@ main:has(:target) #default-content {
   #radio-genreD:checked ~ .container nav .list-genreD .toggle-icon,
   #radio-genreE:checked ~ .container nav .list-genreE .toggle-icon,
   #radio-genreF:checked ~ .container nav .list-genreF .toggle-icon,
+  #radio-genreH:checked ~ .container nav .list-genreH .toggle-icon,
   #radio-genreG:checked ~ .container nav .list-genreG .toggle-icon { display: flex; }
 
   /* スマホでは .content-box を position:static に戻してフローに乗せる */
