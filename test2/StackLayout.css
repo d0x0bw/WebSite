@@ -496,8 +496,8 @@ nav a.sub-link {
   position: absolute;
   right: 0;
   top: 0;
+  bottom: 0;    /* 作品タイトルの行の高さいっぱいに広げる（タイトルが2行になっても▼が上下の真ん中に来る） */
   width: 45px;
-  height: 49px; /* a タグの高さに合わせて調整 */
   cursor: pointer;
   display: flex;
   align-items: center;
