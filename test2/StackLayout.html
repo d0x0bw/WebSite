@@ -3835,6 +3835,80 @@
       ・HOME 選択時は #default-content だけが表示される
       ============================================================ -->
     <main><div id="default-content" class="content-box">
+        <!-- ホーム画面のアニメーション（StackLayout.css の 12. を参照）
+             6つのうち data-show の1つだけが表示される。JSがあればページを開くたびにランダムで選ぶ
+             （fs=フィルムストリップ cd=カウントダウン pj=映写機の光 rl=フィルムリール cb=カチンコ of=古いフィルム） -->
+        <div class="rc-home-hero" data-show="fs">
+      <!-- 1. フィルムストリップ -->
+      <div class="rc-hero fs" aria-hidden="true">
+        <div class="fs-strip fs-a"><div class="fs-track">
+          <span class="fs-frame">ANIME</span><span class="fs-frame">SF</span><span class="fs-frame">DRAMA</span><span class="fs-frame">ACTION</span><span class="fs-frame">SUSPENSE</span><span class="fs-frame">DOCUMENTARY</span><span class="fs-frame">NOVEL</span>
+          <span class="fs-frame">ANIME</span><span class="fs-frame">SF</span><span class="fs-frame">DRAMA</span><span class="fs-frame">ACTION</span><span class="fs-frame">SUSPENSE</span><span class="fs-frame">DOCUMENTARY</span><span class="fs-frame">NOVEL</span>
+        </div></div>
+        <div class="fs-strip fs-b"><div class="fs-track">
+          <span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span>
+          <span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span><span class="fs-frame"></span>
+        </div></div>
+        <div class="fs-center"><div><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div></div>
+      </div>
+      <!-- 2. カウントダウン・リーダー -->
+      <div class="rc-hero cd" aria-hidden="true">
+        <div class="cd-leader">
+          <div class="cd-sweep"></div><div class="cd-ring"></div><div class="cd-ring"></div><div class="cd-cross"></div>
+          <div class="cd-num"><span>3</span><span>2</span><span>1</span></div>
+        </div>
+        <div class="cd-reveal"><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div>
+        <div class="cd-flash"></div>
+      </div>
+      <!-- 3. 映写機の光 -->
+      <div class="rc-hero pj" aria-hidden="true">
+        <div class="pj-projector"><span class="pj-reel"></span><span class="pj-reel"></span></div>
+        <div class="pj-beam"></div>
+        <span class="pj-dust" style="--x:22%;--y:48%;--d:6s;--dx:60px;--dy:-24px"></span>
+        <span class="pj-dust" style="--x:30%;--y:44%;--d:8s;--delay:-2s;--dx:40px;--dy:30px"></span>
+        <span class="pj-dust" style="--x:38%;--y:52%;--d:7s;--delay:-4s;--dx:-30px;--dy:-40px"></span>
+        <span class="pj-dust" style="--x:45%;--y:38%;--d:9s;--delay:-1s;--dx:50px;--dy:20px"></span>
+        <span class="pj-dust" style="--x:52%;--y:60%;--d:6.5s;--delay:-3s;--dx:-40px;--dy:-30px"></span>
+        <span class="pj-dust" style="--x:58%;--y:30%;--d:8.5s;--delay:-5s;--dx:30px;--dy:40px"></span>
+        <span class="pj-dust" style="--x:64%;--y:66%;--d:7.5s;--delay:-6s;--dx:-50px;--dy:-20px"></span>
+        <span class="pj-dust" style="--x:70%;--y:42%;--d:6s;--delay:-2.5s;--dx:40px;--dy:-30px"></span>
+        <span class="pj-dust" style="--x:34%;--y:56%;--d:9s;--delay:-7s;--dx:30px;--dy:-50px"></span>
+        <span class="pj-dust" style="--x:48%;--y:50%;--d:7s;--delay:-3.5s;--dx:-20px;--dy:40px"></span>
+        <div class="pj-screen"><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div>
+      </div>
+      <!-- 4. フィルムリール -->
+      <div class="rc-hero rl" aria-hidden="true">
+        <div class="rl-reels">
+          <svg class="rl-film" viewBox="0 0 420 170" aria-hidden="true">
+            <path class="base"  d="M75 150 C 140 190, 280 190, 345 150"/>
+            <path class="holes" d="M75 150 C 140 190, 280 190, 345 150"/>
+          </svg>
+          <div class="rl-reel left"></div><div class="rl-reel right"></div>
+        </div>
+        <div class="rl-text"><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div>
+      </div>
+      <!-- 5. カチンコ -->
+      <div class="rc-hero cb" aria-hidden="true">
+        <div class="cb-board">
+          <div class="cb-stick"></div><div class="cb-top"></div>
+          <div class="cb-body">
+            <b>REPORTAGE CINÉMA</b>
+            <div class="cb-row"><span>SCENE</span><span>HOME</span></div>
+            <div class="cb-row"><span>TAKE</span><span>01</span></div>
+            <div class="cb-row"><span>ROLL</span><span>∞</span></div>
+          </div>
+        </div>
+        <div class="cb-text"><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div>
+      </div>
+      <!-- 6. 古いフィルム -->
+      <div class="rc-hero of" aria-hidden="true">
+        <div class="of-center"><p class="rc-title">Reportage Cinéma</p><p class="rc-sub">私的映画データベース</p></div>
+        <div class="of-grain"></div>
+        <span class="of-scratch"></span><span class="of-scratch"></span>
+        <div class="of-flicker"></div><div class="of-vignette"></div>
+      </div>
+        </div>
+
         <h2>ジャンルの選択</h2>
         <div class="content-section layout-wide">
           <p>
@@ -61085,6 +61159,27 @@
       window.addEventListener('resize', () => {
         if (navWidth > navMax()) setNavWidth(navWidth, false);
       });
+    }
+
+
+    // ── 10. ホーム画面のアニメーションをランダムで選ぶ ────────────────
+    // src/default-content.html の .rc-home-hero に6種類のアニメーションが入っている。
+    // ページを開いた時と、HOME に戻った時に、ひとつをランダムで選んで data-show に入れる
+    // （HOME に戻った時は、直前と同じものが続かないようにする）。
+    // JSオフの時は HTML に書いた data-show="fs"（フィルムストリップ）のまま表示される。
+    const homeHero = document.querySelector('.rc-home-hero');
+    if (homeHero) {
+      const variants = [...homeHero.querySelectorAll(':scope > .rc-hero')]
+        .map(el => ['fs', 'cd', 'pj', 'rl', 'cb', 'of'].find(k => el.classList.contains(k)))
+        .filter(Boolean);
+      function pickHomeHero(avoidSame) {
+        let choices = variants;
+        if (avoidSame && variants.length > 1) choices = variants.filter(v => v !== homeHero.dataset.show);
+        homeHero.dataset.show = choices[Math.floor(Math.random() * choices.length)];
+      }
+      pickHomeHero(false);
+      const homeRadio = document.getElementById('radio-home');
+      if (homeRadio) homeRadio.addEventListener('change', () => { if (homeRadio.checked) pickHomeHero(true); });
     }
 
   }); // DOMContentLoaded ここまで
