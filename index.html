@@ -59,7 +59,7 @@
        季節イベントごとの配色（JSが body にクラスを付与）
        ========================================== */
 
-    /* クリスマス・正月（12/24〜1/6）。背景は Snowfall と同じ色 */
+    /* クリスマス・正月（デフォルト12/20〜1/6）。背景は Snowfall と同じ色 */
     body.is-christmas {
       --bg: #050a18;
       /* 背景は Snowfall と同じ夜空のグラデーション（上 #050a18 → 下 #1a2a44）。
@@ -97,7 +97,63 @@
       --fill-opacity: 0.6;
     }
 
-    /* 花火（デフォルト8/21〜8/25）背後の花火が滲まないようぼかしなし */
+    /* 梅雨・紫陽花（デフォルト6/1〜6/30）。雨の夜の青紫 */
+    body.is-tsuyu {
+      --bg: #141a2e;
+      background-image: linear-gradient(180deg, #121830 0%, #2a2346 100%);
+      background-attachment: fixed;
+      --text: #ffffff;
+      --heading: #ffffff;
+      --title: #a5b4fc;
+      --desc: #e0e0e0;
+      --card-bg: rgba(255, 255, 255, 0.04);
+      --card-bg-hover: rgba(255, 255, 255, 0.10);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      --card-shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.4);
+      --tile-bg: rgba(255, 255, 255, 0.1);
+      --fill: #8b7fe0; /* ホバーで広がる円の色（紫陽花の青紫） */
+      --fill-opacity: 0.6;
+    }
+
+    /* 七夕（デフォルト7/1〜7/7）天の川が滲まないようぼかしなし */
+    body.is-tanabata {
+      --bg: #050a1c;
+      --text: #ffffff;
+      --heading: #ffffff;
+      --title: #ffd166;
+      --desc: #e0e0e0;
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --card-bg-hover: rgba(255, 255, 255, 0.09);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      --card-shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.4);
+      --tile-bg: rgba(255, 255, 255, 0.1);
+      --blur: 0px;
+      --fill: #d99a1e; /* ホバーで広がる円の色（星の金色） */
+      --fill-opacity: 0.6;
+    }
+
+    /* 夏の海（デフォルト7/15〜8/20）。水面の明るい青から深い藍へ */
+    body.is-sea {
+      --bg: #064566;
+      background-image: linear-gradient(180deg, #0a6d8f 0%, #064566 45%, #021a2e 100%);
+      background-attachment: fixed;
+      --text: #ffffff;
+      --heading: #ffffff;
+      --title: #7ee8fa;
+      --desc: #e6f7ff;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-bg-hover: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.18);
+      --card-shadow: 0 8px 24px rgba(0, 20, 40, 0.3);
+      --card-shadow-hover: 0 14px 34px rgba(0, 20, 40, 0.4);
+      --tile-bg: rgba(255, 255, 255, 0.12);
+      --fill: #1fa2c4; /* ホバーで広がる円の色（海の青） */
+      --fill-opacity: 0.6;
+    }
+
+    /* 花火（デフォルト8/21〜9/6）背後の花火が滲まないようぼかしなし */
     body.is-fireworks {
       --bg: #05050d;
       --text: #ffffff;
@@ -115,7 +171,7 @@
       --fill-opacity: 0.6;
     }
 
-    /* 桜（デフォルト3/27〜4/7） */
+    /* 桜（デフォルト3/24〜4/7） */
     body.is-sakura {
       --bg: #2a1a2e;
       --text: #ffffff;
@@ -132,7 +188,7 @@
       --fill-opacity: 0.6;
     }
 
-    /* 星空・流れ星（デフォルト10/1〜11/30）ぼかしなし */
+    /* 星空・流れ星（デフォルト1/11〜2/28）ぼかしなし */
     body.is-starrynight {
       --bg: #05070f;
       --text: #ffffff;
@@ -579,6 +635,48 @@
         </div>
       </div>
 
+      <div class="period-event" data-event="tsuyu">
+        <div class="period-event-title">🌂 梅雨・紫陽花</div>
+        <div class="period-fields">
+          <label>開始
+            <input type="number" class="p-input" data-field="startMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="startDay" min="1" max="31">日
+          </label>
+          <label>終了
+            <input type="number" class="p-input" data-field="endMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="endDay" min="1" max="31">日
+          </label>
+        </div>
+      </div>
+
+      <div class="period-event" data-event="tanabata">
+        <div class="period-event-title">🎋 七夕</div>
+        <div class="period-fields">
+          <label>開始
+            <input type="number" class="p-input" data-field="startMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="startDay" min="1" max="31">日
+          </label>
+          <label>終了
+            <input type="number" class="p-input" data-field="endMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="endDay" min="1" max="31">日
+          </label>
+        </div>
+      </div>
+
+      <div class="period-event" data-event="sea">
+        <div class="period-event-title">🌊 夏の海</div>
+        <div class="period-fields">
+          <label>開始
+            <input type="number" class="p-input" data-field="startMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="startDay" min="1" max="31">日
+          </label>
+          <label>終了
+            <input type="number" class="p-input" data-field="endMonth" min="1" max="12">月
+            <input type="number" class="p-input" data-field="endDay" min="1" max="31">日
+          </label>
+        </div>
+      </div>
+
       <div class="period-event" data-event="fireworks">
         <div class="period-event-title">🎆 花火</div>
         <div class="period-fields">
@@ -653,7 +751,7 @@
           <img src="./icon/icon5.png" alt="Reportage Cinéma">
           <div class="menu-text">
             <div class="menu-title">Reportage Cinéma</div>
-            <p>私的映画データベース...地味に更新中🎥</p>
+            <p>私的映画データベース...地味に更新中🎥<br>映画より小説が多くなってきた...😅</p>
           </div>
         </a>
       </li>
@@ -710,11 +808,14 @@
 
   // デフォルトの有効期間（隠しパネルで保存していないブラウザでは、この値が使われる）
   const DEFAULT_EVENT_SETTINGS = {
-    christmas:   { startMonth: 12, startDay: 24, endMonth: 1,  endDay: 6,  label: 'クリスマス' },
-    sakura:      { startMonth: 3,  startDay: 27, endMonth: 4,  endDay: 7,  label: '桜' },
+    christmas:   { startMonth: 12, startDay: 20, endMonth: 1,  endDay: 6,  label: 'クリスマス' },
+    sakura:      { startMonth: 3,  startDay: 24, endMonth: 4,  endDay: 7,  label: '桜' },
     firefly:     { startMonth: 5,  startDay: 9,  endMonth: 5,  endDay: 23, label: '蛍' },
-    fireworks:   { startMonth: 8,  startDay: 21, endMonth: 8,  endDay: 25, label: '花火' },
-    starrynight: { startMonth: 10, startDay: 1,  endMonth: 11, endDay: 30, label: '星空・流れ星' } // 星空がきれいな秋を初期値とする。パネルから変更可
+    tsuyu:       { startMonth: 6,  startDay: 1,  endMonth: 6,  endDay: 30, label: '梅雨・紫陽花' },
+    tanabata:    { startMonth: 7,  startDay: 1,  endMonth: 7,  endDay: 7,  label: '七夕' },  // 7/7 当日だけ「かささぎの橋」の光が渡る
+    sea:         { startMonth: 7,  startDay: 15, endMonth: 8,  endDay: 20, label: '夏の海' },
+    fireworks:   { startMonth: 8,  startDay: 21, endMonth: 9,  endDay: 6,  label: '花火' },
+    starrynight: { startMonth: 1,  startDay: 11, endMonth: 2,  endDay: 28, label: '星空・流れ星' } // 空気が澄んで星がよく見える冬（正月明け〜2月）を初期値とする。パネルから変更可
   };
 
   function cloneDefaultSettings() {
@@ -827,7 +928,7 @@
     return `${s.startMonth}/${s.startDay}〜${s.endMonth}/${s.endDay}`;
   }
 
-  // 1. クリスマス・正月期間判定（設定可能・デフォルト12月24日〜1月6日）
+  // 1. クリスマス・正月期間判定（設定可能・デフォルト12月20日〜1月6日）
   function isChristmasSeason(date) {
     const s = eventSettings.christmas;
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
@@ -839,19 +940,37 @@
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
   }
 
-  // 3. 花火イベント判定（設定可能・デフォルト8月21日〜8月25日）
+  // 2-2. 梅雨・紫陽花イベント判定（設定可能・デフォルト6月1日〜6月30日）
+  function isTsuyuSeason(date) {
+    const s = eventSettings.tsuyu;
+    return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
+  }
+
+  // 2-3. 七夕イベント判定（設定可能・デフォルト7月1日〜7月7日）
+  function isTanabataSeason(date) {
+    const s = eventSettings.tanabata;
+    return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
+  }
+
+  // 2-4. 夏の海イベント判定（設定可能・デフォルト7月15日〜8月20日）
+  function isSeaSeason(date) {
+    const s = eventSettings.sea;
+    return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
+  }
+
+  // 3. 花火イベント判定（設定可能・デフォルト8月21日〜9月6日）
   function isFireworksSeason(date) {
     const s = eventSettings.fireworks;
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
   }
 
-  // 4. 桜イベント判定（設定可能・デフォルト3月27日〜4月7日）
+  // 4. 桜イベント判定（設定可能・デフォルト3月24日〜4月7日）
   function isSakuraSeason(date) {
     const s = eventSettings.sakura;
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
   }
 
-  // 5. 星空・流れ星イベント判定（設定可能・デフォルト10月1日〜11月30日）
+  // 5. 星空・流れ星イベント判定（設定可能・デフォルト1月11日〜2月28日）
   function isStarryNightSeason(date) {
     const s = eventSettings.starrynight;
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
@@ -864,7 +983,7 @@
     const formattedDateMsg = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
 
     // 初期化（クラス解除＆過去エフェクト停止）
-    document.body.classList.remove('is-christmas', 'is-firefly', 'is-fireworks', 'is-sakura', 'is-starrynight');
+    document.body.classList.remove('is-christmas', 'is-firefly', 'is-tsuyu', 'is-tanabata', 'is-sea', 'is-fireworks', 'is-sakura', 'is-starrynight');
     decors.forEach(el => el.style.display = 'none');
     stopEffect();
 
@@ -881,6 +1000,19 @@
       setStatus(message, `⭕ ${formattedDateMsg}: 蛍イベント期間内です（${formatPeriod(eventSettings.firefly)}）。蛍エフェクトを有効化します。`, true);
       document.body.classList.add('is-firefly');
       startEffect('firefly');
+    } else if (isTsuyuSeason(date)) {
+      setStatus(message, `⭕ ${formattedDateMsg}: 梅雨・紫陽花イベント期間内です（${formatPeriod(eventSettings.tsuyu)}）。雨と紫陽花のエフェクトを有効化します。`, true);
+      document.body.classList.add('is-tsuyu');
+      startEffect('rain');
+    } else if (isTanabataSeason(date)) {
+      tanabataNight = date.getMonth() === 6 && date.getDate() === 7;   // 7月7日だけ、かささぎの橋の光が渡る
+      setStatus(message, `⭕ ${formattedDateMsg}: 七夕イベント期間内です（${formatPeriod(eventSettings.tanabata)}）。天の川と夏の大三角のエフェクトを有効化します${tanabataNight ? '（今日は七夕当日なので、彦星から織姫星へ光が渡ります）' : ''}。`, true);
+      document.body.classList.add('is-tanabata');
+      startEffect('tanabata');
+    } else if (isSeaSeason(date)) {
+      setStatus(message, `⭕ ${formattedDateMsg}: 夏の海イベント期間内です（${formatPeriod(eventSettings.sea)}）。水中の光と泡のエフェクトを有効化します。`, true);
+      document.body.classList.add('is-sea');
+      startEffect('sea');
     } else if (isFireworksSeason(date)) {
       setStatus(message, `⭕ ${formattedDateMsg}: 花火イベント期間内です（${formatPeriod(eventSettings.fireworks)}）。花火エフェクトを有効化します。`, true);
       document.body.classList.add('is-fireworks');
@@ -890,7 +1022,7 @@
       document.body.classList.add('is-starrynight');
       startEffect('starrynight');
     } else {
-      setStatus(message, `❌ ${formattedDateMsg}: イベント期間外です（クリスマス:${formatPeriod(eventSettings.christmas)}、桜:${formatPeriod(eventSettings.sakura)}、蛍:${formatPeriod(eventSettings.firefly)}、花火:${formatPeriod(eventSettings.fireworks)}、星空・流れ星:${formatPeriod(eventSettings.starrynight)}）。`, false);
+      setStatus(message, `❌ ${formattedDateMsg}: イベント期間外です（クリスマス:${formatPeriod(eventSettings.christmas)}、桜:${formatPeriod(eventSettings.sakura)}、蛍:${formatPeriod(eventSettings.firefly)}、梅雨・紫陽花:${formatPeriod(eventSettings.tsuyu)}、七夕:${formatPeriod(eventSettings.tanabata)}、夏の海:${formatPeriod(eventSettings.sea)}、花火:${formatPeriod(eventSettings.fireworks)}、星空・流れ星:${formatPeriod(eventSettings.starrynight)}）。`, false);
     }
   }
 
@@ -1426,6 +1558,12 @@
       }
     } else if (mode === 'starrynight') {
       initNightSky();
+    } else if (mode === 'rain') {
+      initRain();
+    } else if (mode === 'tanabata') {
+      initTanabata();
+    } else if (mode === 'sea') {
+      initSea();
     }
   }
 
@@ -1797,12 +1935,12 @@
     ctx.drawImage(getGlowSprite(), x - r, y - r, r * 2, r * 2);
   }
 
-  // 背景の瞬く星屑を描画
-  function drawNightBackgroundStars() {
+  // 背景の瞬く星屑を描画（stars を省くと星空イベントの星。七夕では七夕用の星を渡す）
+  function drawNightBackgroundStars(stars = nightStars) {
     const now = Date.now();
     const glow = STARRY_CONFIG.glowScale;
     ctx.fillStyle = 'white';
-    for (const star of nightStars) {
+    for (const star of stars) {
       let alpha = star.baseAlpha + Math.sin(now * (star.flickerSpeed * STARRY_CONFIG.twinkleSpeed) + star.flickerOffset) * 0.3;
       alpha = Math.min(1, Math.max(0, alpha));
       const x = star.fx * viewW;
@@ -1944,6 +2082,446 @@
     } else if (Math.random() < perFrames(0.004 * STARRY_CONFIG.meteorFreq, k)) {
       resetNightMeteor(nightMeteor);
     }
+  }
+
+  // ==========================================
+  // 梅雨・紫陽花の演出
+  //   斜めに降る雨、画面の下で広がる波紋、
+  //   その奥にぼんやり浮かぶ紫陽花色の光の玉
+  // ==========================================
+  const RAIN_CONFIG = {
+    drops: 220,         // 雨粒の数
+    slant: 0.18,        // 雨の傾き（右下へ。0でまっすぐ下）
+    bokeh: 22,          // 紫陽花色の光の玉の数
+    rippleMax: 60       // 同時に描く波紋の上限
+  };
+  // 紫陽花の色（青・青紫・紫・赤紫・桃色の色相）
+  const HYDRANGEA_HUES = [210, 226, 246, 268, 290, 322];
+
+  let rainDrops = [];
+  let rainBokeh = [];
+  let rainRipples = [];
+
+  // initial: true なら画面全体に、false なら画面の上の外側に置く
+  function placeRainDrop(d, initial) {
+    d.near = Math.random() < 0.35;                       // 手前の雨（太く速い）
+    d.len = d.near ? 18 + Math.random() * 10 : 9 + Math.random() * 7;
+    d.speed = d.near ? 15 + Math.random() * 5 : 9 + Math.random() * 4;
+    d.alpha = d.near ? 0.32 + Math.random() * 0.18 : 0.16 + Math.random() * 0.14;
+    d.x = Math.random() * (viewW + viewH * RAIN_CONFIG.slant) - viewH * RAIN_CONFIG.slant;
+    d.y = initial ? Math.random() * viewH : -d.len - Math.random() * viewH * 0.3;
+    // 地面に着く高さ（画面の下の方）。手前の雨ほど画面の下で跳ねる
+    d.groundY = viewH * (d.near ? 0.86 + Math.random() * 0.14 : 0.72 + Math.random() * 0.16);
+  }
+
+  function createRainBokeh() {
+    return {
+      x: Math.random() * viewW,
+      y: Math.random() * viewH,
+      r: 25 + Math.random() * 60,
+      hue: HYDRANGEA_HUES[Math.floor(Math.random() * HYDRANGEA_HUES.length)] + (Math.random() * 10 - 5),
+      alpha: 0.10 + Math.random() * 0.12,
+      vx: (Math.random() - 0.5) * 0.15,
+      vy: -0.04 - Math.random() * 0.08,
+      t: Math.random(),
+      phase: Math.random() * TAU
+    };
+  }
+
+  function initRain() {
+    rainDrops = [];
+    rainRipples = [];
+    for (let i = 0; i < RAIN_CONFIG.drops; i++) {
+      const d = {};
+      placeRainDrop(d, true);
+      rainDrops.push(d);
+    }
+    rainBokeh = [];
+    for (let i = 0; i < RAIN_CONFIG.bokeh; i++) rainBokeh.push(createRainBokeh());
+  }
+
+  function drawRain(k) {
+    // 1. 紫陽花色の光の玉（いちばん奥）。ゆっくり漂い、明るさがふくらんだりしぼんだりする
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of rainBokeh) {
+      b.t += 0.004 * k;
+      b.x += b.vx * k;
+      b.y += b.vy * k;
+      if (b.y < -b.r) b.y = viewH + b.r;
+      if (b.x < -b.r) b.x = viewW + b.r;
+      if (b.x > viewW + b.r) b.x = -b.r;
+      const a = b.alpha * (0.6 + 0.4 * Math.sin(b.t * TAU + b.phase));
+      const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+      grad.addColorStop(0, `hsla(${b.hue}, 70%, 68%, ${a})`);
+      grad.addColorStop(0.6, `hsla(${b.hue}, 70%, 60%, ${a * 0.45})`);
+      grad.addColorStop(1, `hsla(${b.hue}, 70%, 55%, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. 雨粒（細い線）。地面の高さに着いたら波紋を残して、上からまた降らせる
+    const slant = RAIN_CONFIG.slant;
+    ctx.save();
+    ctx.strokeStyle = 'rgb(205, 220, 255)';
+    ctx.lineCap = 'round';
+    for (const d of rainDrops) {
+      d.y += d.speed * k;
+      d.x += d.speed * slant * k;
+      if (d.y >= d.groundY) {
+        if (rainRipples.length < RAIN_CONFIG.rippleMax && Math.random() < 0.7) {
+          rainRipples.push({
+            x: d.x, y: d.groundY, r: 1,
+            maxR: (d.near ? 16 : 9) + Math.random() * 10,
+            alpha: d.near ? 0.5 : 0.3
+          });
+        }
+        placeRainDrop(d, false);
+        continue;
+      }
+      ctx.globalAlpha = d.alpha;
+      ctx.lineWidth = d.near ? 1.3 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - d.len * slant, d.y - d.len);
+      ctx.stroke();
+    }
+
+    // 3. 波紋（つぶれた楕円が広がりながら消えていく）
+    ctx.strokeStyle = 'rgb(200, 215, 255)';
+    ctx.lineWidth = 1;
+    for (let i = rainRipples.length - 1; i >= 0; i--) {
+      const r = rainRipples[i];
+      r.r += (r.maxR - r.r) * perFrames(0.08, k);
+      r.alpha -= 0.012 * k;
+      if (r.alpha <= 0) {
+        rainRipples.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = r.alpha;
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ==========================================
+  // 七夕の演出
+  //   画面を斜めに横切る天の川、その両岸の織姫星（ベガ）と彦星（アルタイル）、
+  //   天の川の中のデネブ（3つで夏の大三角）。
+  //   7月7日だけは、彦星から織姫星へ光が天の川を渡っていく
+  // ==========================================
+  const TANABATA_CONFIG = {
+    stars: 260,         // 背景の瞬く星の数
+    bridgeEvery: 5      // 7月7日に光が渡る間隔（秒）
+  };
+  // 夏の大三角。fx, fy は画面に対する位置の割合（天の川の中心線をはさんで、ベガとアルタイルが向かい合う）
+  const SUMMER_TRIANGLE = {
+    vega:   { fx: 0.28, fy: 0.24, rgb: '200, 220, 255', size: 3.0 },  // 織姫星（こと座ベガ）
+    altair: { fx: 0.72, fy: 0.74, rgb: '255, 244, 220', size: 2.6 },  // 彦星（わし座アルタイル）
+    deneb:  { fx: 0.60, fy: 0.43, rgb: '235, 240, 255', size: 2.0 }   // はくちょう座デネブ（天の川の中）
+  };
+
+  let tanabataStars = [];
+  let milkyWayLayer = null;         // 天の川を描いておいた画像（画面の大きさが変わったら描き直す）
+  let milkyWaySize = '';
+  let tanabataNight = false;        // 7月7日かどうか（checkAndRun で決める）
+  let tanabataTime = 0;
+  let bridgeTimer = 0;
+  let bridgeLight = null;
+
+  // 天の川の中心線（左下から右上へ）の、x における高さ
+  function milkyWayCenterY(x) {
+    return viewH * (0.85 - 0.7 * x / viewW);
+  }
+
+  // 平均0・ばらつき1の乱数（天の川の星を中心線の近くに多く置くため）
+  function gaussianRandom() {
+    const u = Math.random() || 1e-6;
+    const v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+  }
+
+  // 天の川を1枚の画像に描いておく（毎コマ何千もの星を描くと重いため）
+  function buildMilkyWay() {
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const c = document.createElement('canvas');
+    c.width = Math.round(viewW * dpr);
+    c.height = Math.round(viewH * dpr);
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 帯の向きと、それに直交する向き
+    const len = Math.hypot(viewW, -0.7 * viewH);
+    const nx = (0.7 * viewH) / len;
+    const ny = viewW / len;
+    const width = Math.min(viewW, viewH) * 0.22;
+
+    // ぼんやりした光の帯（中心線に沿って、ぼかした円を重ねる）
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i <= 40; i++) {
+      const cx = (i / 40) * viewW;
+      const cy = milkyWayCenterY(cx);
+      const r = width * (0.85 + 0.25 * Math.sin(i * 0.9 + 1.3) + Math.random() * 0.2);
+      const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grad.addColorStop(0, 'rgba(170, 190, 255, 0.10)');
+      grad.addColorStop(0.5, 'rgba(150, 170, 240, 0.05)');
+      grad.addColorStop(1, 'rgba(130, 150, 230, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, TAU);
+      g.fill();
+    }
+
+    // 細かな星の粒（中心線に近いほど多い）
+    const count = Math.round(viewW * viewH / 350);
+    for (let i = 0; i < count; i++) {
+      const x0 = Math.random() * viewW;
+      const off = gaussianRandom() * width * 0.45;
+      const x = x0 + nx * off;
+      const y = milkyWayCenterY(x0) + ny * off;
+      const size = Math.random() < 0.92 ? 0.4 + Math.random() * 0.5 : 0.9 + Math.random() * 0.7;
+      g.fillStyle = `rgba(${225 + Math.floor(Math.random() * 30)}, ${228 + Math.floor(Math.random() * 27)}, 255, ${0.15 + Math.random() * 0.55})`;
+      g.beginPath();
+      g.arc(x, y, size, 0, TAU);
+      g.fill();
+    }
+
+    // 暗い筋（暗黒星雲）を少し削って、本物の天の川らしい濃淡を出す
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 14; i++) {
+      const cx = Math.random() * viewW;
+      const off = (Math.random() - 0.5) * width * 0.4;
+      const x = cx + nx * off;
+      const y = milkyWayCenterY(cx) + ny * off;
+      const r = width * (0.15 + Math.random() * 0.25);
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.35)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+    }
+
+    milkyWayLayer = c;
+    milkyWaySize = `${viewW}x${viewH}`;
+  }
+
+  function initTanabata() {
+    tanabataStars = [];
+    for (let i = 0; i < TANABATA_CONFIG.stars; i++) tanabataStars.push(createNightStar());
+    milkyWayLayer = null;
+    tanabataTime = 0;
+    bridgeTimer = 0;
+    bridgeLight = null;
+  }
+
+  function summerStarPos(s) {
+    return { x: s.fx * viewW, y: s.fy * viewH };
+  }
+
+  // 明るい星（光のにじみ＋色の付いた芯）
+  function drawBrightStar(s, pulse) {
+    const p = summerStarPos(s);
+    ctx.globalAlpha = 0.9;
+    drawGlow(p.x, p.y, s.size * 9 * pulse);
+    drawGlow(p.x, p.y, s.size * 4 * pulse);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgb(${s.rgb})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, s.size, 0, TAU);
+    ctx.fill();
+  }
+
+  // 7月7日だけ：彦星から織姫星へ、天の川を越えて光が渡る（かささぎの橋）
+  function drawStarBridge(k) {
+    bridgeTimer += k / 60;
+    if (!bridgeLight && bridgeTimer >= TANABATA_CONFIG.bridgeEvery) {
+      bridgeLight = { t: 0, trail: [] };
+      bridgeTimer = 0;
+    }
+    if (!bridgeLight) return;
+
+    const a = summerStarPos(SUMMER_TRIANGLE.altair);
+    const b = summerStarPos(SUMMER_TRIANGLE.vega);
+    // 2つの星を結ぶ線から少しふくらませた弧の上を進む
+    const cx = (a.x + b.x) / 2 + (b.y - a.y) * 0.18;
+    const cy = (a.y + b.y) / 2 - (b.x - a.x) * 0.18;
+    bridgeLight.t = Math.min(1, bridgeLight.t + k / 150);
+    const t = bridgeLight.t;
+    const x = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x;
+    const y = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y;
+    bridgeLight.trail.push({ x, y });
+    if (bridgeLight.trail.length > 26) bridgeLight.trail.shift();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const tr = bridgeLight.trail;
+    for (let i = 1; i < tr.length; i++) {
+      ctx.strokeStyle = `rgba(255, 230, 170, ${(i / tr.length) * 0.6})`;
+      ctx.lineWidth = 1 + (i / tr.length) * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tr[i - 1].x, tr[i - 1].y);
+      ctx.lineTo(tr[i].x, tr[i].y);
+      ctx.stroke();
+    }
+    drawGlow(x, y, 12);
+    ctx.restore();
+
+    if (t >= 1) bridgeLight = null;   // 織姫星に着いたら、次の光を待つ
+  }
+
+  function drawTanabata(k) {
+    tanabataTime += k / 60;
+    if (!milkyWayLayer || milkyWaySize !== `${viewW}x${viewH}`) buildMilkyWay();
+
+    // 1. 背景の瞬く星 → 2. 天の川
+    drawNightBackgroundStars(tanabataStars);
+    ctx.drawImage(milkyWayLayer, 0, 0, viewW, viewH);
+
+    // 3. 夏の大三角（織姫星と彦星は、ゆっくり呼吸するように明るさが変わる）
+    const pulse = 1 + 0.12 * Math.sin(tanabataTime * 1.6);
+    drawBrightStar(SUMMER_TRIANGLE.deneb, 1);
+    drawBrightStar(SUMMER_TRIANGLE.vega, pulse);
+    drawBrightStar(SUMMER_TRIANGLE.altair, 2 - pulse);
+
+    // 4. 7月7日だけ、かささぎの橋
+    if (tanabataNight) drawStarBridge(k);
+  }
+
+  // ==========================================
+  // 夏の海の演出
+  //   水中から見上げた海。水面から差し込む光の筋、水面のゆらめき、
+  //   立ちのぼる泡、ただよう小さな粒
+  // ==========================================
+  const SEA_CONFIG = {
+    bubbles: 70,        // 泡の数
+    motes: 90,          // ただよう粒の数
+    rays: 6             // 光の筋の数
+  };
+
+  let seaBubbles = [];
+  let seaMotes = [];
+  let seaRays = [];
+  let seaTime = 0;
+
+  // initial: true なら画面全体に、false なら画面の下の外側に置く
+  function placeSeaBubble(b, initial) {
+    b.r = 1.2 + Math.pow(Math.random(), 2) * 5.5;      // 小さな泡が多め
+    b.x = Math.random() * viewW;
+    b.y = initial ? Math.random() * viewH : viewH + b.r + Math.random() * 60;
+    b.speed = 0.35 + b.r * 0.18;                        // 大きな泡ほど速くのぼる
+    b.wobble = Math.random() * TAU;
+    b.wobbleSpeed = 0.03 + Math.random() * 0.03;
+  }
+
+  function initSea() {
+    seaBubbles = [];
+    for (let i = 0; i < SEA_CONFIG.bubbles; i++) {
+      const b = {};
+      placeSeaBubble(b, true);
+      seaBubbles.push(b);
+    }
+    seaMotes = [];
+    for (let i = 0; i < SEA_CONFIG.motes; i++) {
+      seaMotes.push({
+        fx: Math.random(), fy: Math.random(),
+        size: 0.5 + Math.random() * 1.1,
+        vx: (Math.random() - 0.5) * 0.00012,
+        vy: (Math.random() - 0.5) * 0.00008,
+        phase: Math.random() * TAU,
+        alpha: 0.15 + Math.random() * 0.35
+      });
+    }
+    seaRays = [];
+    for (let i = 0; i < SEA_CONFIG.rays; i++) {
+      seaRays.push({
+        fx: (i + 0.3 + Math.random() * 0.4) / SEA_CONFIG.rays,
+        w: 40 + Math.random() * 110,
+        phase: Math.random() * TAU,
+        speed: 0.25 + Math.random() * 0.35
+      });
+    }
+    seaTime = 0;
+  }
+
+  function drawSea(k) {
+    seaTime += k / 60;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1. 水面から斜めに差し込む光の筋（ゆっくり揺れて、明るさが変わる）
+    for (const ray of seaRays) {
+      const a = 0.05 + 0.04 * Math.sin(seaTime * ray.speed * 2 + ray.phase);
+      const topX = ray.fx * viewW + Math.sin(seaTime * 0.2 + ray.phase) * 30;
+      const bottomX = topX + viewH * 0.35;
+      const depth = viewH * 0.9;
+      const grad = ctx.createLinearGradient(0, 0, 0, depth);
+      grad.addColorStop(0, `rgba(180, 240, 255, ${a})`);
+      grad.addColorStop(1, 'rgba(180, 240, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(topX - ray.w / 2, 0);
+      ctx.lineTo(topX + ray.w / 2, 0);
+      ctx.lineTo(bottomX + ray.w * 1.1, depth);
+      ctx.lineTo(bottomX - ray.w * 1.1, depth);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 2. 水面のゆらめき（画面の上の方に、波打つ光の線を重ねる）
+    ctx.lineWidth = 2;
+    for (let j = 0; j < 4; j++) {
+      ctx.strokeStyle = `rgba(200, 250, 255, ${0.12 - j * 0.025})`;
+      ctx.beginPath();
+      for (let x = 0; x <= viewW + 12; x += 12) {
+        const y = 16 + j * 16
+          + Math.sin(x * 0.02 + seaTime * (1 + j * 0.3) + j) * 6
+          + Math.sin(x * 0.007 - seaTime * 0.7 + j * 2) * 8;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. ただよう小さな粒（プランクトン）
+    ctx.fillStyle = 'rgb(200, 245, 255)';
+    for (const m of seaMotes) {
+      m.fx = (m.fx + m.vx * k + 1) % 1;
+      m.fy = (m.fy + m.vy * k + 1) % 1;
+      ctx.globalAlpha = m.alpha * (0.6 + 0.4 * Math.sin(seaTime * 1.5 + m.phase));
+      ctx.beginPath();
+      ctx.arc(m.fx * viewW, m.fy * viewH, m.size, 0, TAU);
+      ctx.fill();
+    }
+
+    // 4. 立ちのぼる泡（ゆらゆら揺れながら上へ。水面の近くで薄くなって消える）
+    ctx.lineWidth = 1;
+    for (const b of seaBubbles) {
+      b.wobble += b.wobbleSpeed * k;
+      b.y -= b.speed * k;
+      b.x += Math.sin(b.wobble) * 0.35 * k;
+      if (b.y < -b.r) placeSeaBubble(b, false);
+
+      const fade = Math.min(1, Math.max(0, b.y / (viewH * 0.12)));
+      ctx.globalAlpha = 0.75 * fade;
+      ctx.strokeStyle = 'rgb(210, 245, 255)';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = 'rgb(255, 255, 255)';            // 泡の光った所
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, Math.max(0.5, b.r * 0.28), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 1コマ分の更新と描画（k ＝ 60fps換算で何コマ分進めるか）
@@ -2283,6 +2861,12 @@
       }
     } else if (currentMode === 'starrynight') {
       drawNightSky(k);
+    } else if (currentMode === 'rain') {
+      drawRain(k);
+    } else if (currentMode === 'tanabata') {
+      drawTanabata(k);
+    } else if (currentMode === 'sea') {
+      drawSea(k);
     }
   }
 
