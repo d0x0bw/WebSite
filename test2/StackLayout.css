@@ -219,7 +219,8 @@ header {
 
 /* ── サイドナビゲーション ─────────────────────────────────────── */
 nav {
-  width: 320px;
+  width: var(--nav-w, 320px); /* PC ではつまみ（.nav-resizer）をドラッグして変えられる。--nav-w は page.ejs の JS が入れる */
+  flex-shrink: 0;             /* 本文が長くても、選んだ幅のまま保つ */
   background: #12151c;
   border-right: 1px solid #1e2330;
   overflow-y: auto; /* ナビが長くなった場合のみスクロール可能にする */
@@ -272,8 +273,49 @@ nav a {
 }
 
 /* ── メインコンテンツエリア ──────────────────────────────────── */
+/* サイドメニューの作品タイトルのまとまり（build.js が navLabel の <br> で区切って作る）
+   例：「ルパン三世」「カリオストロの城」をそれぞれ1つの塊にする。
+   サイドメニューが広い時は1行に並び、狭い時は副題が塊ごと次の行に送られる（途中では切れない） */
+.nav-title-part { display: inline-block; }
+
+/* サイドメニューの幅を変えるつまみ（PC表示のみ。スマホ表示では非表示）
+   nav と main の境目に置く幅 8px の透明な帯。左右に -4px ずつはみ出させて、レイアウトの幅は増やさない。
+   マウスを乗せた時・ドラッグ中だけ、真ん中に青い線を光らせる */
+.nav-resizer {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 8px;
+  margin: 0 -4px;
+  cursor: col-resize;
+  touch-action: none;          /* タッチでドラッグした時に画面がスクロールしないようにする */
+}
+.nav-resizer[hidden] { display: none; } /* JS が動かない時は出さない */
+.nav-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.nav-resizer:hover::after,
+.nav-resizer:focus-visible::after,
+body.is-resizing-nav .nav-resizer::after {
+  background: #00d2ff;
+  box-shadow: 0 0 8px rgba(0, 210, 255, 0.6);
+}
+.nav-resizer:focus { outline: none; }
+/* ドラッグ中は、どこにマウスがあっても左右矢印のカーソルにして、文字が選択されないようにする */
+body.is-resizing-nav,
+body.is-resizing-nav * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
 main {
   flex: 1;
+  min-width: 0;      /* 本文に幅の広い要素があっても、サイドメニューの幅を押し返さないようにする */
   padding: 30px;
   overflow-y: auto;  /* コンテンツが長い場合はここだけスクロールする */
   position: relative;
@@ -729,8 +771,9 @@ main:has(:target) #default-content {
 
 @media (max-width: 768px) {
 
-  /* PCのジャンル選択ボタン群は不要なので非表示 */
+  /* PCのジャンル選択ボタン群と、サイドメニューの幅を変えるつまみは不要なので非表示 */
   .genre-links { display: none; }
+  .nav-resizer { display: none !important; }
 
   /* タップした時にリンクやボタンが光る（ハイライトされる）表示を無効にする */
   header, nav { -webkit-tap-highlight-color: transparent; }
