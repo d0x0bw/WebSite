@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#a8e6ee">
+    <title>Pastel Aquarium Deep（試作）</title>
+    <style>
+        /* =========================================================
+           Pastel Aquarium Deep — 奥行き3層＋群泳の試作版
+           画面はほぼCanvasだけ。UIは左上の小さな札1枚
+           ========================================================= */
+        :root {
+            --font: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Meiryo', system-ui, sans-serif;
+            --ink: #1e3a44;
+            --glass: rgba(255, 255, 255, 0.28);
+            --glass-line: rgba(255, 255, 255, 0.65);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #5fb8c9;
+            font-family: var(--font);
+            color: var(--ink);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #tank {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+
+        /* 左上の札（数秒で薄くなり、触れると戻る） */
+        .badge {
+            position: fixed;
+            top: max(12px, env(safe-area-inset-top));
+            left: 12px;
+            z-index: 10;
+            max-width: calc(100vw - 24px);
+            padding: 10px 14px;
+            border: 1px solid var(--glass-line);
+            border-radius: 16px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(20, 70, 90, 0.15);
+            transition: opacity 0.6s ease;
+        }
+        .badge.is-quiet { opacity: 0.35; }
+        .badge:hover, .badge:focus-within { opacity: 1; }
+        .badge__title { margin: 0; font-size: 0.9rem; font-weight: 700; }
+        .badge__hint { margin: 2px 0 8px; font-size: 0.72rem; line-height: 1.5; opacity: 0.85; }
+        .badge__btn {
+            font: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--ink);
+            padding: 5px 10px;
+            border: 1px solid var(--glass-line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.45);
+            cursor: pointer;
+        }
+        .badge__btn:hover { background: rgba(255, 255, 255, 0.75); }
+        .badge__btn[aria-pressed="false"] { opacity: 0.7; }
+        .badge__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        /* ---- 図鑑カード（魚を長押しすると下からふわっと出る） ---- */
+        .card {
+            position: fixed;
+            left: 50%;
+            bottom: max(16px, env(safe-area-inset-bottom));
+            z-index: 20;
+            width: min(380px, calc(100vw - 24px));
+            padding: 14px 16px 14px;
+            border: 1px solid var(--glass-line);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 14px 36px rgba(20, 70, 90, 0.25);
+            transform: translate(-50%, 0);
+            opacity: 1;
+            transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.25s ease, visibility 0s;
+        }
+        .card[hidden] {
+            display: block !important;      /* 閉じるアニメーションを見せるため、hidden でも消さずに隠す */
+            visibility: hidden;
+            opacity: 0;
+            transform: translate(-50%, 24px);
+            transition: transform 0.25s ease, opacity 0.2s ease, visibility 0s linear 0.25s;
+        }
+        .card__close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            font: inherit;
+            font-size: 0.9rem;
+            color: var(--ink);
+            background: none;
+            border: 0;
+            padding: 4px 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .card__close:hover { opacity: 1; background: rgba(255, 255, 255, 0.6); }
+        .card__head { display: flex; align-items: center; gap: 12px; padding-right: 24px; }
+        .card__img {
+            flex: 0 0 auto;
+            width: 72px;
+            height: 52px;
+            object-fit: contain;
+            padding: 4px;
+            border-radius: 12px;
+            background: linear-gradient(160deg, #c9f1f5, #8fd6e2);
+        }
+        .card__name { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.3; }
+        .card__sub { margin: 2px 0 0; font-size: 0.72rem; opacity: 0.75; }
+        .card__facts {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 10px;
+            margin: 10px 0 8px;
+            font-size: 0.76rem;
+            line-height: 1.5;
+        }
+        .card__facts dt { font-weight: 700; opacity: 0.7; }
+        .card__facts dd { margin: 0; }
+        .card__note, .card__here { margin: 0; font-size: 0.78rem; line-height: 1.6; }
+        .card__here {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(30, 58, 68, 0.2);
+            opacity: 0.85;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .card[hidden], .badge { transition-duration: 0s !important; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="tank" role="img" aria-label="奥行きのある熱帯魚の水槽。タップするとエサが落ちます"></canvas>
+
+    <div class="badge" id="badge">
+        <p class="badge__title">🐠 Pastel Aquarium Deep <small>（試作）</small></p>
+        <p class="badge__hint">タップでエサ ／ 魚を長押しで図鑑 ／ マウスを動かすと奥行きが動きます</p>
+        <div class="badge__btns">
+            <button type="button" class="badge__btn" id="timeBtn" title="押すと 自動→朝→昼→夕方→夜 の順に切り替わります">🕰️ 時間：自動</button>
+            <button type="button" class="badge__btn" id="depthBtn" aria-pressed="true">奥行き効果：オン</button>
+        </div>
+    </div>
+
+    <!-- 図鑑カード（魚を長押しで表示） -->
+    <div class="card" id="card" role="dialog" aria-labelledby="cardName" hidden>
+        <button type="button" class="card__close" id="cardClose" aria-label="図鑑を閉じる">✕</button>
+        <div class="card__head">
+            <img class="card__img" id="cardImg" alt="">
+            <div>
+                <p class="card__name" id="cardName"></p>
+                <p class="card__sub" id="cardSub"></p>
+            </div>
+        </div>
+        <dl class="card__facts">
+            <dt>大きさ</dt><dd id="cardSize"></dd>
+            <dt>ふるさと</dt><dd id="cardHome"></dd>
+            <dt>この水槽</dt><dd id="cardCount"></dd>
+        </dl>
+        <p class="card__note" id="cardNote"></p>
+        <p class="card__here" id="cardHere"></p>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        /* =========================================================
+           1. 設定（魚・層・見た目の数値はここで調整）
+           ========================================================= */
+
+        const IMG_DIR = 'images/';
+
+        /** 画像（すべて右向き：頭が右・尾が左） */
+        const SPRITE_FILES = {
+            neon_tetra: 'neon_tetra.png',
+            honey_gourami: 'honey_gourami.png',
+            guppy_1: 'guppy_1.png', guppy_2: 'guppy_2.png', guppy_3: 'guppy_3.png',
+            guppy_4: 'guppy_4.png', guppy_5: 'guppy_5.png', guppy_6: 'guppy6.png',
+            betta_1: 'betta_1.png', betta_2: 'betta_2.png', betta_3: 'betta_3.png',
+            molly: 'molly.png',
+            angelfish_altum: 'angelfish_altum.png',
+            angelfish_platinum: 'angelfish_platinum.png',
+            siamese_flying_fox: 'siamese_flying_fox.png',
+            kakure_kumanomi: 'kakure_kumanomi.png',
+            red_tailed_black_shark: 'red_tailed_black_shark.png',
+        };
+
+        /**
+         * 魚の種類と性格
+         * ・cm: 画像の横幅を実寸の何cmとして描くか（「魚のサイズ.txt」を目安に）
+         * ・zone: 泳ぐ高さ（0=水面近く 〜 1=底）
+         * ・speed: 泳ぐ速さ（1フレームあたりpx、近い層の基準）
+         * ・wave: 体のしなり具合
+         * ・turn: 向きの変えやすさ（大きいほど機敏）
+         * ・rests: 底で止まって休む（コケ取り）か
+         * ・territorial: 底に縄張りを持ち、入ってきた魚を追い払うか
+         * ・flares: 同じ種類と出会うと、ひれを広げて威嚇し合うか
+         * ・glows: 夜の照明で青い線が光るか（glowLine: 画像の横幅に対する線の始まり・終わり、glowY: 中心からの高さ）
+         * ・図鑑カード：size（大きさ）・home（ふるさと）・note（ひとこと）・here（この水槽での様子）
+         */
+        const SPECIES = {
+            neon: {
+                name: 'ネオンテトラ', cm: 3.5, zone: [0.15, 0.7], speed: 1.6, wave: 1.0, turn: 0.06,
+                glows: true, glowLine: [0.27, 0.85], glowY: -0.03,
+                size: '〜4cm', home: '南米・アマゾン川の流域',
+                note: '体の青い線は、光を反射してきらめく色。暗い川の中で仲間を見つける目印になると言われています。',
+                here: '群れで泳ぎます。夜は青い線だけがほのかに光ります。',
+            },
+            honey: {
+                name: 'ハニーグラミー', cm: 4.5, zone: [0.1, 0.55], speed: 0.7, wave: 0.8, turn: 0.025,
+                size: '〜約4.5cm', home: 'インド・バングラデシュ',
+                note: '水面の空気を直接吸える「ラビリンス器官」を持つ仲間。おっとりした性格です。',
+                here: '上のほうを、ゆっくり漂うように泳ぎます。',
+            },
+            guppy: {
+                name: 'グッピー', cm: 3.8, zone: [0.02, 0.4], speed: 1.2, wave: 1.25, turn: 0.05,
+                size: 'オス約3〜4cm・メス約5〜6cm', home: '南米北部（ベネズエラ・トリニダード島など）',
+                note: 'お腹の中で卵をかえし、稚魚を産む「卵胎生」。尾びれの色や柄がとても多彩です。',
+                here: '水面の近くを、ちょこまかと泳ぎ回ります。',
+            },
+            betta: {
+                name: 'ベタ', cm: 6.5, zone: [0.08, 0.5], speed: 0.5, wave: 0.7, turn: 0.02, flares: true,
+                size: 'オス約5〜7cm・メス約5〜6cm', home: 'タイなど東南アジア',
+                note: 'オス同士は気が強く、出会うとひれを大きく広げて威嚇します（フレアリング）。',
+                here: '大きなひれをなびかせて単独行動。ベタ同士が近づくと、ひれを広げてから離れていきます。',
+            },
+            molly: {
+                name: 'モーリー', cm: 5.5, zone: [0.2, 0.65], speed: 0.9, wave: 0.9, turn: 0.03,
+                size: '約5〜6cm', home: '中米（メキシコなど）',
+                note: 'グッピーと同じ卵胎生。水草や石についたコケをついばむことも。',
+                here: '中ほどを、のんびり行き来します。',
+            },
+            angel: {
+                name: 'エンゼルフィッシュ', cm: 12, zone: [0.25, 0.65], speed: 0.45, wave: 0.4, turn: 0.012,
+                size: '12〜15cm', home: '南米・アマゾン川の流域',
+                note: '平たい体と長いひれで、水草の間をすり抜けるのが得意。アルタムは体高のある大型の種類です。',
+                here: '中層を悠々と漂い、めったに慌てません。',
+            },
+            sff: {
+                name: 'サイアミーズフライングフォックス', cm: 8, zone: [0.82, 1], speed: 1.0, wave: 0.9, turn: 0.04, rests: true,
+                size: '3cm〜12cm', home: 'タイ・マレー半島など東南アジア',
+                note: 'コケを食べてくれる「お掃除役」として人気。体の黒い線が特徴です。',
+                here: '底や石の近くで、ときどき止まってコケ取りをしています。',
+            },
+            clown: {
+                name: 'カクレクマノミ', cm: 7, zone: [0.3, 0.7], speed: 0.85, wave: 0.9, turn: 0.035,
+                size: '約6〜9cm', home: 'インド洋〜西太平洋のサンゴ礁（海水魚）',
+                note: 'イソギンチャクと共生することで有名。本当は海の魚ですが、この水槽では特別に一緒です。',
+                here: '「夢の水槽」の特別ゲストとして泳いでいます。',
+            },
+            shark: {
+                name: 'レッドテールブラックシャーク', cm: 11, zone: [0.85, 1], speed: 1.05, wave: 0.8, turn: 0.03, territorial: true,
+                size: '約10〜12cm', home: 'タイ（チャオプラヤ川の水系）',
+                note: '黒い体に赤い尾びれ。縄張り意識が強いことで知られています。野生ではとても数が減っています。',
+                here: '底の縄張りを巡回し、入ってきた魚を追い払います。',
+            },
+        };
+
+        /** 図鑑カードに出す柄の名前 */
+        const SPRITE_LABELS = {
+            guppy_1: '柄①', guppy_2: '柄②', guppy_3: '柄③', guppy_4: '柄④', guppy_5: '柄⑤', guppy_6: '柄⑥',
+            betta_1: '柄①', betta_2: '柄②', betta_3: '柄③',
+            angelfish_altum: 'アルタム', angelfish_platinum: 'プラチナ',
+        };
+
+        /**
+         * 奥行きの3層（0=奥 / 1=中 / 2=手前）
+         * ・scale: 大きさ（遠いほど小さい）
+         * ・parallax: マウスを動かしたときのずれ幅（遠いほど小さい）
+         * ・haze: この層を描いた後にかける「水のかすみ」の濃さ
+         * ・floor: この層の水底の高さ（画面の高さに対する割合）
+         */
+        const LAYERS = [
+            { scale: 0.55, parallax: 0.25, haze: 0.38, floor: 0.80 },
+            { scale: 0.82, parallax: 0.55, haze: 0.10, floor: 0.88 },
+            { scale: 1.08, parallax: 1.00, haze: 0,    floor: 0.98 },
+        ];
+        const FLAT_SCALE = 0.82;        // 奥行き効果オフのときの大きさ（全層共通）
+        const WATER_TOP = 0.06;         // 水面の高さ
+        const PARALLAX_PX = 26;         // 手前の層が最大何pxずれるか
+        const HAZE_RGB = [95, 184, 201]; // 水のかすみの色
+
+        /**
+         * 時間帯の照明（実際の時刻で自動、または左上のボタンで固定）
+         * ・tint: 画面全体に重ねる色（乗算。白=そのまま、暗い色ほど暗くなる）
+         * ・warm: 水面から差しこむ色 [R, G, B, 濃さ]（朝焼け・夕焼けの色）
+         * ・rays: 水面からの光の筋の強さ ・glow: ネオンテトラの光の強さ ・activity: 魚の泳ぐ速さの倍率
+         * ・hours: 自動のとき、この時間帯になる時刻（開始時〜終了時の前まで）
+         */
+        const LIGHT_PHASES = {
+            morning: { label: '朝',   hours: [5, 8],   tint: [250, 240, 245], warm: [255, 196, 214, 0.22], rays: 0.8,  glow: 0,    activity: 0.85 },
+            day:     { label: '昼',   hours: [8, 16],  tint: [255, 255, 255], warm: [255, 255, 255, 0],    rays: 1,    glow: 0,    activity: 1 },
+            evening: { label: '夕方', hours: [16, 19], tint: [236, 214, 222], warm: [255, 150, 96, 0.3],   rays: 0.5,  glow: 0.2,  activity: 0.8 },
+            night:   { label: '夜',   hours: [19, 5],  tint: [50, 70, 128],   warm: [90, 110, 200, 0],     rays: 0.06, glow: 1,    activity: 0.45 },
+        };
+        const TIME_MODES = ['auto', 'morning', 'day', 'evening', 'night'];
+        const LONG_PRESS_MS = 450;      // この時間押し続けると図鑑カード
+
+        /** 起動時の住人：群れ（school）と単独の魚 */
+        const SCHOOLS = [
+            { species: 'neon', sprite: 'neon_tetra', layer: 1, count: 14 },
+            { species: 'neon', sprite: 'neon_tetra', layer: 0, count: 11 },
+        ];
+        const SOLO_FISH = [
+            // [魚種, 画像, 層]
+            ['angel', 'angelfish_altum', 2],
+            ['angel', 'angelfish_platinum', 1],
+            ['angel', 'angelfish_altum', 0],
+            ['honey', 'honey_gourami', 1],
+            ['honey', 'honey_gourami', 0],
+            ['guppy', 'guppy_1', 2], ['guppy', 'guppy_2', 1], ['guppy', 'guppy_3', 1],
+            ['guppy', 'guppy_4', 0], ['guppy', 'guppy_5', 2], ['guppy', 'guppy_6', 0],
+            // ベタは2匹を同じ層に（出会うとフレアリング）
+            ['betta', 'betta_1', 1], ['betta', 'betta_3', 1], ['betta', 'betta_2', 2],
+            ['molly', 'molly', 1], ['molly', 'molly', 2],
+            ['sff', 'siamese_flying_fox', 1], ['sff', 'siamese_flying_fox', 2],
+            ['clown', 'kakure_kumanomi', 1], ['clown', 'kakure_kumanomi', 2],
+            ['shark', 'red_tailed_black_shark', 1],
+        ];
+
+        /* =========================================================
+           2. 小さな道具
+           ========================================================= */
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const easeStep = (rate, k) => 1 - Math.pow(1 - rate, k); // 60fps基準の補間をkフレーム分に
+        const chance = (p, k) => Math.random() < 1 - Math.pow(1 - p, k);
+        const rgba = ([r, g, b], a) => `rgba(${r | 0}, ${g | 0}, ${b | 0}, ${a})`;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* =========================================================
+           3. 画面と奥行き
+           ========================================================= */
+        const canvas = document.getElementById('tank');
+        const ctx = canvas.getContext('2d');
+        // 奥の層は低い解像度で描いてから引き伸ばす → 自然にぼけて、処理も軽い
+        const farCanvas = document.createElement('canvas');
+        const farCtx = farCanvas.getContext('2d');
+        // 夜のネオンの光だけを描く透明な板。奥の層から順に光を描き、手前の魚や水草の形で消していくことで、
+        // 手前のものに隠れた光が透けて見えないようにする（最後に照明の上へ重ねる）
+        const glowCanvas = document.createElement('canvas');
+        const glowCtx = glowCanvas.getContext('2d');
+
+        const view = { w: 1, h: 1, dpr: 1, farRes: 0.5, pxPerCm: 14 };
+        /** いまの照明（時間帯の目標値へ、数秒かけて少しずつ近づく） */
+        const light = { tint: [255, 255, 255], warm: [255, 255, 255, 0], rays: 1, glow: 0, activity: 1 };
+        let depthOn = true;
+        let world = null; // 起動時に作る（下の「10. 起動」）
+
+        const layerScale = (l) => (depthOn ? LAYERS[l].scale : FLAT_SCALE);
+        const floorY = (l) => view.h * (depthOn ? LAYERS[l].floor : LAYERS[1].floor);
+        const waterTop = () => view.h * WATER_TOP;
+
+        /** 魚種の泳ぐ高さ（0〜1）を、その層の画面上のyに変換 */
+        function zoneToY(f, layer) {
+            const top = waterTop() + 20;
+            const bottom = floorY(layer) - 14;
+            return lerp(top, bottom, f);
+        }
+
+        function resize() {
+            const r = canvas.getBoundingClientRect();
+            view.w = Math.max(1, r.width);
+            view.h = Math.max(1, r.height);
+            view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(view.w * view.dpr);
+            canvas.height = Math.round(view.h * view.dpr);
+            ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+            // 奥の層は「実際の画素数の半分」で描く（高精細なスマホでも粗くなりすぎない）
+            view.farRes = view.dpr * 0.5;
+            farCanvas.width = Math.ceil(view.w * view.farRes);
+            farCanvas.height = Math.ceil(view.h * view.farRes);
+            glowCanvas.width = canvas.width;
+            glowCanvas.height = canvas.height;
+            // 実寸の基準：画面に「横60cmほどの水槽」が収まる感覚
+            view.pxPerCm = clamp(Math.min(view.w, view.h * 1.4) / 55, 8, 22);
+            scenery.build();
+            rebuildSpriteCaches();
+            // 画面が狭くなったとき、はみ出した魚を画面内に戻し、目的地も選び直させる
+            if (world) {
+                for (const f of world.allFish()) {
+                    f.x = clamp(f.x, 0, view.w);
+                    f.target = null;
+                }
+                for (const s of world.schools) s.target = null;
+            }
+        }
+
+        /* =========================================================
+           4. 画像の読み込みと縮小キャッシュ
+           大きな画像を毎フレーム縮小すると重いので、表示サイズに合わせて1度だけ縮めておく
+           ========================================================= */
+        const sprites = {};
+        for (const [key, file] of Object.entries(SPRITE_FILES)) {
+            const img = new Image();
+            const s = { img, ready: false, w: 0, h: 0, cache: null, maxCm: 0 };
+            sprites[key] = s;
+            img.onload = () => {
+                s.w = img.naturalWidth;
+                s.h = img.naturalHeight;
+                s.ready = true;
+                buildSpriteCache(s);
+            };
+            img.onerror = () => console.warn(`[Deep] 画像を読み込めませんでした: ${IMG_DIR}${file}`);
+            img.src = IMG_DIR + file;
+        }
+
+        /** 半分ずつ段階的に縮める（一気に縮めるより、細い線やひれがきれいに残る） */
+        function buildSpriteCache(s) {
+            if (!s.ready || !s.maxCm) return;
+            const targetW = Math.ceil(s.maxCm * view.pxPerCm * LAYERS[2].scale * view.dpr * 1.1);
+            let src = s.img;
+            let w = s.w;
+            let h = s.h;
+            while (w / 2 > targetW) {
+                const c = document.createElement('canvas');
+                c.width = Math.ceil(w / 2);
+                c.height = Math.ceil(h / 2);
+                const g = c.getContext('2d');
+                g.imageSmoothingQuality = 'high';
+                g.drawImage(src, 0, 0, c.width, c.height);
+                src = c;
+                w = c.width;
+                h = c.height;
+            }
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.min(w, targetW));
+            c.height = Math.max(1, Math.round(c.width * s.h / s.w));
+            const g = c.getContext('2d');
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(src, 0, 0, c.width, c.height);
+            s.cache = c;
+        }
+
+        let cacheTimer = 0;
+        function rebuildSpriteCaches() {
+            clearTimeout(cacheTimer);
+            cacheTimer = setTimeout(() => Object.values(sprites).forEach(buildSpriteCache), 150);
+        }
+
+        /* =========================================================
+           5. 魚
+           ========================================================= */
+        class Fish {
+            constructor(speciesKey, spriteKey, layer) {
+                this.speciesKey = speciesKey;
+                this.spriteKey = spriteKey;
+                this.sp = SPECIES[speciesKey];
+                this.sprite = sprites[spriteKey];
+                this.sprite.maxCm = Math.max(this.sprite.maxCm, this.sp.cm);
+                this.layer = layer;
+                this.x = rand(0, view.w);
+                this.y = zoneToY(rand(...this.sp.zone), layer);
+                const dir = Math.random() < 0.5 ? -1 : 1;
+                this.vx = dir * this.maxSpeed * 0.6;
+                this.vy = 0;
+                this.face = dir;       // -1（左向き）〜 1（右向き）。0付近では細く見え、くるっと向きを変える
+                this.tilt = 0;
+                this.phase = rand(0, Math.PI * 2);
+                this.target = null;
+                this.timer = 0;
+                this.rest = 0;
+                this.happy = 0;
+                // 性格による動き
+                this.flee = 0;          // 逃げている残り時間（フレーム）
+                this.fleeFrom = null;   // 逃げる相手
+                this.flare = 0;         // ひれを広げて威嚇している残り時間
+                this.flareCd = rand(120, 300);
+                this.rival = null;      // 威嚇し合っている相手
+                this.charge = 0;        // 縄張りの侵入者へ突進している残り時間
+                this.chargeTarget = null;
+                this.cooldown = rand(180, 360);
+                this.home = rand(0.25, 0.75); // 縄張りの中心（画面幅に対する割合）
+            }
+
+            get scale() { return layerScale(this.layer); }
+            get maxSpeed() { return this.sp.speed * this.scale * light.activity; }
+            get lengthPx() { return this.sp.cm * view.pxPerCm * this.scale; }
+            get homeX() { return this.home * view.w; }
+            get territoryR() { return Math.max(110, view.w * 0.16); }
+
+            pickTarget() {
+                const x = this.sp.territorial
+                    ? clamp(this.homeX + rand(-1, 1) * this.territoryR, view.w * 0.04, view.w * 0.96) // 縄張りの中を巡回
+                    : rand(view.w * 0.04, view.w * 0.96);
+                this.target = { x, y: zoneToY(rand(...this.sp.zone), this.layer) };
+                this.timer = rand(240, 700);
+            }
+
+            /** 相手から逃げ出す（縄張りを追われた・威嚇のあと離れる） */
+            scare(from, frames) {
+                this.flee = frames;
+                this.fleeFrom = from;
+                this.rest = 0;
+            }
+
+            /** 単独の魚：目的地へゆったり向かう（ときどき目的地を変える） */
+            update(k, world) {
+                const max = this.maxSpeed * (this.happy > 0 ? 1.6 : 1);
+                let dx = 0;
+                let dy = 0;
+                let speed = max;
+                let turn = this.sp.turn;
+
+                const food = this.layer >= 1 && this.flee <= 0 && this.charge <= 0 && this.flare <= 0
+                    ? world.nearestFood(this.x, this.y, 260 * this.scale) : null;
+
+                if (this.flare > 0) {
+                    // 威嚇（フレアリング）中：ほぼ止まって相手のほうを向く。終わったら離れていく
+                    this.flare -= k;
+                    const o = this.rival;
+                    dx = o ? o.x - this.x : this.face;
+                    speed = max * 0.06;
+                    turn *= 3;
+                    if (this.flare <= 0 && o) this.scare(o, 110);
+                } else if (this.flee > 0) {
+                    // 逃げる：相手と反対へ、少し上に向かって速く
+                    this.flee -= k;
+                    const o = this.fleeFrom;
+                    dx = this.x - o.x || this.face;
+                    dy = (this.y - o.y) - this.lengthPx * 0.5;
+                    speed = Math.max(max * 2, this.sp.speed * this.scale * 1.2);
+                    turn = Math.max(turn * 3, 0.08);
+                    if (this.flee <= 0) this.pickTarget();
+                } else if (this.charge > 0) {
+                    // 縄張りの侵入者へ突進
+                    this.charge -= k;
+                    const t = this.chargeTarget;
+                    dx = t.x - this.x;
+                    dy = t.y - this.y;
+                    speed = max * 2.3;
+                    turn = 0.1;
+                    if (this.charge <= 0) {
+                        this.cooldown = rand(240, 480);
+                        this.pickTarget();
+                    }
+                } else if (food) {
+                    dx = food.x - this.x;
+                    dy = food.y - this.y;
+                    speed = max * 1.7;
+                    if (Math.hypot(dx, dy) < Math.max(8, this.lengthPx * 0.35)) {
+                        food.eaten = true;
+                        this.happy = 90;
+                        world.onAte(this);
+                    }
+                    this.rest = 0;
+                } else if (this.rest > 0) {
+                    // 底で休憩（コケ取り）：ほぼ止まって、ときどきつつく
+                    this.rest -= k;
+                    speed = 0.05;
+                    dx = this.face;
+                } else {
+                    this.timer -= k;
+                    if (!this.target || this.timer <= 0) this.pickTarget();
+                    dx = this.target.x - this.x;
+                    dy = this.target.y - this.y;
+                    const d = Math.hypot(dx, dy);
+                    if (d < this.lengthPx * 0.6) {
+                        if (this.sp.rests && Math.random() < 0.6) this.rest = rand(150, 420);
+                        this.pickTarget();
+                    } else if (d < 80) {
+                        speed = max * Math.max(0.35, d / 80); // 目的地の手前でゆるめる
+                    }
+                }
+
+                const len = Math.hypot(dx, dy) || 1;
+                const e = easeStep(turn, k);
+                this.vx += (dx / len * speed - this.vx) * e;
+                this.vy += (dy / len * speed * 0.6 - this.vy) * e; // 上下はゆっくり
+                this.move(k);
+            }
+
+            /** 位置・向き・傾き・尾の動きを進める（群れの魚もここを使う） */
+            move(k) {
+                this.x += this.vx * k;
+                this.y += this.vy * k;
+                // 自分の泳ぐ高さからはみ出したら、そっと押し戻す（逃げている間はゆるめる）
+                const yTop = zoneToY(this.sp.zone[0], this.layer);
+                const yBottom = zoneToY(this.sp.zone[1], this.layer);
+                const push = this.flee > 0 ? 0.005 : 0.02;
+                if (this.y < yTop) this.vy += push * k;
+                if (this.y > yBottom) this.vy -= push * k;
+                this.x = clamp(this.x, -this.lengthPx, view.w + this.lengthPx);
+                this.y = clamp(this.y, waterTop() + 10, floorY(this.layer) - 6);
+
+                if (Math.abs(this.vx) > 0.06) {
+                    this.face += (Math.sign(this.vx) - this.face) * easeStep(0.09, k);
+                }
+                const targetTilt = clamp(Math.atan2(this.vy, Math.abs(this.vx) + 0.25), -0.45, 0.45);
+                this.tilt += (targetTilt - this.tilt) * easeStep(0.08, k);
+                const sp = Math.hypot(this.vx, this.vy) / Math.max(0.01, this.scale);
+                this.phase += (0.04 + sp * 0.11 + (this.flare > 0 ? 0.15 : 0)) * k;
+                if (this.happy > 0) this.happy -= k;
+            }
+        }
+
+        /** 群れ（ボイド）：離れすぎず・ぶつからず・同じ向きに、群れ全体の目的地へ */
+        class School {
+            constructor(def) {
+                this.layer = def.layer;
+                this.sp = SPECIES[def.species];
+                const cx = rand(view.w * 0.2, view.w * 0.8);
+                const cy = zoneToY(rand(...this.sp.zone), def.layer);
+                this.fish = Array.from({ length: def.count }, () => {
+                    const f = new Fish(def.species, def.sprite, def.layer);
+                    f.x = cx + rand(-60, 60);
+                    f.y = cy + rand(-30, 30);
+                    return f;
+                });
+                const dir = Math.random() < 0.5 ? -1 : 1;
+                this.fish.forEach(f => { f.vx = dir * f.maxSpeed * 0.7; f.face = dir; });
+                this.target = null;
+                this.timer = 0;
+            }
+
+            center() {
+                let x = 0, y = 0;
+                for (const f of this.fish) { x += f.x; y += f.y; }
+                return { x: x / this.fish.length, y: y / this.fish.length };
+            }
+
+            update(k, world) {
+                const c = this.center();
+                const s = layerScale(this.layer);
+
+                // 群れの目的地：エサがあればエサ、なければときどき別の場所へ
+                const food = this.layer >= 1 ? world.nearestFood(c.x, c.y, 420 * s) : null;
+                this.timer -= k;
+                if (food) {
+                    this.target = { x: food.x, y: food.y };
+                } else if (!this.target || this.timer <= 0 || Math.hypot(this.target.x - c.x, this.target.y - c.y) < 50) {
+                    this.target = {
+                        x: rand(view.w * 0.1, view.w * 0.9),
+                        y: zoneToY(rand(...this.sp.zone), this.layer),
+                    };
+                    this.timer = rand(260, 520);
+                }
+
+                const len = this.fish[0].lengthPx;
+                const viewR = len * 3.2;      // 仲間が見える距離
+                const sepR = len * 1.05;      // これより近いと離れようとする
+                const max = this.sp.speed * s * light.activity * (food ? 1.5 : 1);
+                const maxForce = 0.05 * s;
+                const edge = len * 2.5; // 画面の端からこの距離に入ったら、内側へ向きを変える
+
+                for (const f of this.fish) {
+                    let ax = 0, ay = 0, cx = 0, cy = 0, sx = 0, sy = 0, n = 0;
+                    for (const o of this.fish) {
+                        if (o === f) continue;
+                        const dx = o.x - f.x;
+                        const dy = o.y - f.y;
+                        const d = Math.hypot(dx, dy);
+                        if (d > viewR || d === 0) continue;
+                        n++;
+                        ax += o.vx; ay += o.vy;
+                        cx += o.x; cy += o.y;
+                        if (d < sepR) { sx -= dx / (d * d); sy -= dy / (d * d); }
+                    }
+
+                    const steer = (dx, dy, w) => {
+                        const l = Math.hypot(dx, dy);
+                        if (!l) return [0, 0];
+                        let fx = dx / l * max - f.vx;
+                        let fy = dy / l * max - f.vy;
+                        const fl = Math.hypot(fx, fy);
+                        if (fl > maxForce) { fx = fx / fl * maxForce; fy = fy / fl * maxForce; }
+                        return [fx * w, fy * w];
+                    };
+
+                    let fx = 0, fy = 0;
+                    const add = ([x, y]) => { fx += x; fy += y; };
+                    if (n) {
+                        add(steer(ax / n, ay / n, 0.9));                 // 整列：仲間と同じ向きに
+                        add(steer(cx / n - f.x, cy / n - f.y, 0.55));     // 結合：群れの中心へ
+                        add(steer(sx, sy, 1.7));                          // 分離：ぶつからない
+                    }
+                    add(steer(this.target.x - f.x, this.target.y - f.y, 0.8)); // 群れの目的地へ
+                    // 画面の端でUターン（外へ向かっているときだけ、強めに内側へ）
+                    if (f.x < edge && f.vx < 0.3 * max) add(steer(1, 0, 2.2));
+                    if (f.x > view.w - edge && f.vx > -0.3 * max) add(steer(-1, 0, 2.2));
+                    fy += (Math.random() - 0.5) * 0.01 * s;               // ほんの少しのゆらぎ
+                    // 追われたら、相手と反対へ散る（群れは後で自然にまとまり直す）
+                    let top = max;
+                    if (f.flee > 0) {
+                        f.flee -= k;
+                        add(steer(f.x - f.fleeFrom.x, f.y - f.fleeFrom.y - len, 4));
+                        top = Math.max(max * 2, this.sp.speed * s * 1.3);
+                    }
+
+                    f.vx += fx * k;
+                    f.vy += fy * k;
+                    // 速さの上限だけを決める（下限を設けると、減速して折り返すことができず直進し続けてしまう）
+                    const v = Math.hypot(f.vx, f.vy);
+                    if (v > top) { f.vx = f.vx / v * top; f.vy = f.vy / v * top; }
+                    f.vy = clamp(f.vy, -top * 0.6, top * 0.6);             // 上下の動きは控えめに
+
+                    if (food && Math.hypot(food.x - f.x, food.y - f.y) < Math.max(6, f.lengthPx * 0.45)) {
+                        food.eaten = true;
+                        f.happy = 60;
+                        world.onAte(f);
+                    }
+                    f.move(k);
+                }
+            }
+        }
+
+        /** 魚を描く：画像を縦の細い帯に分け、頭→尾へ伝わる波でずらして「体ごとしなる」泳ぎに */
+        function drawFish(g, f) {
+            const s = f.sprite;
+            const src = s.cache;
+            if (!src) return;
+            const w = f.lengthPx;
+            const h = w * s.h / s.w;
+            const sw = src.width;
+            const sh = src.height;
+            const speedRatio = clamp(Math.hypot(f.vx, f.vy) / Math.max(0.01, f.maxSpeed), 0.3, 1.6);
+            const amp = h * 0.085 * f.sp.wave * (0.55 + speedRatio * 0.45);
+            const N = w > 90 ? 18 : w > 40 ? 12 : 8;
+
+            g.save();
+            g.translate(f.x, f.y);
+            const mag = Math.max(0.12, Math.abs(f.face));
+            g.scale(f.face < 0 ? -mag : mag, 1);
+            g.rotate(f.tilt);
+            if (f.flare > 0) {
+                // フレアリング：ひれを広げるように縦に大きく、小刻みに震わせる
+                const p = Math.sin(clamp(f.flare / 70, 0, 1) * Math.PI);
+                const quiver = 1 + Math.sin(f.phase * 4) * 0.02 * p;
+                g.scale(1 + 0.06 * p, (1 + 0.24 * p) * quiver);
+            }
+            for (let i = 0; i < N; i++) {
+                const u0 = i / N;
+                const tail = 1 - (i + 0.5) / N;          // 1=尾（左端）〜 0=頭（右端）
+                const off = amp * tail * tail * Math.sin(f.phase - tail * 3.2);
+                const sx = u0 * sw;
+                const sWidth = Math.min(sw / N + 1, sw - sx);
+                g.drawImage(src, sx, 0, sWidth, sh, -w / 2 + u0 * w, -h / 2 + off, w / N + 0.8, h);
+            }
+            g.restore();
+        }
+
+        /** 夜のネオンテトラ：青い線の位置に、体の動きに合わせて光を重ねる */
+        function drawGlow(g, f, strength) {
+            const s = f.sprite;
+            if (!s.ready) return;
+            const w = f.lengthPx;
+            const h = w * s.h / s.w;
+            const [a, b] = f.sp.glowLine;
+            const y = f.sp.glowY * h;
+            const speedRatio = clamp(Math.hypot(f.vx, f.vy) / Math.max(0.01, f.maxSpeed), 0.3, 1.6);
+            const amp = h * 0.085 * f.sp.wave * (0.55 + speedRatio * 0.45);
+            g.save();
+            g.translate(f.x, f.y);
+            const mag = Math.max(0.12, Math.abs(f.face));
+            g.scale(f.face < 0 ? -mag : mag, 1);
+            g.rotate(f.tilt);
+            g.beginPath();
+            for (let i = 0; i <= 8; i++) {
+                const u = lerp(a, b, i / 8);
+                const tail = 1 - u;
+                const off = amp * tail * tail * Math.sin(f.phase - tail * 3.2); // 体のしなりと同じずれ
+                const x = -w / 2 + u * w;
+                if (i === 0) g.moveTo(x, y + off); else g.lineTo(x, y + off);
+            }
+            g.lineCap = 'round';
+            g.strokeStyle = `rgba(50, 170, 255, ${0.16 * strength})`;  // 外側のぼんやりした光
+            g.lineWidth = Math.max(2.5, h * 0.24);
+            g.stroke();
+            g.strokeStyle = `rgba(110, 215, 255, ${0.55 * strength})`; // 芯の線
+            g.lineWidth = Math.max(0.8, h * 0.06);
+            g.stroke();
+            g.restore();
+        }
+
+        /** 図鑑で選んだ魚・長押し中の魚のまわりに、うっすら輪を描く（progress: 長押しの進み 0〜1） */
+        function drawRing(g, f, t, progress) {
+            const s = f.sprite;
+            const w = f.lengthPx;
+            const h = s.ready ? w * s.h / s.w : w * 0.5;
+            const r = Math.max(w, h) * 0.62 + 6;
+            g.save();
+            g.lineWidth = 2;
+            if (progress == null) {
+                g.strokeStyle = `rgba(255, 255, 255, ${0.55 + 0.25 * Math.sin(t * 0.005)})`;
+                g.setLineDash([6, 6]);
+                g.lineDashOffset = -t * 0.02;
+                g.beginPath();
+                g.arc(f.x, f.y, r, 0, Math.PI * 2);
+                g.stroke();
+            } else {
+                g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                g.beginPath();
+                g.arc(f.x, f.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+                g.stroke();
+            }
+            g.restore();
+        }
+
+        /* =========================================================
+           6. 景色（水・光・砂・水草・岩）
+           ========================================================= */
+        const scenery = {
+            plants: [[], [], []],
+            rocks: [[], [], []],
+            particles: [[], [], []],
+
+            build() {
+                const W = view.w;
+                const H = view.h;
+                const plantColors = [['#6fae9f', '#7cb8a5'], ['#4f9a6e', '#64ad74', '#3f8a63'], ['#2f6e4d', '#3b7d55']];
+                // 層ごとの水草の株（奥ほど多く小さく、手前は画面の端に大きく）
+                const layouts = [
+                    { count: Math.round(W / 120), hMin: 0.12, hMax: 0.3, blades: [5, 9], width: 4 },
+                    { count: Math.round(W / 240), hMin: 0.16, hMax: 0.42, blades: [6, 11], width: 7 },
+                    { count: 0, hMin: 0, hMax: 0, blades: [0, 0], width: 0 },
+                ];
+                this.plants = layouts.map((L, layer) => Array.from({ length: L.count }, () => this.makePlant(
+                    rand(-20, W + 20), layer, rand(L.hMin, L.hMax) * H, Math.round(rand(...L.blades)), L.width, plantColors[layer])));
+                // 手前の層：左右の端に大きな水草（画面を額縁のように囲む）
+                this.plants[2] = [
+                    this.makePlant(rand(-30, W * 0.06), 2, H * rand(0.35, 0.5), 9, 12, plantColors[2]),
+                    this.makePlant(W - rand(-30, W * 0.06), 2, H * rand(0.3, 0.45), 8, 12, plantColors[2]),
+                ];
+
+                // 岩（奥は大きな影、中は砂の上の石、手前は隅の石）
+                this.rocks = [
+                    Array.from({ length: 4 }, (_, i) => ({ x: W * (i / 3) + rand(-60, 60), w: W * rand(0.25, 0.4), h: H * rand(0.08, 0.16), color: '#6aa6b4' })),
+                    Array.from({ length: Math.max(2, Math.round(W / 500)) }, () => ({ x: rand(W * 0.1, W * 0.9), w: rand(60, 140), h: rand(22, 48), color: '#8a9a96' })),
+                    [{ x: rand(W * 0.02, W * 0.12), w: rand(120, 200), h: rand(40, 70), color: '#4c5b58' }],
+                ];
+
+                // 水中をただよう細かな粒（奥ほど小さく遅い → 奥行きの手がかり）
+                const counts = [55, 40, 14];
+                this.particles = counts.map((n, layer) => Array.from({ length: n }, () => ({
+                    x: rand(0, W), y: rand(0, H),
+                    r: [0.7, 1.2, 2.2][layer] * rand(0.7, 1.3),
+                    a: [0.35, 0.4, 0.25][layer] * rand(0.6, 1),
+                    vy: [0.05, 0.09, 0.16][layer] * rand(0.5, 1.5),
+                    ph: rand(0, Math.PI * 2),
+                })));
+            },
+
+            makePlant(x, layer, height, bladeCount, width, colors) {
+                return {
+                    x, layer,
+                    blades: Array.from({ length: bladeCount }, () => ({
+                        dx: rand(-width * 2.5, width * 2.5),
+                        h: height * rand(0.55, 1),
+                        lean: rand(-0.25, 0.25),
+                        w: width * rand(0.7, 1.2),
+                        ph: rand(0, Math.PI * 2),
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                    })),
+                };
+            },
+        };
+
+        function drawPlant(g, p, t) {
+            const base = floorY(p.layer) + 6;
+            for (const b of p.blades) {
+                const sway = Math.sin(t * 0.0009 + b.ph) * 0.12 + Math.sin(t * 0.0021 + b.ph * 1.7) * 0.04;
+                const ang = b.lean + sway;
+                const x0 = p.x + b.dx;
+                const tipX = x0 + Math.sin(ang) * b.h;
+                const tipY = base - Math.cos(ang) * b.h;
+                const midX = x0 + Math.sin(ang * 0.4) * b.h * 0.5;
+                const midY = base - b.h * 0.5;
+                g.fillStyle = b.color;
+                g.beginPath();
+                g.moveTo(x0 - b.w / 2, base);
+                g.quadraticCurveTo(midX - b.w * 0.35, midY, tipX, tipY);
+                g.quadraticCurveTo(midX + b.w * 0.35, midY, x0 + b.w / 2, base);
+                g.closePath();
+                g.fill();
+            }
+        }
+
+        function drawRock(g, r, layer) {
+            const base = floorY(layer) + 4;
+            g.fillStyle = r.color;
+            g.beginPath();
+            g.ellipse(r.x, base, r.w / 2, r.h, 0, Math.PI, 0);
+            g.fill();
+        }
+
+        function drawParticles(g, layer, t, k) {
+            g.fillStyle = '#ffffff';
+            for (const p of scenery.particles[layer]) {
+                p.y -= p.vy * k;
+                p.x += Math.sin(t * 0.0004 + p.ph) * 0.08 * k;
+                if (p.y < -5) { p.y = view.h + 5; p.x = rand(0, view.w); }
+                g.globalAlpha = p.a;
+                g.beginPath();
+                g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.globalAlpha = 1;
+        }
+
+        /* =========================================================
+           7. 水槽全体（魚どうしの出来事・エサ・泡）
+           ========================================================= */
+        class World {
+            constructor() {
+                this.schools = SCHOOLS.map(def => new School(def));
+                this.solos = SOLO_FISH.map(([sp, spr, layer]) => new Fish(sp, spr, layer));
+                this.all = [...this.schools.flatMap(s => s.fish), ...this.solos];
+                this.foods = [];
+                this.bubbles = [];
+                this.sparkles = [];
+            }
+
+            allFish() { return this.all; }
+
+            countSpecies(key) { return this.all.filter(f => f.speciesKey === key).length; }
+
+            /** 魚どうしの出来事：縄張り争い・ベタの威嚇 */
+            interactions(k) {
+                for (const f of this.solos) {
+                    // 縄張り：底の縄張りに入ってきた同じ層の魚へ突進し、追い払う
+                    if (f.sp.territorial && f.charge <= 0 && f.flee <= 0) {
+                        f.cooldown -= k;
+                        if (f.cooldown <= 0) {
+                            const reach = f.lengthPx * 2.4;
+                            const floorLine = zoneToY(0.55, f.layer);
+                            let intruder = null;
+                            let best = reach;
+                            for (const o of this.all) {
+                                if (o === f || o.layer !== f.layer || o.sp.territorial || o.flee > 0) continue;
+                                if (o.y < floorLine || Math.abs(o.x - f.homeX) > f.territoryR) continue;
+                                const d = Math.hypot(o.x - f.x, o.y - f.y);
+                                if (d < best) { best = d; intruder = o; }
+                            }
+                            if (intruder) {
+                                f.charge = 55;
+                                f.chargeTarget = intruder;
+                                intruder.scare(f, 85);
+                            }
+                        }
+                    }
+                    // ベタ：同じ層のベタと出会うと、ひれを広げて威嚇し合い、そのあと離れる
+                    if (f.sp.flares && f.flare <= 0 && f.flee <= 0) {
+                        f.flareCd -= k;
+                        if (f.flareCd > 0) continue;
+                        for (const o of this.solos) {
+                            if (o === f || !o.sp.flares || o.layer !== f.layer || o.flare > 0 || o.flee > 0) continue;
+                            if (Math.hypot(o.x - f.x, o.y - f.y) < (f.lengthPx + o.lengthPx) * 0.9) {
+                                f.flare = o.flare = 70;
+                                f.rival = o;
+                                o.rival = f;
+                                f.flareCd = o.flareCd = rand(700, 1100);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            /** 層ごとの魚（描く順番用） */
+            fishInLayer(layer) {
+                const list = [];
+                for (const s of this.schools) if (s.layer === layer) list.push(...s.fish);
+                for (const f of this.solos) if (f.layer === layer) list.push(f);
+                return list;
+            }
+
+            nearestFood(x, y, range) {
+                let best = null;
+                let bestD = range;
+                for (const f of this.foods) {
+                    if (f.eaten) continue;
+                    const d = Math.hypot(f.x - x, f.y - y);
+                    if (d < bestD) { bestD = d; best = f; }
+                }
+                return best;
+            }
+
+            dropFood(x, y) {
+                for (let i = 0; i < 5; i++) {
+                    if (this.foods.length > 120) this.foods.shift();
+                    this.foods.push({ x: x + rand(-14, 14), y: Math.max(waterTop(), y + rand(-8, 8)), vy: rand(0.35, 0.6), ph: rand(0, 6), eaten: false, landed: 0 });
+                }
+            }
+
+            onAte(f) {
+                this.sparkles.push({ x: f.x, y: f.y - f.lengthPx * 0.2, layer: f.layer, life: 1 });
+            }
+
+            update(k, t) {
+                for (const s of this.schools) s.update(k, this);
+                for (const f of this.solos) f.update(k, this);
+                this.interactions(k);
+
+                for (const f of this.foods) {
+                    if (f.y < floorY(1) - 3) {
+                        f.y += f.vy * k;
+                        f.x += Math.sin(t * 0.002 + f.ph) * 0.15 * k;
+                    } else {
+                        f.landed += k;
+                    }
+                }
+                this.foods = this.foods.filter(f => !f.eaten && f.landed < 600);
+
+                // 底の石から立ちのぼる泡（中の層）
+                if (chance(0.12, k)) {
+                    this.bubbles.push({ x: view.w * 0.82 + rand(-4, 4), y: floorY(1) - 6, r: rand(1.5, 3.8), ph: rand(0, 6) });
+                }
+                for (const b of this.bubbles) {
+                    b.y -= (0.8 + b.r * 0.25) * k;
+                    b.x += Math.sin(b.y * 0.05 + b.ph) * 0.3 * k;
+                }
+                this.bubbles = this.bubbles.filter(b => b.y > waterTop());
+
+                for (const s of this.sparkles) { s.life -= 0.02 * k; s.y -= 0.4 * k; }
+                this.sparkles = this.sparkles.filter(s => s.life > 0);
+            }
+        }
+
+        /* =========================================================
+           8. 描画（奥 → 手前）
+           ========================================================= */
+        const pointer = { x: 0, y: 0, tx: 0, ty: 0, lastMove: -1e9 };
+
+        function layerOffset(layer) {
+            if (!depthOn) return [0, 0];
+            const p = LAYERS[layer].parallax * PARALLAX_PX;
+            return [pointer.x * p, pointer.y * p * 0.4];
+        }
+
+        function drawWater(g, t) {
+            const W = view.w;
+            const H = view.h;
+            const grad = g.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, '#b9eef2');
+            grad.addColorStop(0.18, '#8fd6e2');
+            grad.addColorStop(0.6, '#5fb3c7');
+            grad.addColorStop(1, '#3f8ea6');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, W, H);
+
+            // 水面から差しこむ光の筋（ゆっくり明滅しながら揺れる）
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 6; i++) {
+                const cx = W * (0.08 + i * 0.17) + Math.sin(t * 0.00025 + i * 1.7) * 30;
+                const topW = 30 + (i % 3) * 22;
+                const botW = topW * 3.2;
+                const skew = H * 0.22;
+                const a = (0.05 + 0.035 * Math.sin(t * 0.0006 + i * 2.1)) * light.rays; // 夜は光の筋が消える
+                const rg = g.createLinearGradient(0, 0, 0, H * 0.9);
+                rg.addColorStop(0, `rgba(255, 255, 240, ${a})`);
+                rg.addColorStop(1, 'rgba(255, 255, 240, 0)');
+                g.fillStyle = rg;
+                g.beginPath();
+                g.moveTo(cx - topW / 2, 0);
+                g.lineTo(cx + topW / 2, 0);
+                g.lineTo(cx + skew + botW / 2, H * 0.9);
+                g.lineTo(cx + skew - botW / 2, H * 0.9);
+                g.closePath();
+                g.fill();
+            }
+            g.restore();
+        }
+
+        /** 水面（画面上端のきらめき） */
+        function drawSurface(g, t) {
+            const W = view.w;
+            const y0 = waterTop();
+            const grad = g.createLinearGradient(0, 0, 0, y0 + 14);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, W, y0 + 14);
+            g.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            g.lineWidth = 1.5;
+            g.beginPath();
+            for (let x = 0; x <= W; x += 12) {
+                const y = y0 + Math.sin(x * 0.02 + t * 0.0015) * 2.5 + Math.sin(x * 0.051 - t * 0.001) * 1.5;
+                if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+        }
+
+        /** 中の層の砂底と、その上でゆらめく光の模様（コースティクス） */
+        function drawSand(g, t) {
+            const W = view.w;
+            const H = view.h;
+            const top = floorY(1);
+            const path = new Path2D();
+            path.moveTo(0, H);
+            for (let x = 0; x <= W + 20; x += 20) {
+                path.lineTo(x, top + Math.sin(x * 0.006) * 6 + Math.sin(x * 0.017 + 1) * 3);
+            }
+            path.lineTo(W, H);
+            path.closePath();
+
+            const grad = g.createLinearGradient(0, top - 10, 0, H);
+            grad.addColorStop(0, '#efe3c4');
+            grad.addColorStop(1, '#c9b48d');
+            g.fillStyle = grad;
+            g.fill(path);
+
+            // コースティクス：うねる光の線を2方向に重ねる。線ごとに間隔・うねり・明るさを変え、
+            // 時間で明滅させて「網」ではなく水面越しの光のゆらぎに見せる
+            g.save();
+            g.clip(path);
+            g.globalCompositeOperation = 'lighter';
+            g.strokeStyle = '#fffbe6';
+            g.lineCap = 'round';
+            const depth = H - top;
+            let y0 = top - 6;
+            for (let j = 0; y0 < H + 10; j++) {
+                const fade = 1 - (y0 - top) / (depth + 20);              // 奥（上）ほど明るく、手前は控えめ
+                g.globalAlpha = 0.11 * fade * (0.6 + 0.4 * Math.sin(t * 0.0013 + j * 2.3));
+                g.lineWidth = 1 + (j % 3) * 0.5;
+                g.beginPath();
+                for (let x = -20; x <= W + 20; x += 12) {
+                    const y = y0 + Math.sin(x * (0.022 + (j % 4) * 0.007) + t * 0.0011 + j * 1.9) * 4
+                                 + Math.sin(x * 0.061 - t * 0.0017 + j) * 2;
+                    if (x === -20) g.moveTo(x, y); else g.lineTo(x, y);
+                }
+                g.stroke();
+                y0 += 8 + (j * 7 % 5);
+            }
+            for (let i = 0, x0 = -40; x0 <= W + 40; i++) {
+                g.globalAlpha = 0.08 * (0.5 + 0.5 * Math.sin(t * 0.0009 + i * 1.7));
+                g.lineWidth = 1 + (i % 2) * 0.6;
+                g.beginPath();
+                for (let y = top - 10; y <= H; y += 7) {
+                    const x = x0 + Math.sin(y * (0.06 + (i % 3) * 0.02) - t * 0.0012 + i * 2.1) * 9;
+                    if (y === top - 10) g.moveTo(x, y); else g.lineTo(x, y);
+                }
+                g.stroke();
+                x0 += 22 + (i * 11 % 17);
+            }
+            g.restore();
+        }
+
+        /** 奥の層の地面（遠くの岩場） */
+        function drawFarFloor(g) {
+            const W = view.w;
+            const H = view.h;
+            const top = floorY(0);
+            g.fillStyle = '#79b3bf';
+            g.beginPath();
+            g.moveTo(0, H);
+            for (let x = 0; x <= W + 30; x += 30) g.lineTo(x, top + Math.sin(x * 0.004 + 2) * 10);
+            g.lineTo(W, H);
+            g.closePath();
+            g.fill();
+        }
+
+        function drawHaze(g, a) {
+            if (a <= 0) return;
+            g.fillStyle = rgba(HAZE_RGB, a);
+            g.fillRect(-PARALLAX_PX, 0, view.w + PARALLAX_PX * 2, view.h);
+        }
+
+        function drawFoodAndBubbles(g, world, t) {
+            for (const f of world.foods) {
+                g.fillStyle = '#ffcf7a';
+                g.beginPath();
+                g.arc(f.x, f.y, 2.4, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            g.lineWidth = 1;
+            for (const b of world.bubbles) {
+                g.beginPath();
+                g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                g.stroke();
+            }
+            // エアストーン
+            g.fillStyle = '#7d8c8a';
+            g.beginPath();
+            g.ellipse(view.w * 0.82, floorY(1) - 2, 12, 5, 0, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        function drawSparkles(g, world, layer) {
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            for (const s of world.sparkles) {
+                if (s.layer !== layer) continue;
+                g.globalAlpha = s.life;
+                g.font = `${Math.round(12 + layerScale(layer) * 6)}px sans-serif`;
+                g.fillText('💗', s.x, s.y);
+            }
+            g.globalAlpha = 1;
+        }
+
+        function drawVignette(g) {
+            const W = view.w;
+            const H = view.h;
+            const v = g.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+            v.addColorStop(0, 'rgba(20, 60, 80, 0)');
+            v.addColorStop(1, 'rgba(20, 60, 80, 0.28)');
+            g.fillStyle = v;
+            g.fillRect(0, 0, W, H);
+        }
+
+        let frameTime = 0; // いま描いているフレームの時刻（水草の揺れを光の板と本体でそろえる）
+
+        function render(world, t, k) {
+            frameTime = t;
+            const g = ctx;
+            g.clearRect(0, 0, view.w, view.h);
+
+            // 背景の水（ほんの少しだけ動かす）
+            g.save();
+            const [bx] = layerOffset(0);
+            g.translate(bx * 0.4, 0);
+            drawWater(g, t);
+            g.restore();
+
+            // ---- 奥の層 ----
+            let [ox, oy] = layerOffset(0);
+            g.save();
+            g.translate(ox, oy);
+            drawFarFloor(g);
+            for (const r of scenery.rocks[0]) drawRock(g, r, 0);
+            for (const p of scenery.plants[0]) drawPlant(g, p, t);
+            drawParticles(g, 0, t, k);
+            g.restore();
+
+            const farFish = world.fishInLayer(0);
+            if (depthOn) {
+                // 奥の魚は半分の解像度で描いて引き伸ばす（自然なぼけ）
+                farCtx.setTransform(1, 0, 0, 1, 0, 0);
+                farCtx.clearRect(0, 0, farCanvas.width, farCanvas.height);
+                farCtx.setTransform(view.farRes, 0, 0, view.farRes, 0, 0);
+                for (const f of farFish) drawFish(farCtx, f);
+                g.drawImage(farCanvas, ox, oy, farCanvas.width / view.farRes, farCanvas.height / view.farRes);
+                drawHaze(g, LAYERS[0].haze);
+            } else {
+                for (const f of farFish) drawFish(g, f);
+            }
+            const glowOn = light.glow > 0.02;
+            if (glowOn) {
+                glowCtx.setTransform(1, 0, 0, 1, 0, 0);
+                glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+                glowLayer(0, ox, oy, world);
+            }
+
+            // ---- 中の層 ----
+            [ox, oy] = layerOffset(1);
+            g.save();
+            g.translate(ox, oy);
+            for (const p of scenery.plants[1]) drawPlant(g, p, t);
+            drawSand(g, t);
+            for (const r of scenery.rocks[1]) drawRock(g, r, 1);
+            drawFoodAndBubbles(g, world, t);
+            drawParticles(g, 1, t, k);
+            for (const f of world.fishInLayer(1)) drawFish(g, f);
+            if (glowOn) glowLayer(1, ox, oy, world, scenery.plants[1]);
+            drawSparkles(g, world, 1);
+            g.restore();
+            if (depthOn) drawHaze(g, LAYERS[1].haze);
+
+            // ---- 手前の層 ----
+            [ox, oy] = layerOffset(2);
+            g.save();
+            g.translate(ox, oy);
+            for (const r of scenery.rocks[2]) drawRock(g, r, 2);
+            for (const f of world.fishInLayer(2)) drawFish(g, f);
+            drawSparkles(g, world, 2);
+            for (const p of scenery.plants[2]) drawPlant(g, p, t);
+            if (glowOn) glowLayer(2, ox, oy, world, null, scenery.plants[2]);
+            drawParticles(g, 2, t, k);
+            g.restore();
+
+            drawSurface(g, t);
+            drawLighting(g, world);
+
+            // 図鑑で選んだ魚・長押し中の魚の輪（照明の後に描いて、夜でも見えるように）
+            const ringFor = (f, progress) => {
+                const [rx, ry] = layerOffset(f.layer);
+                g.save();
+                g.translate(rx, ry);
+                drawRing(g, f, t, progress);
+                g.restore();
+            };
+            if (selected) ringFor(selected, null);
+            if (press.active && press.candidate && !press.done) {
+                ringFor(press.candidate, clamp((t - press.start) / LONG_PRESS_MS, 0, 1));
+            }
+
+            drawVignette(g);
+        }
+
+        /** 時間帯の照明：画面全体に色を「乗算」で重ね、夜はネオンテトラの光の板を重ねる */
+        function drawLighting(g, world) {
+            const [r, gg, b] = light.tint;
+            if (r < 254 || gg < 254 || b < 254) {
+                g.save();
+                g.globalCompositeOperation = 'multiply';
+                g.fillStyle = `rgb(${r | 0}, ${gg | 0}, ${b | 0})`;
+                g.fillRect(0, 0, view.w, view.h);
+                g.restore();
+            }
+            // 朝焼け・夕焼け：水面から差しこむ暖かい色（上ほど濃く、底に向かって消える）
+            const [wr, wg, wb, wa] = light.warm;
+            if (wa > 0.01) {
+                const grad = g.createLinearGradient(0, 0, 0, view.h * 0.85);
+                grad.addColorStop(0, rgba([wr, wg, wb], wa));
+                grad.addColorStop(1, rgba([wr, wg, wb], 0));
+                g.fillStyle = grad;
+                g.fillRect(0, 0, view.w, view.h);
+            }
+            if (light.glow > 0.02) {
+                // 層ごとに作っておいた光の板を、暗くした画面の上に足す（暗さに負けずに光って見える）
+                g.save();
+                g.setTransform(1, 0, 0, 1, 0, 0);
+                g.globalCompositeOperation = 'lighter';
+                g.drawImage(glowCanvas, 0, 0);
+                g.restore();
+            }
+        }
+
+        /**
+         * 光の板に1層ぶんを描く
+         * ・before: この層で魚より奥にある景色（水草）→ その形で、さらに奥の層の光を消す
+         * ・魚は描く順に「その魚の形で光を消す → ネオンなら自分の光を足す」。同じ層で後ろを泳ぐ魚の光も正しく隠れる
+         * ・after: この層で魚より手前にある景色（手前の大きな水草）→ その形で光を消す
+         * 消す処理は重いので、すでに描いた光と重なる魚・水草だけに行う（glowRects で判定）
+         */
+        const glowRects = []; // これまでに描いた光の範囲（画面座標）。毎フレームの最初に空にする
+
+        /** 魚が画面上で占める四角形（体のしなり・回転のぶん少し大きめ） */
+        function fishRect(f, ox, oy) {
+            const s = f.sprite;
+            const w = f.lengthPx;
+            const h = s.ready ? w * s.h / s.w : w * 0.5;
+            const r = Math.max(w, h) * 0.62;
+            return [f.x + ox - r, f.y + oy - r, f.x + ox + r, f.y + oy + r];
+        }
+
+        /** 水草の株が画面上で占める四角形 */
+        function plantRect(p, ox, oy) {
+            let half = 0;
+            let tall = 0;
+            for (const b of p.blades) {
+                half = Math.max(half, Math.abs(b.dx) + b.h * 0.45 + b.w);
+                tall = Math.max(tall, b.h);
+            }
+            const base = floorY(p.layer) + 6;
+            return [p.x + ox - half, base + oy - tall, p.x + ox + half, base + oy];
+        }
+
+        const touchesGlow = (r) => glowRects.some(g => r[0] < g[2] && r[2] > g[0] && r[1] < g[3] && r[3] > g[1]);
+
+        function glowLayer(layer, ox, oy, world, before, after) {
+            if (layer === 0) glowRects.length = 0;
+            const gc = glowCtx;
+            const strength = light.glow * (depthOn ? [0.55, 0.85, 1][layer] : 0.85); // 奥ほど控えめに
+            const erasePlants = (plants) => {
+                gc.globalCompositeOperation = 'destination-out';
+                for (const p of plants) if (touchesGlow(plantRect(p, ox, oy))) drawPlant(gc, p, frameTime);
+            };
+            gc.save();
+            gc.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+            gc.translate(ox, oy);
+            if (before && glowRects.length) erasePlants(before);
+            for (const f of world.fishInLayer(layer)) {
+                if (glowRects.length) {
+                    const r = fishRect(f, ox, oy);
+                    if (touchesGlow(r)) {
+                        gc.globalCompositeOperation = 'destination-out';
+                        drawFish(gc, f);
+                    }
+                }
+                if (f.sp.glows) {
+                    gc.globalCompositeOperation = 'lighter';
+                    drawGlow(gc, f, strength);
+                    glowRects.push(fishRect(f, ox, oy));
+                }
+            }
+            if (after && glowRects.length) erasePlants(after);
+            gc.restore();
+        }
+
+        /* =========================================================
+           9. 操作
+           ========================================================= */
+        // ---- タップ＝エサ／長押し＝図鑑 ----
+        const press = { active: false, done: false, x: 0, y: 0, start: 0, candidate: null, timer: 0 };
+        let selected = null; // 図鑑カードで表示中の魚
+
+        /** 画面上の点にいる魚（手前の層から順に探す） */
+        function fishAt(x, y) {
+            for (let layer = 2; layer >= 0; layer--) {
+                const [ox, oy] = layerOffset(layer);
+                const list = world.fishInLayer(layer);
+                for (let i = list.length - 1; i >= 0; i--) {
+                    const f = list[i];
+                    const s = f.sprite;
+                    const w = f.lengthPx;
+                    const h = s.ready ? w * s.h / s.w : w * 0.5;
+                    const dx = (x - ox - f.x) / Math.max(18, w * 0.55);   // 小さな魚も指で押しやすいよう最低半径を設ける
+                    const dy = (y - oy - f.y) / Math.max(18, h * 0.65);
+                    if (dx * dx + dy * dy <= 1) return f;
+                }
+            }
+            return null;
+        }
+
+        function cancelPress() {
+            press.active = false;
+            clearTimeout(press.timer);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            cancelPress();
+            Object.assign(press, { active: true, done: false, x: e.clientX, y: e.clientY, start: performance.now(), candidate: fishAt(e.clientX, e.clientY) });
+            // 押したときにいた魚を、長押しが終わった時点で図鑑に出す（その間に少し泳いでも、押した魚のまま）
+            press.timer = setTimeout(() => {
+                if (!press.active || !press.candidate) return;
+                press.done = true;
+                openCard(press.candidate);
+            }, LONG_PRESS_MS);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (press.active && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) cancelPress();
+        });
+
+        canvas.addEventListener('pointerup', () => {
+            if (!press.active) return;
+            cancelPress();
+            if (press.done) return;                 // 長押しで図鑑を開いた
+            if (selected) { closeCard(); return; }  // 図鑑が開いていたら、まず閉じるだけ
+            // エサは中の層に落とす（その層のずれを差し引いて位置を合わせる）
+            const [ox, oy] = layerOffset(1);
+            world.dropFood(press.x - ox, press.y - oy);
+        });
+        canvas.addEventListener('pointercancel', cancelPress);
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault()); // 長押しでメニューが出ないように
+
+        // ---- 図鑑カード ----
+        const cardEl = {
+            root: document.getElementById('card'),
+            img: document.getElementById('cardImg'),
+            name: document.getElementById('cardName'),
+            sub: document.getElementById('cardSub'),
+            size: document.getElementById('cardSize'),
+            home: document.getElementById('cardHome'),
+            count: document.getElementById('cardCount'),
+            note: document.getElementById('cardNote'),
+            here: document.getElementById('cardHere'),
+        };
+        const LAYER_NAMES = ['奥', '中ほど', '手前'];
+
+        function openCard(f) {
+            selected = f;
+            const sp = f.sp;
+            const variant = SPRITE_LABELS[f.spriteKey];
+            cardEl.img.src = IMG_DIR + SPRITE_FILES[f.spriteKey];
+            cardEl.name.textContent = sp.name;
+            cardEl.sub.textContent = `${variant ? variant + ' ・ ' : ''}${LAYER_NAMES[f.layer]}を泳いでいます`;
+            cardEl.size.textContent = sp.size;
+            cardEl.home.textContent = sp.home;
+            cardEl.count.textContent = `${world.countSpecies(f.speciesKey)}匹が泳いでいます`;
+            cardEl.note.textContent = sp.note;
+            cardEl.here.textContent = `この水槽では：${sp.here}`;
+            cardEl.root.hidden = false;
+        }
+
+        function closeCard() {
+            selected = null;
+            cardEl.root.hidden = true;
+        }
+
+        document.getElementById('cardClose').addEventListener('click', closeCard);
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected) closeCard(); });
+
+        // ---- 時間帯 ----
+        let timeMode = 'auto';
+        try { if (TIME_MODES.includes(localStorage.getItem('pastelAquariumDeep.time'))) timeMode = localStorage.getItem('pastelAquariumDeep.time'); } catch (e) { /* 保存できない環境では自動のまま */ }
+
+        function phaseForHour(h) {
+            for (const [key, p] of Object.entries(LIGHT_PHASES)) {
+                const [a, b] = p.hours;
+                if (a < b ? (h >= a && h < b) : (h >= a || h < b)) return key;
+            }
+            return 'day';
+        }
+        const currentPhase = () => (timeMode === 'auto' ? phaseForHour(new Date().getHours()) : timeMode);
+
+        const timeBtn = document.getElementById('timeBtn');
+        function updateTimeButton() {
+            const phase = LIGHT_PHASES[currentPhase()].label;
+            timeBtn.textContent = timeMode === 'auto' ? `🕰️ 時間：自動（${phase}）` : `🕰️ 時間：${phase}`;
+        }
+        timeBtn.addEventListener('click', () => {
+            timeMode = TIME_MODES[(TIME_MODES.indexOf(timeMode) + 1) % TIME_MODES.length];
+            try { localStorage.setItem('pastelAquariumDeep.time', timeMode); } catch (e) { /* 無視 */ }
+            updateTimeButton();
+        });
+        updateTimeButton();
+        // 開いた瞬間は、いまの時間帯の照明から始める（夜に開いて昼から暗くなっていく、を避ける）
+        {
+            const p = LIGHT_PHASES[currentPhase()];
+            Object.assign(light, { tint: [...p.tint], warm: [...p.warm], rays: p.rays, glow: p.glow, activity: p.activity });
+        }
+        setInterval(updateTimeButton, 60 * 1000); // 自動のとき、時間帯が変わったら表示も変える
+
+        /** 照明を、いまの時間帯の値へ少しずつ近づける（切り替えが数秒かけてなめらかに） */
+        function updateLight(k) {
+            const target = LIGHT_PHASES[currentPhase()];
+            const e = easeStep(0.025, k);
+            for (let i = 0; i < 3; i++) light.tint[i] += (target.tint[i] - light.tint[i]) * e;
+            for (let i = 0; i < 4; i++) light.warm[i] += (target.warm[i] - light.warm[i]) * e;
+            light.rays += (target.rays - light.rays) * e;
+            light.glow += (target.glow - light.glow) * e;
+            light.activity += (target.activity - light.activity) * e;
+        }
+
+        // マウス位置で視点を少し動かす（スマホでは、ゆっくり自動で揺らす）
+        window.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            pointer.tx = (e.clientX / view.w) * 2 - 1;
+            pointer.ty = (e.clientY / view.h) * 2 - 1;
+            pointer.lastMove = performance.now();
+        });
+
+        const depthBtn = document.getElementById('depthBtn');
+        depthBtn.addEventListener('click', () => {
+            depthOn = !depthOn;
+            depthBtn.setAttribute('aria-pressed', String(depthOn));
+            depthBtn.textContent = `奥行き効果：${depthOn ? 'オン' : 'オフ'}`;
+            scenery.build();
+        });
+
+        const badge = document.getElementById('badge');
+        setTimeout(() => badge.classList.add('is-quiet'), 6000);
+
+        /* =========================================================
+           10. 起動
+           ========================================================= */
+        // マウスのない端末（スマホなど）では案内文を変える
+        if (window.matchMedia('(hover: none)').matches) {
+            document.querySelector('.badge__hint').textContent = 'タップでエサ ／ 魚を長押しで図鑑 ／ 視点がゆっくり動いて奥行きが見えます';
+        }
+
+        resize();
+        world = new World();
+        Object.values(sprites).forEach(buildSpriteCache); // 読み込み済みの画像があれば、魚の大きさが決まったので縮小
+        if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+        else window.addEventListener('resize', resize);
+
+        let last = performance.now();
+        function frame(now) {
+            const k = clamp((now - last) / (1000 / 60), 0, 3);
+            last = now;
+
+            // 視点：マウスが4秒動かなければ、ゆっくり自動で揺れる
+            if (!reducedMotion && now - pointer.lastMove > 4000) {
+                pointer.tx = Math.sin(now * 0.00012) * 0.7;
+                pointer.ty = Math.sin(now * 0.00009 + 1) * 0.4;
+            }
+            pointer.x += (pointer.tx - pointer.x) * easeStep(0.04, k);
+            pointer.y += (pointer.ty - pointer.y) * easeStep(0.04, k);
+
+            updateLight(k);
+            world.update(k, now);
+            render(world, now, k);
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame((now) => { last = now; frame(now); });
+    })();
+    </script>
+</body>
+</html>

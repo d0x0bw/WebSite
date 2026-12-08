@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#3c3875">
+    <title>Pastel Pixel Aquarium</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+
+    <style>
+        /* =========================================================
+           0. デザイントークン
+           ========================================================= */
+        :root {
+            --font: 'Fredoka', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Meiryo', system-ui, sans-serif;
+
+            --text: #1e293b;          /* 本文 */
+            --text-sub: #475569;      /* ラベル */
+            --text-muted: #64748b;    /* 補足 */
+            --text-soft: #334155;     /* リセットボタン等 */
+            --text-strong: #312e81;   /* 見出し・数値 */
+            --text-deep: #1e1b4b;     /* 強調ボタン */
+            --danger: #be123c;
+            --accent: #6366f1;
+            --page-bg: #3c3875;
+
+            --glass-bg: rgba(255, 255, 255, 0.22);
+            --glass-btn-bg: rgba(255, 255, 255, 0.25);
+            --glass-btn-hover: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --section-bg: rgba(255, 255, 255, 0.12);
+            --section-border: rgba(255, 255, 255, 0.5);
+            --divider: rgba(255, 255, 255, 0.4);
+
+            --radius-panel: 1.25rem;
+            --radius-btn: 0.75rem;
+            --radius-pill: 1rem;
+
+            --fs-xs: 0.75rem;
+            --fs-sm: 0.875rem;
+            --fs-lg: 1.125rem;
+
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --ui-fade: 0.3s;
+        }
+
+        /* =========================================================
+           1. リセット
+           ========================================================= */
+        *, *::before, *::after { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--page-bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        button, input, select { font: inherit; color: inherit; margin: 0; }
+        button { background: none; border: 0; padding: 0; cursor: pointer; }
+        img { display: block; max-width: 100%; }
+        h2, h3 { margin: 0; }
+
+        :focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+        select option { background-color: var(--page-bg); color: #ffffff; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.4); border-radius: 4px; }
+
+        /* =========================================================
+           2. 水槽キャンバス
+           ========================================================= */
+        #aquariumCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+            touch-action: manipulation;
+        }
+
+        /* =========================================================
+           3. すりガラス部品
+           ========================================================= */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+            border-radius: var(--radius-panel);
+        }
+
+        .glass-button {
+            background: var(--glass-btn-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-btn);
+            transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @media (hover: hover) {
+            .glass-button:not(:disabled):hover {
+                background: var(--glass-btn-hover);
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        .glass-button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* =========================================================
+           4. UIレイヤー共通（壁紙モードで隠す対象）
+           ========================================================= */
+        .ui-layer {
+            transition: opacity var(--ui-fade) ease, transform var(--ui-fade) ease, visibility 0s;
+        }
+
+        body.ui-hidden .ui-layer {
+            opacity: 0;
+            visibility: hidden; /* 透明なボタンが押せてしまうのを防ぐ */
+            transition: opacity var(--ui-fade) ease, transform var(--ui-fade) ease, visibility 0s linear var(--ui-fade);
+        }
+
+        /* =========================================================
+           5. 上部バー
+           ========================================================= */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: max(1rem, var(--safe-top)) 1rem 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.75rem;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .top-bar > * { pointer-events: auto; }
+
+        .fish-count {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+        }
+        .fish-count__icon { font-size: 1.5rem; line-height: 2rem; }
+        .fish-count__label {
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: var(--text-sub);
+        }
+        .fish-count__value {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+            font-weight: 700;
+            color: var(--text-strong);
+            font-variant-numeric: tabular-nums;
+        }
+        .fish-count__max {
+            font-size: var(--fs-xs);
+            font-weight: 600;
+            color: var(--danger);
+            margin-left: 0.125rem;
+        }
+
+        .quick-actions-wrap {
+            position: relative;
+            margin-left: auto;
+        }
+        .quick-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+
+        .icon-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.625rem;
+            font-size: var(--fs-lg);
+            line-height: 1.75rem;
+        }
+
+        /* =========================================================
+           6. 設定パネル
+           ========================================================= */
+        .settings-panel {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.5rem;
+            width: 16rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: min(70vh, 36rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            z-index: 40;
+        }
+
+        .settings-panel__head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .settings-panel__title {
+            font-size: var(--fs-sm);
+            line-height: 1.25rem;
+            font-weight: 700;
+            color: var(--text-strong);
+        }
+        .close-btn {
+            color: var(--text-muted);
+            font-size: var(--fs-sm);
+            line-height: 1;
+            padding: 0.25rem 0.375rem;
+            border-radius: 0.5rem;
+        }
+        .close-btn:hover { color: var(--text); }
+
+        .settings-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--section-bg);
+            border: 1px solid var(--section-border);
+            border-radius: var(--radius-btn);
+        }
+        .settings-section__title {
+            font-size: var(--fs-sm);
+            line-height: 1.25rem;
+            font-weight: 700;
+            color: var(--text-strong);
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+        }
+        .settings-subheading {
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 700;
+            color: var(--text-strong);
+        }
+        .settings-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .settings-group--divided {
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--divider);
+        }
+
+        /* スライダー行：ラベル＋現在値＋スライダー */
+        .field__head {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.25rem;
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+        .field__value { font-variant-numeric: tabular-nums; }
+        .range { display: block; width: 100%; accent-color: var(--accent); }
+
+        /* チェックボックス・色・セレクトの1行 */
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+        .row.is-disabled { opacity: 0.5; cursor: default; }
+        .checkbox { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
+        .color-input {
+            width: 2rem;
+            height: 1.5rem;
+            padding: 0;
+            border: 0;
+            border-radius: 0.25rem;
+            background: transparent;
+            cursor: pointer;
+        }
+        .mini-select {
+            padding: 0.25rem 0.5rem;
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+            max-width: 9rem;
+        }
+
+        .btn-row { display: flex; gap: 0.5rem; }
+        .text-btn {
+            padding: 0.375rem 0.75rem;
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+        }
+        .text-btn--grow { flex: 1; }
+        .text-btn--danger { color: var(--danger); }
+        .text-btn--full { width: 100%; color: var(--text-soft); }
+
+        .file-name {
+            min-width: 0;
+            font-size: 11px;
+            line-height: 1rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .visually-hidden {
+            position: absolute !important;
+            width: 1px; height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           7. 下部ドック
+           ========================================================= */
+        .bottom-dock {
+            position: absolute;
+            left: 50%;
+            bottom: calc(1rem + var(--safe-bottom));
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 56rem;
+            padding: 0 1rem;
+            z-index: 20;
+            pointer-events: none;
+        }
+        body.ui-hidden .bottom-dock { transform: translate(-50%, 2.5rem); }
+
+        .dock {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.75rem;
+        }
+
+        /* ---------------------------------------------------------
+           お魚の種類：「🐟 お魚の種類」ボタンで、魚の全種類がアニメーション付きで開く
+           （開く高さ・ボタンが順に現れる動きは、みことばデボーションの「範囲」と同じ仕組み）
+           --------------------------------------------------------- */
+        .fish-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--text-deep);
+            white-space: nowrap;
+        }
+        .fish-toggle.is-open { background: var(--glass-btn-hover); }
+        .chev { display: inline-block; font-size: 0.7em; transition: transform 0.25s ease; }
+        .fish-toggle.is-open .chev { transform: rotate(180deg); }
+
+        /* 閉じているときは高さ0。grid-template-rows を 0fr → 1fr にして中身の高さまで滑らかに開く */
+        .fish-pop {
+            flex: 0 0 100%;
+            display: grid;
+            grid-template-rows: 0fr;
+            margin-bottom: -0.75rem; /* 閉じている間はドックの隙間ぶんも詰める */
+            opacity: 0;
+            visibility: hidden;      /* 閉じている間のボタンを押せない・Tabで選べないように */
+            transition: grid-template-rows 0.32s ease, margin 0.32s ease, opacity 0.25s ease, visibility 0s linear 0.32s;
+        }
+        .fish-pop.is-open {
+            grid-template-rows: 1fr;
+            margin-bottom: 0;
+            opacity: 1;
+            visibility: visible;
+            transition: grid-template-rows 0.32s ease, margin 0.32s ease, opacity 0.25s ease, visibility 0s;
+        }
+        .fish-pop__inner {
+            min-height: 0;
+            overflow: hidden;
+            padding: 2px 2px 4px;
+        }
+        .fish-pop.is-open .fish-pop__inner {
+            max-height: min(45vh, 20rem);  /* 画面が低いときはこの中でスクロール */
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        /* 1行に収まるときは、つながった1本のボタン列 */
+        .fish-seg {
+            display: flex;
+            width: max-content;
+            max-width: 100%;
+            margin: 0 auto;
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-pill);
+            overflow: hidden;
+            background: var(--glass-btn-bg);
+        }
+        .fish-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            min-height: 38px;
+            padding: 0.375rem 0.75rem;
+            background: transparent;
+            color: var(--text-deep);
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+            white-space: nowrap;
+            /* 閉じている間は少し下・小さめ（ドックは画面下なので、下からふわっと出てくる） */
+            opacity: 0;
+            transform: translateY(8px) scale(0.92);
+            transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+        }
+        .fish-btn + .fish-btn { border-left: 1px solid var(--glass-border); }
+        .fish-pop.is-open .fish-btn {
+            opacity: 1;
+            transform: none;
+            transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3), background-color 0.2s ease;
+            transition-delay: calc(var(--i, 0) * 40ms + 80ms); /* 左から順に1つずつ（17個でも1秒弱で出そろう間隔） */
+        }
+        @media (hover: hover) {
+            .fish-pop.is-open .fish-btn:not(:disabled):hover { background: var(--glass-btn-hover); transition-delay: 0s; }
+        }
+        .fish-btn:disabled { cursor: not-allowed; }
+        .fish-pop.is-open .fish-btn:disabled { opacity: 0.45; }
+        .fish-btn img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        .fish-btn.icon-missing img { display: none; }
+        .fish-btn.icon-missing::before {
+            content: '🐟';
+            width: 24px;
+            font-size: 18px;
+            line-height: 24px;
+            text-align: center;
+        }
+        .fish-btn__count {
+            min-width: 1.1rem;
+            padding: 0 0.3rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.55);
+            color: var(--text-strong);
+            font-size: 0.6875rem;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+        .fish-btn__count:empty { display: none; }
+
+        /* 1行に収まらないとき（スマホなど）は、1つずつ丸いボタンにして折り返す（JSが is-wrap を付け外し） */
+        .fish-seg.is-wrap {
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.375rem;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            overflow: visible;
+        }
+        .fish-seg.is-wrap .fish-btn {
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-pill);
+            background: var(--glass-btn-bg);
+        }
+
+        .dock-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .pill {
+            padding: 0.375rem 0.75rem;
+            border-radius: var(--radius-pill);
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 600;
+        }
+        .pill--select {
+            max-width: 11rem;
+            outline: none;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pill--feed { align-items: center; gap: 0.25rem; color: var(--text-deep); }
+        .pill--danger { color: var(--danger); }
+
+        @media (min-width: 768px) {
+            .dock-actions { flex-wrap: nowrap; }
+        }
+
+        /* =========================================================
+           8. ヒント・UI再表示ボタン
+           ========================================================= */
+        .hint {
+            position: absolute;
+            top: calc(8rem + var(--safe-top));
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: calc(100vw - 2rem);
+            padding: 0.375rem 1rem;
+            color: #ffffff;
+            font-size: var(--fs-xs);
+            line-height: 1rem;
+            font-weight: 500;
+            text-align: center;
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: 15;
+            transition: opacity 1s ease, visibility 0s;
+        }
+        .hint.is-dismissed {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease, visibility 0s linear 1s;
+        }
+
+        .show-ui-btn {
+            position: fixed;
+            top: max(1rem, var(--safe-top));
+            right: 1rem;
+            z-index: 30;
+            padding: 0.75rem;
+            border-radius: 9999px;
+            font-size: var(--fs-lg);
+            line-height: 1.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* =========================================================
+           9. スマートフォン向け調整
+           ・魚の数とクイック操作を1列に固定（魚の数の横幅だけ詰める）
+           ・下部ドックをAndroid/iOSのシステム操作領域より上へ退避
+           ・UIパネル自体の文字サイズ・高さは縮小しない
+           ========================================================= */
+        @media (max-width: 767px) {
+            .top-bar {
+                padding: max(1rem, var(--safe-top)) 0.75rem 0;
+                gap: 0.5rem;
+                flex-wrap: nowrap;
+            }
+            .fish-count {
+                flex: 0 0 106px;
+                width: 106px;
+                min-height: 66px;
+                padding: 0.75rem 0.55rem;
+                justify-content: center;
+            }
+            .fish-count > div { min-width: 0; }
+            .quick-actions-wrap {
+                flex: 0 0 auto;
+                min-width: 0;
+                max-width: calc(100vw - 106px - 2rem);
+            }
+            .quick-actions > .icon-btn {
+                flex: 0 0 38px;
+                width: 38px;
+                height: 38px;
+            }
+            .bottom-dock {
+                bottom: calc(4.25rem + var(--safe-bottom));
+                max-width: none;
+                padding: 0 0.5rem;
+            }
+            .dock { justify-content: center; }
+            .settings-panel {
+                width: min(18rem, calc(100vw - 1.5rem));
+                max-height: calc(100vh - 8.5rem - var(--safe-bottom));
+                max-height: calc(100dvh - 8.5rem - var(--safe-bottom));
+            }
+        }
+
+        /* 画面幅で出し分ける要素（他の display 指定より後に置く） */
+        .only-mobile { display: flex; }
+        .only-desktop { display: none; }
+        @media (min-width: 768px) {
+            .only-mobile { display: none; }
+            .only-desktop { display: flex; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ui-layer, .glass-button, .hint, .fish-pop, .fish-btn, .chev { transition-duration: 0s !important; transition-delay: 0s !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 水槽を描画するメインCanvas -->
+    <canvas id="aquariumCanvas" role="img" aria-label="パステルカラーの水槽。画面をタップするとエサが落ち、魚をタップするとリアクションします"></canvas>
+
+    <!-- 上部バー：魚の数と操作ボタン -->
+    <header id="topBar" class="top-bar ui-layer">
+        <div class="glass-panel fish-count" aria-live="polite">
+            <span class="fish-count__icon" aria-hidden="true">🐟</span>
+            <div>
+                <div class="fish-count__label">魚の数</div>
+                <div class="fish-count__value"><span id="fishCount">0</span><span id="fishCountMax" class="fish-count__max" hidden>上限</span></div>
+            </div>
+        </div>
+
+        <!-- 設定パネルをすりガラスのボタン群の外に置く（入れ子だとパネルのぼかしが効かないため） -->
+        <div class="quick-actions-wrap">
+            <div class="glass-panel quick-actions">
+                <button id="audioToggleBtn" type="button" class="glass-button icon-btn" aria-pressed="false" aria-label="BGMと効果音をオンにする" title="サウンド オン/オフ">
+                    <span id="audioIcon" aria-hidden="true">🎵</span>
+                </button>
+
+                <!-- 全体にエサ（狭い画面用。広い画面では下部ドックに表示） -->
+                <button type="button" class="glass-button icon-btn only-mobile" data-action="feed-all" aria-label="みんなにエサをあげる" title="みんなにエサ">
+                    <span aria-hidden="true">✨</span>
+                </button>
+
+                <button id="settingsToggleBtn" type="button" class="glass-button icon-btn" aria-expanded="false" aria-controls="settingsPanel" aria-label="設定を開く" title="設定">
+                    <span aria-hidden="true">⚙️</span>
+                </button>
+
+                <button id="hideUiBtn" type="button" class="glass-button icon-btn" aria-label="壁紙モード（UIを隠す）" title="壁紙モード（UIを隠す）">
+                    <span aria-hidden="true">👁️</span>
+                </button>
+            </div>
+
+            <!-- 設定パネル -->
+            <div id="settingsPanel" class="glass-panel settings-panel" role="dialog" aria-labelledby="settingsTitle" hidden>
+                <div class="settings-panel__head">
+                    <h2 id="settingsTitle" class="settings-panel__title">⚙️ 設定</h2>
+                    <button id="settingsCloseBtn" type="button" class="close-btn" aria-label="設定を閉じる">✕</button>
+                </div>
+
+                <!-- 🐟 魚 -->
+                <section class="settings-section" aria-labelledby="secFish">
+                    <h3 id="secFish" class="settings-section__title">🐟 魚</h3>
+                    <div class="field">
+                        <div class="field__head"><label for="speedRange">泳ぐ速さ</label><output class="field__value" data-setting-label="speed" for="speedRange"></output></div>
+                        <input id="speedRange" class="range" type="range" data-setting="speed">
+                    </div>
+                    <div class="field">
+                        <div class="field__head"><label for="turnRange">向きを変える頻度</label><output class="field__value" data-setting-label="turn" for="turnRange"></output></div>
+                        <input id="turnRange" class="range" type="range" data-setting="turn">
+                    </div>
+                    <div class="field">
+                        <div class="field__head"><label for="wagRange">尾びれの振り幅</label><output class="field__value" data-setting-label="wag" for="wagRange"></output></div>
+                        <input id="wagRange" class="range" type="range" data-setting="wag">
+                    </div>
+                    <div class="field">
+                        <div class="field__head"><label for="fishSizeRange">魚の大きさ</label><output class="field__value" data-setting-label="fishSize" for="fishSizeRange"></output></div>
+                        <input id="fishSizeRange" class="range" type="range" data-setting="fishSize">
+                    </div>
+                </section>
+
+                <!-- 🌙 月 -->
+                <section class="settings-section" aria-labelledby="secMoon">
+                    <h3 id="secMoon" class="settings-section__title">🌙 月</h3>
+                    <label class="row"><span>月を表示</span><input class="checkbox" type="checkbox" data-setting="moonVisible"></label>
+                    <div class="field">
+                        <div class="field__head"><label for="moonBrightnessRange">明るさ</label><output class="field__value" data-setting-label="moonBrightness" for="moonBrightnessRange"></output></div>
+                        <input id="moonBrightnessRange" class="range" type="range" data-setting="moonBrightness">
+                    </div>
+                    <label class="row"><span>色</span><input class="color-input" type="color" data-setting="moonColor"></label>
+                    <div class="field">
+                        <div class="field__head"><label for="moonSizeRange">大きさ</label><output class="field__value" data-setting-label="moonSize" for="moonSizeRange"></output></div>
+                        <input id="moonSizeRange" class="range" type="range" data-setting="moonSize">
+                    </div>
+                </section>
+
+                <!-- 🎨 背景 -->
+                <section class="settings-section" aria-labelledby="secBg">
+                    <h3 id="secBg" class="settings-section__title">🎨 背景</h3>
+
+                    <div class="settings-group">
+                        <div class="settings-subheading">グラデーションの色</div>
+                        <label class="row"><span>上空</span><input class="color-input" type="color" data-setting="skyTop"></label>
+                        <label class="row"><span>空の上側</span><input class="color-input" type="color" data-setting="skyMid"></label>
+                        <label class="row"><span>空の中ほど</span><input class="color-input" type="color" data-setting="skyLow"></label>
+                        <label class="row"><span>水平線</span><input class="color-input" type="color" data-setting="skyHorizon"></label>
+                        <label class="row"><span>海</span><input class="color-input" type="color" data-setting="seaBase"></label>
+                        <div class="field">
+                            <div class="field__head"><label for="seaOpacityRange">海の不透明度</label><output class="field__value" data-setting-label="seaOpacity" for="seaOpacityRange"></output></div>
+                            <input id="seaOpacityRange" class="range" type="range" data-setting="seaOpacity">
+                        </div>
+                    </div>
+
+                    <div class="settings-group settings-group--divided">
+                        <div class="settings-subheading">🖼️ 背景画像</div>
+                        <input id="backgroundImageFile" class="visually-hidden" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+                        <div class="btn-row">
+                            <button id="backgroundImageSelectBtn" type="button" class="glass-button text-btn text-btn--grow">画像を選ぶ</button>
+                            <button id="backgroundImageClearBtn" type="button" class="glass-button text-btn text-btn--danger">クリア</button>
+                        </div>
+                        <div id="backgroundImageName" class="file-name">未選択</div>
+                        <label class="row" data-requires-image><span>画像を表示</span><input class="checkbox" type="checkbox" data-setting="bgImageVisible"></label>
+                        <div class="field" data-requires-image>
+                            <div class="field__head"><label for="bgOpacityRange">不透明度</label><output class="field__value" data-setting-label="bgImageOpacity" for="bgOpacityRange"></output></div>
+                            <input id="bgOpacityRange" class="range" type="range" data-setting="bgImageOpacity">
+                        </div>
+                        <label class="row"><span>表示方法</span>
+                            <select class="glass-button mini-select" data-setting="bgImageFit">
+                                <option value="cover">画面いっぱい</option>
+                                <option value="contain">全体を表示</option>
+                                <option value="fill">引き伸ばし</option>
+                            </select>
+                        </label>
+                        <label class="row"><span>魚との前後</span>
+                            <select class="glass-button mini-select" data-setting="fishDepth">
+                                <option value="front">魚が手前</option>
+                                <option value="back">魚が奥</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="settings-group settings-group--divided">
+                        <div class="settings-subheading">🌊 波</div>
+                        <label class="row"><span>奥の波の色</span><input class="color-input" type="color" data-setting="foam1"></label>
+                        <div class="field">
+                            <div class="field__head"><label for="wave1OpacityRange">奥の波の不透明度</label><output class="field__value" data-setting-label="wave1Opacity" for="wave1OpacityRange"></output></div>
+                            <input id="wave1OpacityRange" class="range" type="range" data-setting="wave1Opacity">
+                        </div>
+                        <label class="row"><span>手前の波の色</span><input class="color-input" type="color" data-setting="foam2"></label>
+                        <div class="field">
+                            <div class="field__head"><label for="wave2OpacityRange">手前の波の不透明度</label><output class="field__value" data-setting-label="wave2Opacity" for="wave2OpacityRange"></output></div>
+                            <input id="wave2OpacityRange" class="range" type="range" data-setting="wave2Opacity">
+                        </div>
+                    </div>
+
+                    <label class="row settings-group--divided"><span>泡エフェクト</span><input class="checkbox" type="checkbox" data-setting="bubbles"></label>
+                </section>
+
+                <button id="settingsResetBtn" type="button" class="glass-button text-btn text-btn--full">初期設定に戻す</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 下部ドック：魚の追加・テーマ・エサ・全消去 -->
+    <div id="bottomDock" class="bottom-dock ui-layer">
+        <div class="glass-panel dock">
+            <!-- お魚の種類（「🐟 お魚の種類」ボタンで開閉。中のボタンは SPECIES から柄ごとに自動生成） -->
+            <div id="fishPop" class="fish-pop">
+                <div class="fish-pop__inner">
+                    <div id="fishButtons" class="fish-seg" role="group" aria-label="魚を追加"></div>
+                </div>
+            </div>
+
+            <div class="dock-actions">
+                <button id="fishToggleBtn" type="button" class="glass-button pill fish-toggle" aria-expanded="false" aria-controls="fishPop">
+                    <span aria-hidden="true">🐟</span><span>お魚の種類</span><span class="chev" aria-hidden="true">▴</span>
+                </button>
+                <select class="glass-button pill pill--select" data-setting="palette" aria-label="テーマカラー"></select>
+                <button type="button" class="glass-button pill pill--feed only-desktop" data-action="feed-all">
+                    <span aria-hidden="true">✨</span><span>みんなにエサ</span>
+                </button>
+                <button id="clearFishBtn" type="button" class="glass-button pill pill--danger">全部消す</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 壁紙モード中にUIを戻すボタン -->
+    <button id="showUiBtn" type="button" class="glass-button show-ui-btn" aria-label="UIを表示（Escキーでも戻せます）" title="UIを表示（Esc）" hidden>
+        <span aria-hidden="true">✨</span>
+    </button>
+
+    <!-- 初回ヒント -->
+    <div id="hintBanner" class="glass-panel hint ui-layer" role="status">
+        💡 画面をタップでエサやり ・ 魚をタップでリアクション
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        /* =========================================================
+           1. 設定データ（見た目・魚種・初期値はここだけで管理）
+           ========================================================= */
+
+        const MAX_FISH = 60;
+        const MAX_FOOD = 150;                // 連打しても重くならないよう上限を設ける
+        const MAX_BUBBLES = 220;
+        const MAX_PARTICLES = 60;
+        const STORAGE_KEY = 'pastelAquarium.settings.v1';
+        const FRAME_MS = 1000 / 60;          // 速度などの係数は「60fpsで1フレームあたり」で定義
+        const MAX_FRAME_STEP = 3;            // タブ復帰時などの大きな飛びを抑える
+        const MAX_DPR = 2;
+
+        /** テーマカラー（labelはドロップダウンの表示名） */
+        const PALETTES = {
+            dusk: {
+                label: '🌆 ドリーミー・ダスク',
+                skyTop: '#3c3875', skyMid: '#5d53a2', skyLow: '#896aa3', skyHorizon: '#be83a5', seaBase: '#407ca8',
+                moonColor: '#fffae6', foam1: '#aee4f2', foam2: '#ffffff', stars: '#ffffff',
+                fishColors: ['#ffd1dc', '#b5ead7', '#e2f0cb', '#ffdac1', '#ff9aa2', '#c7ceea']
+            },
+            cotton: {
+                label: '🍬 コットンキャンディ',
+                skyTop: '#ffb0cd', skyMid: '#e8b7ed', skyLow: '#c1c6ff', skyHorizon: '#b0e2f5', seaBase: '#6ec5e9',
+                moonColor: '#fffde6', foam1: '#e8fbff', foam2: '#ffffff', stars: '#ffffff',
+                fishColors: ['#ff9aae', '#a0c4ff', '#b9fbc0', '#fbf8cc', '#fde2e4']
+            },
+            ocean: {
+                label: '🌊 パステルオーシャン',
+                skyTop: '#1a365d', skyMid: '#2a5298', skyLow: '#4b86b4', skyHorizon: '#79b4ce', seaBase: '#3893b8',
+                moonColor: '#fcf8d9', foam1: '#d0f4de', foam2: '#ffffff', stars: '#ffffff',
+                fishColors: ['#90e0ef', '#00b4d8', '#caf0f8', '#ffd166', '#ff99c8']
+            },
+            lavender: {
+                label: '🪻 トワイライト・ラベンダー',
+                skyTop: '#241842', skyMid: '#412863', skyLow: '#683b80', skyHorizon: '#945396', seaBase: '#5e3b8a',
+                moonColor: '#fff9d6', foam1: '#ebd5f5', foam2: '#ffffff', stars: '#ffffff',
+                fishColors: ['#e8ae48', '#d070a9', '#8a508f', '#b1e5f2', '#f7c59f']
+            }
+        };
+
+        /**
+         * 魚の画像定義
+         * ・画像はすべて「右向き（頭が右・尾びれが左）」で用意する
+         * ・unitW: 表示幅（pixelScale=1 のときのpx）
+         * ・tailFrac: 画像左端から尾びれとして振る部分の横幅比率
+         * ・turnChance / wagAmpScale / aspect: 省略時は SPRITE_DEFAULTS の値
+         * ・画像の縦横サイズは読み込んだ画像から自動取得（手入力不要）
+         *   aspect（高さ÷幅）は画像が読めなかった時の代わりの絵にだけ使う
+         */
+        const SPRITE_DEFAULTS = { tailFrac: 0.26, turnChance: 0.02, wagAmpScale: 1, aspect: 0.5 };
+
+        const IMAGE_SPRITES = {
+            neon_tetra:             { src: 'images/neon_tetra.png',             unitW: 16, tailFrac: 0.24 },
+            honey_gourami:          { src: 'images/honey_gourami.png',          unitW: 18, tailFrac: 0.17, aspect: 0.67 },
+            guppy_1:                { src: 'images/guppy_1.png',                unitW: 14, tailFrac: 0.42 },
+            guppy_2:                { src: 'images/guppy_2.png',                unitW: 14, tailFrac: 0.42 },
+            guppy_3:                { src: 'images/guppy_3.png',                unitW: 14, tailFrac: 0.42 },
+            guppy_4:                { src: 'images/guppy_4.png',                unitW: 14, tailFrac: 0.42 },
+            guppy_5:                { src: 'images/guppy_5.png',                unitW: 14, tailFrac: 0.42 },
+            guppy_6:                { src: 'images/guppy6.png',                 unitW: 14, tailFrac: 0.32 },
+            betta_1:                { src: 'images/betta_1.png',                unitW: 24, tailFrac: 0.22, aspect: 0.75 },
+            betta_2:                { src: 'images/betta_2.png',                unitW: 24, tailFrac: 0.38, aspect: 0.75 },
+            betta_3:                { src: 'images/betta_3.png',                unitW: 24, tailFrac: 0.38, aspect: 0.75 },
+            molly:                  { src: 'images/molly.png',                  unitW: 22, tailFrac: 0.36, aspect: 0.43 },
+            angelfish_altum:        { src: 'images/angelfish_altum.png',        unitW: 54, tailFrac: 0.40, turnChance: 0.006, wagAmpScale: 0.45, aspect: 1.38 },
+            angelfish_platinum:     { src: 'images/angelfish_platinum.png',     unitW: 38, tailFrac: 0.34, turnChance: 0.006, wagAmpScale: 0.45, aspect: 1.26 },
+            siamese_flying_fox:     { src: 'images/siamese_flying_fox.png',     unitW: 28, tailFrac: 0.20, aspect: 0.35 },
+            kakure_kumanomi:        { src: 'images/kakure_kumanomi.png',        unitW: 28, tailFrac: 0.18, aspect: 0.59 },
+            red_tailed_black_shark: { src: 'images/red_tailed_black_shark.png', unitW: 40, tailFrac: 0.22 },
+        };
+        // 省略した項目に既定値を補う（以降は def.xxx をそのまま使える）
+        for (const key of Object.keys(IMAGE_SPRITES)) {
+            IMAGE_SPRITES[key] = { ...SPRITE_DEFAULTS, ...IMAGE_SPRITES[key] };
+        }
+
+        /**
+         * 魚の種類と柄（「🐟 お魚の種類」に、柄1つ＝ボタン1つで並ぶ。並び順もこの順）
+         * ・variants: IMAGE_SPRITES のキー（画像1枚＝柄1つ）
+         * ・variantLabels: 柄の呼び名（省略時は「グッピー①」のように番号を付ける）
+         */
+        const SPECIES = [
+            { name: 'ネオンテトラ',                   variants: ['neon_tetra'] },
+            { name: 'ハニーグラミー',                 variants: ['honey_gourami'] },
+            { name: 'グッピー',                       variants: ['guppy_1', 'guppy_2', 'guppy_3', 'guppy_4', 'guppy_5', 'guppy_6'] },
+            { name: 'ベタ',                           variants: ['betta_1', 'betta_2', 'betta_3'] },
+            { name: 'モーリー',                       variants: ['molly'] },
+            { name: 'エンゼルフィッシュ',             variants: ['angelfish_altum', 'angelfish_platinum'],
+              variantLabels: ['エンゼル（アルタム）', 'エンゼル（プラチナ）'] },
+            { name: 'サイアミーズフライングフォックス', variants: ['siamese_flying_fox'] },
+            { name: 'カクレクマノミ',                 variants: ['kakure_kumanomi'] },
+            { name: 'レッドテールブラックシャーク',   variants: ['red_tailed_black_shark'] },
+        ];
+
+        /** 柄ごとのボタン一覧（SPECIES から自動で作る）: [{ sprite, label }] */
+        const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+        const FISH_BUTTONS = SPECIES.flatMap(sp => sp.variants.map((sprite, i) => ({
+            sprite,
+            label: sp.variantLabels?.[i] ?? (sp.variants.length > 1 ? `${sp.name}${CIRCLED[i] ?? i + 1}` : sp.name),
+        })));
+
+        /** 起動時に泳いでいる魚 */
+        const INITIAL_FISH = [
+            'neon_tetra', 'neon_tetra',
+            'honey_gourami',
+            'guppy_1', 'guppy_2', 'guppy_3',
+            'betta_1', 'betta_2',
+            'molly', 'molly',
+            'angelfish_altum', 'angelfish_platinum',
+            'siamese_flying_fox',
+            'kakure_kumanomi', 'kakure_kumanomi',
+            'red_tailed_black_shark'
+        ];
+
+        /** レア演出のクジラ（1文字=1ドット、'.'は透明。左向き） */
+        const WHALE_SPRITE = {
+            rows: [
+                '............................3333333333333333....',
+                '....................33333333111111111111111133..',
+                '..................31111111114141414141111111133.',
+                '................3111111111111414141414111111113.',
+                '...............31111111414141414141411111111113.',
+                '..............3111156111414141414141111111111113',
+                '.............31117661111111111111111111111118813',
+                '............311111111111111111111111111111888813',
+                '...333333333111111111111111111111111111188811113',
+                '.32222222222222222222222222222222222222118811113',
+                '322222222222222222222222222222222222222111111333',
+                '.322222222222222222222222222222222222222111133..',
+                '..332222222222222222222222222222222222233333....',
+                '....33333333333333333333333333333333333.........',
+            ],
+            colors: {
+                '1': '#736ebb', // 体
+                '2': '#a19bd9', // お腹
+                '3': '#2a245d', // 輪郭
+                '4': '#ffffff', // 背中の模様
+                '5': '#ffffff', // 目のハイライト
+                '6': '#2a245d', // 目
+                '7': '#f3a6c8', // ほっぺ
+                '8': '#5a54a0', // ひれ
+            },
+            alpha: 0.35,
+            speed: 0.35,
+        };
+
+        /**
+         * 設定項目の定義（初期値・範囲・表示形式）
+         * HTML側は data-setting="キー" を付けるだけで、範囲・初期値・ラベル表示はここから反映される
+         * color: true の項目は null のときテーマカラーに従う
+         */
+        const SETTING_DEFS = {
+            palette:        { default: 'dusk', values: Object.keys(PALETTES) },
+            speed:          { default: 1, min: 0.4, max: 2, step: 0.1, format: 'x' },
+            turn:           { default: 1, min: 0.3, max: 3, step: 0.1, format: 'x' },
+            wag:            { default: 1, min: 0.3, max: 2, step: 0.1, format: 'x' },
+            fishSize:       { default: 1, min: 0.5, max: 1.5, step: 0.1, format: 'x' },
+            moonVisible:    { default: true },
+            moonBrightness: { default: 1, min: 0.3, max: 2, step: 0.1, format: 'x' },
+            moonSize:       { default: 1, min: 0.5, max: 1.5, step: 0.1, format: 'x' },
+            moonColor:      { default: null, color: true },
+            skyTop:         { default: null, color: true },
+            skyMid:         { default: null, color: true },
+            skyLow:         { default: null, color: true },
+            skyHorizon:     { default: null, color: true },
+            seaBase:        { default: null, color: true },
+            seaOpacity:     { default: 0, min: 0, max: 100, step: 1, format: '%' },   // 上げると画面下に海の帯が現れる（0%では空が下まで続く）
+            foam1:          { default: null, color: true },                           // 奥の波の色（null のときテーマの色）
+            wave1Opacity:   { default: 28,  min: 0, max: 100, step: 1, format: '%' },
+            foam2:          { default: null, color: true },                           // 手前の波の色（null のときテーマの色）
+            wave2Opacity:   { default: 40,  min: 0, max: 100, step: 1, format: '%' },
+            bubbles:        { default: true },
+            bgImageVisible: { default: false, persist: false }, // 画像そのものは保存しないため
+            bgImageOpacity: { default: 35, min: 0, max: 100, step: 1, format: '%' },
+            bgImageFit:     { default: 'cover', values: ['cover', 'contain', 'fill'] },
+            fishDepth:      { default: 'front', values: ['front', 'back'] },
+        };
+
+        const COLOR_KEYS = Object.keys(SETTING_DEFS).filter(k => SETTING_DEFS[k].color);
+
+        /* =========================================================
+           2. ユーティリティ
+           ========================================================= */
+
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const rand = (min, max) => min + Math.random() * (max - min);
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+        /** 1フレーム(60fps)あたり確率pの事象を、k フレーム分の経過で判定 */
+        const chance = (p, k) => Math.random() < 1 - Math.pow(1 - p, k);
+
+        /** 1フレームあたり rate だけ目標に近づく補間を、k フレーム分に換算 */
+        const easeStep = (rate, k) => 1 - Math.pow(1 - rate, k);
+
+        function hexToRgb(hex) {
+            const n = parseInt(hex.slice(1), 16);
+            return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+        const rgba = ([r, g, b], a = 1) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a})`;
+
+        /** 明るさ倍率：1未満はやや暗く（最小0.3で約55%）、1超は白に寄せる */
+        function applyBrightness(rgb, b) {
+            if (b <= 1) {
+                const f = lerp(0.55, 1, clamp((b - 0.3) / 0.7, 0, 1));
+                return rgb.map(c => c * f);
+            }
+            const t = Math.min(1, (b - 1) * 0.6);
+            return rgb.map(c => lerp(c, 255, t));
+        }
+
+        /** 配列から条件に合わない要素をその場で取り除く（毎フレームの新しい配列生成を避ける） */
+        function retain(arr, keep) {
+            let j = 0;
+            for (let i = 0; i < arr.length; i++) {
+                if (keep(arr[i])) arr[j++] = arr[i];
+            }
+            arr.length = j;
+        }
+
+        /** 上限付きで配列に追加（あふれた分は古いものから捨てる） */
+        function pushCapped(arr, item, max) {
+            arr.push(item);
+            if (arr.length > max) arr.splice(0, arr.length - max);
+        }
+
+        function hashString(str) {
+            let h = 0;
+            for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+            return Math.abs(h);
+        }
+
+        /* =========================================================
+           3. 設定ストア（保存・復元・検証）
+           ========================================================= */
+
+        function validateSetting(key, value) {
+            const def = SETTING_DEFS[key];
+            if (!def) return undefined;
+            if (def.color) {
+                return (value === null || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))) ? value : def.default;
+            }
+            if (def.values) return def.values.includes(value) ? value : def.default;
+            if (typeof def.default === 'boolean') return typeof value === 'boolean' ? value : def.default;
+            if (typeof def.default === 'number') {
+                const n = Number(value);
+                return Number.isFinite(n) ? clamp(n, def.min, def.max) : def.default;
+            }
+            return def.default;
+        }
+
+        function defaultSettings() {
+            const s = {};
+            for (const key of Object.keys(SETTING_DEFS)) s[key] = SETTING_DEFS[key].default;
+            return s;
+        }
+
+        const settings = (() => {
+            const s = defaultSettings();
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                for (const key of Object.keys(SETTING_DEFS)) {
+                    if (SETTING_DEFS[key].persist === false || !(key in saved)) continue;
+                    s[key] = validateSetting(key, saved[key]);
+                }
+            } catch (e) { /* 保存領域が使えない環境では初期値のまま */ }
+            return s;
+        })();
+
+        let saveTimer = null;
+
+        function writeSettingsNow() {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+            const data = {};
+            for (const key of Object.keys(SETTING_DEFS)) {
+                if (SETTING_DEFS[key].persist !== false) data[key] = settings[key];
+            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* 無視 */ }
+        }
+
+        /** スライダー操作中に何度も書き込まないよう少し待ってから保存 */
+        function saveSettings() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(writeSettingsNow, 200);
+        }
+
+        // 保存待ちのままページを閉じても失われないようにする
+        window.addEventListener('pagehide', () => { if (saveTimer) writeSettingsNow(); });
+
+        const palette = () => PALETTES[settings.palette];
+
+        /** ユーザーが上書きした色があればそれを、なければテーマの色を返す */
+        const themeColor = (key) => settings[key] ?? palette()[key];
+
+        /* =========================================================
+           4. サウンド（Web Audio API でリアルタイム合成）
+           ========================================================= */
+
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.master = null;
+                this.enabled = false;
+                this.ambientTimer = null;
+                this.noteTimers = new Set();
+                this.chordIdx = 0;
+                // Cmaj7 → Am7 → Fmaj7 → G6
+                this.chords = [
+                    [261.63, 329.63, 392.00, 493.88],
+                    [220.00, 261.63, 329.63, 392.00],
+                    [174.61, 220.00, 261.63, 329.63],
+                    [196.00, 246.94, 293.66, 392.00]
+                ];
+            }
+
+            ensureContext() {
+                if (this.ctx) return true;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return false;
+                this.ctx = new AudioCtx();
+                this.master = this.ctx.createGain();
+                this.master.gain.value = 1;
+                this.master.connect(this.ctx.destination);
+                return true;
+            }
+
+            /** オン/オフ切替（ユーザー操作の中で呼ぶ） */
+            toggle() {
+                if (!this.ensureContext()) return false;
+                this.enabled = !this.enabled;
+                if (this.enabled) {
+                    this.ctx.resume();
+                    this.startAmbient();
+                } else {
+                    this.stopAmbient();
+                    this.ctx.suspend(); // オフの間は音声処理を止めて電池を節約
+                }
+                return this.enabled;
+            }
+
+            /** タブが隠れたらBGMを止め、戻ったら再開 */
+            setPageVisible(visible) {
+                if (!this.ctx || !this.enabled) return;
+                if (visible) {
+                    this.ctx.resume();
+                    this.startAmbient();
+                } else {
+                    this.stopAmbient();
+                    this.ctx.suspend();
+                }
+            }
+
+            /** 単音を1つ鳴らす共通処理 */
+            tone({ type = 'sine', freq, freqTo, peak, attack = 0, start = 0.0001, end = 0.0001, duration, tail = 0.01, filter }) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const t = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, t);
+                    if (freqTo) osc.frequency.exponentialRampToValueAtTime(freqTo, t + duration);
+
+                    if (attack > 0) {
+                        gain.gain.setValueAtTime(start, t);
+                        gain.gain.linearRampToValueAtTime(peak, t + attack);
+                    } else {
+                        gain.gain.setValueAtTime(peak, t);
+                    }
+                    gain.gain.exponentialRampToValueAtTime(end, t + duration);
+
+                    let node = osc;
+                    if (filter) {
+                        const f = this.ctx.createBiquadFilter();
+                        f.type = 'lowpass';
+                        f.frequency.value = filter;
+                        node.connect(f);
+                        node = f;
+                    }
+                    node.connect(gain);
+                    gain.connect(this.master);
+                    osc.start(t);
+                    osc.stop(t + duration + tail);
+                } catch (e) { /* 再生できない環境では無音 */ }
+            }
+
+            /** 餌やり時の「ポップ音」 */
+            playPop(freq = 400) {
+                this.tone({ type: 'sine', freq, freqTo: freq * 1.8, peak: 0.15, end: 0.001, duration: 0.08 });
+            }
+
+            /** 魚をタップした時の「チャイム音」 */
+            playChime(freq = 523.25) {
+                this.tone({ type: 'triangle', freq, peak: 0.2, end: 0.0001, duration: 0.8, tail: 0.05 });
+            }
+
+            /** 和音を少しずつずらして鳴らすアンビエントBGM */
+            startAmbient() {
+                this.stopAmbient();
+                const step = () => {
+                    const chord = this.chords[this.chordIdx];
+                    this.chordIdx = (this.chordIdx + 1) % this.chords.length;
+                    chord.forEach((noteFreq, i) => {
+                        const id = setTimeout(() => {
+                            this.noteTimers.delete(id);
+                            this.tone({
+                                type: 'sine', freq: noteFreq * 0.5, peak: 0.04, attack: 1.2,
+                                start: 0.001, end: 0.0001, duration: 3.8, tail: 0.2, filter: 600
+                            });
+                        }, i * 300);
+                        this.noteTimers.add(id);
+                    });
+                };
+                step();
+                this.ambientTimer = setInterval(step, 4500);
+            }
+
+            stopAmbient() {
+                clearInterval(this.ambientTimer);
+                this.ambientTimer = null;
+                this.noteTimers.forEach(clearTimeout);
+                this.noteTimers.clear();
+            }
+        }
+
+        /* =========================================================
+           5. 画面サイズとスケール
+           ========================================================= */
+
+        const canvas = document.getElementById('aquariumCanvas');
+        const ctx = canvas.getContext('2d');
+
+        /** 描画は CSS ピクセル座標で行い、devicePixelRatio は変換行列で吸収する */
+        const view = { width: 1, height: 1, dpr: 1, pixelScale: 2 };
+
+        /**
+         * ドット系オブジェクトの基準倍率。画面の短辺に応じて連続的に変化（境界での段差なし）
+         * 短辺 400px 以下:1.2 / 768px:約2.45 / 1080px:約3.65
+         */
+        function computePixelScale(w, h) {
+            const s = Math.min(w, h);
+            if (s <= 400) return 1.2;
+            if (s <= 768) return lerp(1.2, 768 / 260 - 0.5, (s - 400) / 368);
+            return s / 260 - 0.5;
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            view.width = Math.max(1, rect.width);
+            view.height = Math.max(1, rect.height);
+            view.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+            canvas.width = Math.round(view.width * view.dpr);
+            canvas.height = Math.round(view.height * view.dpr);
+            ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+            // canvas のサイズ変更で描画設定がリセットされるため、ここで毎回指定し直す
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high'; // 大きな魚画像を縮小したときのギザギザを抑える
+            view.pixelScale = computePixelScale(view.width, view.height);
+        }
+        resizeCanvas(); // 以降の初期配置（クジラ・魚）が正しい画面サイズを使えるよう最初に確定
+
+        /** 大きさ・距離の基準（すべて pixelScale に比例させる） */
+        const metrics = {
+            wallMargin: () => clamp(20 * view.pixelScale, 40, 110),
+            foodSense: () => clamp(60 * view.pixelScale, 150, 320),
+            topLimit: () => view.height * 0.15,
+            bottomLimit: () => view.height - 100,
+            foodFloor: () => view.height - 60,
+            seaTop: () => view.height - 120,
+        };
+
+        /* =========================================================
+           6. 画像の読み込み（失敗しても代わりの絵で動く）
+           ========================================================= */
+
+        /**
+         * sprites[key] = { img, status: 'pending' | 'ready' | 'error', w, h }
+         * w・h は実際の画像サイズ（定義の書き間違いで画像が切れたり歪んだりしないよう自動取得）
+         */
+        const sprites = {};
+        const spritesSettled = Promise.all(Object.entries(IMAGE_SPRITES).map(([key, def]) => new Promise(resolve => {
+            const img = new Image();
+            const entry = { img, status: 'pending', w: 0, h: 0 };
+            sprites[key] = entry;
+            img.onload = () => {
+                entry.w = img.naturalWidth;
+                entry.h = img.naturalHeight;
+                entry.status = 'ready';
+                resolve();
+            };
+            img.onerror = () => {
+                entry.status = 'error';
+                console.warn(`[PastelAquarium] 画像を読み込めませんでした: ${def.src}`);
+                resolve();
+            };
+            img.src = def.src;
+        })));
+
+        /** ドット絵をオフスクリーンCanvasに1度だけ描いておく */
+        function buildPixelCanvas({ rows, colors }) {
+            const c = document.createElement('canvas');
+            c.width = Math.max(...rows.map(r => r.length));
+            c.height = rows.length;
+            const g = c.getContext('2d');
+            rows.forEach((row, y) => {
+                [...row].forEach((ch, x) => {
+                    if (ch === '.' || !colors[ch]) return;
+                    g.fillStyle = colors[ch];
+                    g.fillRect(x, y, 1, 1);
+                });
+            });
+            return c;
+        }
+        const whaleCanvas = buildPixelCanvas(WHALE_SPRITE);
+
+        /** ユーザーが選んだ背景画像 */
+        const backgroundImage = {
+            img: new Image(),
+            url: '',
+            ready: false,
+            load(file, onDone) {
+                this.clear();
+                this.url = URL.createObjectURL(file);
+                const img = new Image();
+                this.img = img;
+                // 読み込み中に別の画像を選び直した／クリアした場合、古い結果は無視する
+                img.onload = () => { if (this.img === img) { this.ready = true; onDone(true); } };
+                img.onerror = () => { if (this.img === img) { this.clear(); onDone(false); } };
+                img.src = this.url;
+            },
+            clear() {
+                if (this.url) URL.revokeObjectURL(this.url);
+                this.url = '';
+                this.ready = false;
+                this.img = new Image();
+            }
+        };
+
+        /* =========================================================
+           7. 水槽の住人たち
+           ========================================================= */
+
+        class Star {
+            constructor() {
+                // 画面サイズが変わっても散らばり方を保つため、相対座標で持つ
+                this.rx = Math.random();
+                this.ry = Math.random() * 0.7;
+                const r = Math.random();
+                this.size = r < 0.05 ? 2.5 : (r < 0.2 ? 1.5 : 0.8);
+                this.alpha = Math.random();
+                this.speed = 0.005 + Math.random() * 0.015;
+            }
+            update(k) {
+                this.alpha += this.speed * k;
+                if (this.alpha > 1) { this.alpha = 1; this.speed = -Math.abs(this.speed); }
+                if (this.alpha < 0) { this.alpha = 0; this.speed = Math.abs(this.speed); }
+            }
+            draw(ctx) {
+                ctx.globalAlpha = Math.max(0.1, Math.sin(this.alpha) * 0.9);
+                ctx.beginPath();
+                ctx.arc(this.rx * view.width, this.ry * view.height, this.size * view.pixelScale * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Bubble {
+            constructor(x, y, foreground) {
+                this.x = x ?? Math.random() * view.width;
+                this.y = y ?? view.height + 20;
+                this.foreground = foreground ?? (Math.random() < 0.22); // 魚より手前に描くか
+                this.radius = this.foreground ? rand(3.2, 4.7) : rand(1.8, 3.2);
+                this.vy = -(0.45 + Math.random() * 1.0);
+                this.alpha = 0.30;
+            }
+            get gone() { return this.y < -20; }
+            update(k) {
+                this.y += this.vy * k;
+                this.x += Math.sin(this.y * 0.03) * 0.32 * k;
+            }
+            draw(ctx) {
+                const r = this.radius * view.pixelScale * 0.5;
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                ctx.lineWidth = Math.max(0.8, view.pixelScale * 0.28);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(x - r * 0.35, y - r * 0.35, Math.max(0.6, r * 0.20), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha * 0.75})`;
+                ctx.fill();
+            }
+        }
+
+        class FoodPellet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vy = 0.8 + Math.random() * 0.6;
+                this.eaten = false;
+            }
+            get landed() { return this.y >= metrics.foodFloor(); }
+            update(k) {
+                if (this.landed) return;
+                this.y += this.vy * k;
+                this.x += Math.sin(this.y * 0.05) * 0.3 * k;
+            }
+            draw(ctx) {
+                const size = 3 * view.pixelScale;
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+                ctx.fillStyle = '#ffeead';
+                ctx.fillRect(x, y, size, size);
+                ctx.fillStyle = '#ffcc5c';
+                ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
+            }
+        }
+
+        /** 💖 や ✨ がふわっと浮かぶエフェクト */
+        class EffectParticle {
+            constructor(x, y, text) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.alpha = 1;
+            }
+            get gone() { return this.alpha <= 0; }
+            update(k) {
+                this.y -= 1 * k;
+                this.alpha -= 0.02 * k;
+            }
+            draw(ctx) {
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.font = `${Math.max(14, 7 * view.pixelScale)}px sans-serif`;
+                ctx.textAlign = 'center';      // 魚の真上に出るよう中央揃え
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Fish {
+            constructor(type, x, y) {
+                this.type = type;
+                this.def = IMAGE_SPRITES[type];
+                this.sprite = sprites[type];
+                this.x = x ?? rand(50, Math.max(50, view.width - 50));
+                this.y = y ?? rand(view.height * 0.2, view.height * 0.8);
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 0.8;
+                this.targetVx = this.vx;
+                this.targetVy = this.vy;
+                this.facingLeft = this.vx < 0;
+                this.speed = 0;
+                this.animTimer = 0;
+                this.happyTimer = 0;
+                this.fallbackColor = hashString(type); // 代わりの絵で使うテーマ色の番号
+            }
+
+            /** 現在の表示サイズ（CSS px） */
+            get renderW() { return this.def.unitW * view.pixelScale * settings.fishSize; }
+            get renderH() { return this.renderW * this.aspect; }
+
+            /** 高さ÷幅。画像が読めていれば実寸から、読めなければ定義の aspect から */
+            get aspect() {
+                const s = this.sprite;
+                return s.status === 'ready' ? s.h / s.w : this.def.aspect;
+            }
+
+            update(world, k) {
+                const speedMult = settings.speed;
+                const turnChance = this.def.turnChance * settings.turn;
+
+                this.speed = Math.hypot(this.vx, this.vy);
+                this.animTimer += (0.025 + Math.min(this.speed, 3.5) * 0.055) * k;
+                if (this.happyTimer > 0) this.happyTimer = Math.max(0, this.happyTimer - k);
+
+                // 1. 近くの餌を探して向かう
+                let closest = null;
+                let minDist = metrics.foodSense();
+                for (const f of world.foods) {
+                    if (f.eaten) continue;
+                    const d = Math.hypot(f.x - this.x, f.y - this.y);
+                    if (d < minDist) { minDist = d; closest = f; }
+                }
+
+                if (closest) {
+                    const angle = Math.atan2(closest.y - this.y, closest.x - this.x);
+                    this.targetVx = Math.cos(angle) * 2.2 * speedMult;
+                    this.targetVy = Math.sin(angle) * 1.5 * speedMult;
+                    const eatRadius = Math.max(8 * view.pixelScale, this.renderW * 0.4);
+                    if (minDist < eatRadius) {
+                        closest.eaten = true;
+                        this.happyTimer = 60;
+                        world.onFishAte(this);
+                    }
+                } else if (chance(turnChance, k)) {
+                    this.targetVx = (Math.random() - 0.5) * 1.8 * speedMult;
+                    this.targetVy = (Math.random() - 0.5) * 1.0 * speedMult;
+                }
+
+                // 2. 慣性をつけて目標速度へ近づける
+                const e = easeStep(0.05, k);
+                this.vx += (this.targetVx - this.vx) * e;
+                this.vy += (this.targetVy - this.vy) * e;
+
+                const maxSpeed = 2.6 * speedMult;
+                this.vx = clamp(this.vx, -maxSpeed, maxSpeed);
+                this.vy = clamp(this.vy, -maxSpeed, maxSpeed);
+
+                this.x += this.vx * k;
+                this.y += this.vy * k;
+
+                if (Math.abs(this.vx) > 0.1) this.facingLeft = this.vx < 0;
+
+                // 3. 水槽の端でUターン（大きな魚は体の半分ぶん早めに折り返し、画面外にはみ出しにくくする）
+                const marginX = Math.max(metrics.wallMargin(), this.renderW * 0.5);
+                const top = Math.max(metrics.topLimit(), this.renderH * 0.5);
+                const bottom = Math.max(top, metrics.bottomLimit());
+                const bounce = 1.6 * speedMult;
+                if (this.x < marginX) this.targetVx = Math.min(Math.abs(this.targetVx) + 0.5, bounce);
+                if (this.x > view.width - marginX) this.targetVx = -Math.min(Math.abs(this.targetVx) + 0.5, bounce);
+                if (this.y < top) this.targetVy = Math.min(Math.abs(this.targetVy) + 0.3, bounce);
+                if (this.y > bottom) this.targetVy = -Math.min(Math.abs(this.targetVy) + 0.3, bounce);
+            }
+
+            /** タップ判定：魚の大きさに合わせた楕円（指で押しやすいよう最低半径あり） */
+            containsPoint(px, py) {
+                const rx = Math.max(14, this.renderW / 2);
+                const ry = Math.max(14, this.renderH / 2);
+                const dx = (px - this.x) / rx;
+                const dy = (py - this.y) / ry;
+                return dx * dx + dy * dy <= 1;
+            }
+
+            /** つつかれた時：驚いて上へ逃げる */
+            interact(world) {
+                this.happyTimer = 90;
+                this.targetVx = (Math.random() - 0.5) * 4 * settings.speed;
+                this.targetVy = -2 * settings.speed;
+                world.onFishTapped(this);
+            }
+
+            draw(ctx) {
+                const sprite = this.sprite;
+                if (sprite.status === 'pending') return;
+
+                const def = this.def;
+                const renderW = this.renderW;
+                const renderH = this.renderH;
+
+                ctx.save();
+                ctx.translate(Math.floor(this.x), Math.floor(this.y));
+
+                // 上下の速度に応じて少し傾ける
+                const pitch = clamp(this.vy * 0.12, -0.25, 0.25);
+                ctx.rotate(this.facingLeft ? -pitch : pitch);
+                if (this.facingLeft) ctx.scale(-1, 1); // 画像は右向き
+
+                if (this.happyTimer > 0) {
+                    const b = 1 + Math.sin(this.animTimer * 10) * 0.06;
+                    ctx.scale(b, b);
+                }
+
+                // 尾びれの振り角度
+                const wagAmp = (0.22 + Math.min(this.speed, 3) * 0.16) * def.wagAmpScale * settings.wag;
+                const wagAngle = Math.sin(this.animTimer * 2.2) * wagAmp;
+
+                const tailW = renderW * def.tailFrac;
+                const seamX = -renderW / 2 + tailW;
+
+                if (sprite.status === 'ready') {
+                    // 画像を「胴体」と「尾びれ」に分け、尾びれだけ回転させて描く
+                    const srcW = sprite.w;
+                    const srcH = sprite.h;
+                    const tailSrcW = srcW * def.tailFrac;
+                    ctx.drawImage(sprite.img,
+                        tailSrcW, 0, srcW - tailSrcW, srcH,
+                        seamX, -renderH / 2, renderW - tailW, renderH);
+                    ctx.translate(seamX, 0);
+                    ctx.rotate(wagAngle);
+                    ctx.drawImage(sprite.img,
+                        0, 0, tailSrcW, srcH,
+                        -tailW, -renderH / 2, tailW, renderH);
+                } else {
+                    this.drawFallback(ctx, renderW, renderH, tailW, seamX, wagAngle);
+                }
+
+                ctx.restore();
+            }
+
+            /** 画像が読めなかった時の代わりの魚 */
+            drawFallback(ctx, w, h, tailW, seamX, wagAngle) {
+                const colors = palette().fishColors;
+                ctx.fillStyle = colors[this.fallbackColor % colors.length];
+                ctx.strokeStyle = 'rgba(42, 36, 93, 0.6)';
+                ctx.lineWidth = Math.max(1, view.pixelScale * 0.4);
+
+                ctx.beginPath();
+                ctx.ellipse((seamX + w / 2) / 2, 0, (w - tailW) / 2, h * 0.36, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(seamX, 0);
+                ctx.rotate(wagAngle);
+                ctx.beginPath();
+                ctx.moveTo(tailW * 0.15, 0);
+                ctx.lineTo(-tailW, -h * 0.35);
+                ctx.lineTo(-tailW, h * 0.35);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = '#2a245d';
+                ctx.beginPath();
+                ctx.arc(w * 0.32, -h * 0.06, Math.max(1, w * 0.04), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        /** レア演出：背景をゆったり横切るドット絵のクジラ */
+        class Whale {
+            constructor() { this.active = false; }
+            get pixelSize() { return view.pixelScale * 1.3; }
+            get offscreenMargin() { return (whaleCanvas.width * this.pixelSize) / 2 + 20; }
+            reset() {
+                this.facingLeft = Math.random() < 0.5;
+                const m = this.offscreenMargin;
+                this.x = this.facingLeft ? view.width + m : -m;
+                this.y = rand(view.height * 0.2, view.height * 0.6);
+                this.active = true;
+            }
+            update(k) {
+                if (!this.active) return;
+                this.x += (this.facingLeft ? -WHALE_SPRITE.speed : WHALE_SPRITE.speed) * k;
+                const m = this.offscreenMargin + 100;
+                if ((this.facingLeft && this.x < -m) || (!this.facingLeft && this.x > view.width + m)) {
+                    this.active = false;
+                }
+            }
+            draw(ctx) {
+                if (!this.active) return;
+                const p = this.pixelSize;
+                const w = whaleCanvas.width * p;
+                const h = whaleCanvas.height * p;
+                ctx.save();
+                ctx.translate(Math.floor(this.x), Math.floor(this.y));
+                if (!this.facingLeft) ctx.scale(-1, 1); // ドット絵は左向き
+                ctx.globalAlpha = WHALE_SPRITE.alpha;
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(whaleCanvas, -w / 2, -h / 2, w, h);
+                ctx.restore();
+            }
+        }
+
+        /* =========================================================
+           8. 水槽全体の状態（World）
+           ========================================================= */
+
+        class World {
+            constructor(sound) {
+                this.sound = sound;
+                this.fishes = [];
+                this.foods = [];
+                this.bubbles = [];
+                this.particles = [];
+                this.stars = Array.from({ length: 70 }, () => new Star());
+                this.whale = new Whale();
+                this.whale.reset(); // 起動直後に一度だけ横切る
+                this.onFishCountChange = () => {};
+            }
+
+            get isFull() { return this.fishes.length >= MAX_FISH; }
+
+            populate(types) {
+                this.fishes = types.slice(0, MAX_FISH).map(t => new Fish(t));
+                this.onFishCountChange();
+            }
+
+            addFish(type) {
+                if (this.isFull) return false;
+                this.fishes.push(new Fish(type));
+                this.onFishCountChange();
+                return true;
+            }
+
+            clearFish() {
+                this.fishes = [];
+                this.onFishCountChange();
+            }
+
+            /** 一番手前（最後に描かれる）魚から判定 */
+            fishAt(x, y) {
+                for (let i = this.fishes.length - 1; i >= 0; i--) {
+                    if (this.fishes[i].containsPoint(x, y)) return this.fishes[i];
+                }
+                return null;
+            }
+
+            tap(x, y) {
+                const fish = this.fishAt(x, y);
+                if (fish) {
+                    fish.interact(this);
+                    return;
+                }
+                this.sound.playPop(450);
+                for (let i = 0; i < 3; i++) {
+                    this.addFood(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 10);
+                }
+            }
+
+            feedAll() {
+                this.sound.playPop(500);
+                for (let i = 0; i < 12; i++) {
+                    this.addFood(rand(50, Math.max(50, view.width - 50)), rand(50, 150));
+                }
+            }
+
+            addFood(x, y) {
+                pushCapped(this.foods, new FoodPellet(x, y), MAX_FOOD);
+            }
+
+            spawnBubbles(x, y, count, foreground) {
+                if (!settings.bubbles) return;
+                for (let i = 0; i < count; i++) pushCapped(this.bubbles, new Bubble(x, y, foreground), MAX_BUBBLES);
+            }
+
+            spawnEffect(fish, offsetY, text) {
+                pushCapped(this.particles, new EffectParticle(fish.x, fish.y - offsetY, text), MAX_PARTICLES);
+            }
+
+            onFishAte(fish) {
+                this.sound.playPop(600);
+                this.spawnEffect(fish, 10, '💖');
+                this.spawnBubbles(fish.x, fish.y, 4);
+            }
+
+            onFishTapped(fish) {
+                this.sound.playChime(600 + Math.random() * 300);
+                this.spawnEffect(fish, 15, '✨');
+                this.spawnBubbles(fish.x, fish.y, 3);
+            }
+
+            update(k) {
+                for (const s of this.stars) s.update(k);
+
+                if (!this.whale.active && chance(0.0008, k)) this.whale.reset();
+                this.whale.update(k);
+
+                if (settings.bubbles && chance(0.08, k)) pushCapped(this.bubbles, new Bubble(), MAX_BUBBLES);
+                for (const b of this.bubbles) b.update(k);
+                retain(this.bubbles, b => !b.gone);
+
+                for (const f of this.foods) f.update(k);
+                for (const fish of this.fishes) fish.update(this, k);
+                // 着地した餌は泡になって消える
+                retain(this.foods, f => {
+                    if (f.eaten) return false;
+                    if (f.landed) { this.spawnBubbles(f.x, f.y, 2, false); return false; }
+                    return true;
+                });
+
+                for (const p of this.particles) p.update(k);
+                retain(this.particles, p => !p.gone);
+            }
+        }
+
+        /* =========================================================
+           9. 描画（レイヤー順はここだけで決める）
+           ========================================================= */
+
+        class Renderer {
+            constructor(ctx, world) {
+                this.ctx = ctx;
+                this.world = world;
+                this.gradient = null;
+                this.gradientKey = '';
+            }
+
+            /**
+             * 描画順（奥 → 手前）
+             *  1. 空と海のグラデーション
+             *  2. 背景画像（「魚が手前」のとき）
+             *  3. 星・月・クジラ
+             *  4. 奥の泡
+             *  5. 海底の帯
+             *  6. 餌・魚
+             *  7. 背景画像（「魚が奥」のとき）
+             *  8. 手前の泡・波
+             *  9. 💖✨ エフェクト
+             */
+            draw(now) {
+                const { ctx, world } = this;
+                ctx.clearRect(0, 0, view.width, view.height);
+
+                this.drawGradient();
+                if (settings.fishDepth === 'front') this.drawBackgroundImage();
+
+                ctx.fillStyle = palette().stars;
+                world.stars.forEach(s => s.draw(ctx));
+                ctx.globalAlpha = 1;
+                this.drawMoon();
+                world.whale.draw(ctx);
+
+                world.bubbles.forEach(b => { if (!b.foreground) b.draw(ctx); });
+                this.drawSeaFloor();
+
+                world.foods.forEach(f => f.draw(ctx));
+                world.fishes.forEach(f => f.draw(ctx));
+
+                if (settings.fishDepth === 'back') this.drawBackgroundImage();
+
+                world.bubbles.forEach(b => { if (b.foreground) b.draw(ctx); });
+                this.drawWaves(now);
+
+                world.particles.forEach(p => p.draw(ctx));
+            }
+
+            drawGradient() {
+                // 一番下の色は「海」。海の不透明度を下げた分だけ水平線の色に寄せ、空が海の下まで続いて見えるようにする
+                // （100%のときは従来どおり海の色そのもの）
+                const horizon = themeColor('skyHorizon');
+                const sea = themeColor('seaBase');
+                const a = settings.seaOpacity / 100;
+                const h = hexToRgb(horizon);
+                const s = hexToRgb(sea);
+                const bottom = a >= 1 ? sea : rgba(h.map((c, i) => lerp(c, s[i], a)));
+                const stops = [themeColor('skyTop'), themeColor('skyMid'), themeColor('skyLow'), horizon, bottom];
+                const key = stops.join() + view.height;
+                if (key !== this.gradientKey) {
+                    const g = this.ctx.createLinearGradient(0, 0, 0, view.height);
+                    [0, 0.35, 0.6, 0.8, 1].forEach((pos, i) => g.addColorStop(pos, stops[i]));
+                    this.gradient = g;
+                    this.gradientKey = key;
+                }
+                this.ctx.fillStyle = this.gradient;
+                this.ctx.fillRect(0, 0, view.width, view.height);
+            }
+
+            drawBackgroundImage() {
+                if (!settings.bgImageVisible || !backgroundImage.ready) return;
+                const img = backgroundImage.img;
+                const iw = img.naturalWidth;
+                const ih = img.naturalHeight;
+                const W = view.width;
+                const H = view.height;
+                let dx = 0, dy = 0, dw = W, dh = H;
+
+                if (settings.bgImageFit !== 'fill') {
+                    const scale = settings.bgImageFit === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+                    dw = iw * scale;
+                    dh = ih * scale;
+                    dx = (W - dw) / 2;
+                    dy = (H - dh) / 2;
+                }
+
+                const ctx = this.ctx;
+                ctx.save();
+                ctx.globalAlpha = settings.bgImageOpacity / 100;
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage(img, dx, dy, dw, dh);
+                ctx.restore();
+            }
+
+            drawMoon() {
+                if (!settings.moonVisible) return;
+                const ctx = this.ctx;
+                const W = view.width;
+                const H = view.height;
+                const x = W * 0.82;
+                const y = H * 0.28;
+                // 狭い画面ほど少し小さく（幅480px以下で0.064、1024px以上で0.08、間は連続）
+                const factor = lerp(0.064, 0.08, clamp((W - 480) / (1024 - 480), 0, 1));
+                const radius = Math.max(8, H * factor) * settings.moonSize;
+
+                const b = settings.moonBrightness;
+                const rgb = applyBrightness(hexToRgb(themeColor('moonColor')), b);
+
+                // 月の光（月の色に合わせ、明るさで強さも変える）
+                const glowR = radius * 3.5;
+                const glowAlpha = clamp(0.25 * b, 0.05, 0.5);
+                const glow = ctx.createRadialGradient(x, y, radius * 0.8, x, y, glowR);
+                glow.addColorStop(0, rgba(rgb, glowAlpha));
+                glow.addColorStop(0.5, rgba(rgb, glowAlpha * 0.2));
+                glow.addColorStop(1, rgba(rgb, 0));
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(x, y, glowR, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = rgba(rgb);
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            /** 海底の帯（魚より奥に描くので、魚が隠れない） */
+            drawSeaFloor() {
+                const alpha = settings.seaOpacity / 100;
+                if (alpha <= 0) return;
+                const ctx = this.ctx;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = themeColor('seaBase');
+                ctx.fillRect(0, metrics.seaTop(), view.width, view.height - metrics.seaTop());
+                ctx.restore();
+            }
+
+            /** 手前の波2層（色・不透明度は設定の「🌊 波」で層ごとに変えられる） */
+            drawWaves(now) {
+                const H = view.height;
+                const t = now * 0.0015;
+                // 奥の波
+                this.drawWave(themeColor('foam1'), settings.wave1Opacity / 100, 20,
+                    x => H - 70 + Math.sin(x * 0.01 + t) * 12 + Math.cos(x * 0.02) * 8);
+                // 手前の波
+                this.drawWave(themeColor('foam2'), settings.wave2Opacity / 100, 15,
+                    x => H - 40 + Math.sin(x * 0.015 - t * 1.2) * 10);
+            }
+
+            /** 波1層：上端を waveY(x) でなぞり、画面下まで塗る */
+            drawWave(color, alpha, step, waveY) {
+                if (alpha <= 0) return;
+                const ctx = this.ctx;
+                const W = view.width;
+                const H = view.height;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(0, H);
+                for (let x = 0; x <= W + step; x += step) ctx.lineTo(x, waveY(x));
+                ctx.lineTo(W, H);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /* =========================================================
+           10. UI
+           ========================================================= */
+
+        const sound = new SoundEngine();
+        const world = new World(sound);
+        const renderer = new Renderer(ctx, world);
+
+        const $ = (id) => document.getElementById(id);
+        const ui = {
+            topBar: $('topBar'),
+            bottomDock: $('bottomDock'),
+            fishButtons: $('fishButtons'),
+            fishPop: $('fishPop'),
+            fishToggle: $('fishToggleBtn'),
+            fishCount: $('fishCount'),
+            fishCountMax: $('fishCountMax'),
+            audioBtn: $('audioToggleBtn'),
+            audioIcon: $('audioIcon'),
+            settingsPanel: $('settingsPanel'),
+            settingsToggle: $('settingsToggleBtn'),
+            settingsClose: $('settingsCloseBtn'),
+            hideUiBtn: $('hideUiBtn'),
+            showUiBtn: $('showUiBtn'),
+            hint: $('hintBanner'),
+            bgFile: $('backgroundImageFile'),
+            bgSelect: $('backgroundImageSelectBtn'),
+            bgClear: $('backgroundImageClearBtn'),
+            bgName: $('backgroundImageName'),
+        };
+        const mobileQuery = window.matchMedia('(max-width: 767px)');
+
+        // --- お魚の種類ボタン・テーマ選択を定義データから生成 ---
+
+        /** 柄1つ＝ボタン1つ。押すとその柄の魚が1匹増える */
+        function buildFishButtons() {
+            const frag = document.createDocumentFragment();
+            FISH_BUTTONS.forEach(({ sprite, label }, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'fish-btn';
+                btn.dataset.sprite = sprite;
+                btn.dataset.name = label;
+                btn.title = label;
+                btn.style.setProperty('--i', i); // 順番に現れる演出の遅れ
+
+                const img = document.createElement('img');
+                img.alt = '';
+                img.width = 24;
+                img.height = 24;
+                img.addEventListener('error', () => btn.classList.add('icon-missing'), { once: true });
+                img.src = IMAGE_SPRITES[sprite].src;
+
+                const name = document.createElement('span');
+                name.textContent = label;
+
+                const count = document.createElement('span');
+                count.className = 'fish-btn__count';
+                count.setAttribute('aria-hidden', 'true');
+
+                btn.append(img, name, count);
+                btn.addEventListener('click', () => {
+                    if (world.addFish(sprite)) sound.playChime(700);
+                });
+                frag.appendChild(btn);
+            });
+            ui.fishButtons.appendChild(frag);
+        }
+
+        // --- お魚の種類の開閉 ---
+        const isFishPopOpen = () => ui.fishPop.classList.contains('is-open');
+
+        function setFishPopOpen(open) {
+            if (open) fitFishButtons();
+            ui.fishPop.classList.toggle('is-open', open);
+            ui.fishToggle.classList.toggle('is-open', open);
+            ui.fishToggle.setAttribute('aria-expanded', String(open));
+            ui.fishToggle.setAttribute('aria-label', open ? 'お魚の種類を閉じる' : 'お魚の種類を開く');
+        }
+
+        /** ボタン列が1行に収まるか確かめ、収まらなければ折り返し表示（is-wrap）に切り替える */
+        function fitFishButtons() {
+            const seg = ui.fishButtons;
+            seg.classList.remove('is-wrap');
+            seg.classList.toggle('is-wrap', seg.scrollWidth > seg.clientWidth + 1);
+        }
+
+        function bindFishPop() {
+            ui.fishToggle.addEventListener('click', () => setFishPopOpen(!isFishPopOpen()));
+
+            // 外側を押したら閉じる（キャンバスを押した場合は餌を落とさず閉じるだけ）
+            // 魚を続けて何匹も入れられるよう、魚のボタンを押しても閉じない
+            document.addEventListener('pointerdown', (e) => {
+                if (!isFishPopOpen()) return;
+                if (ui.fishPop.contains(e.target) || ui.fishToggle.contains(e.target)) return;
+                setFishPopOpen(false);
+                if (e.target === canvas) e.stopPropagation();
+            }, true);
+        }
+
+        function buildPaletteOptions() {
+            const select = document.querySelector('[data-setting="palette"]');
+            for (const [key, p] of Object.entries(PALETTES)) {
+                select.appendChild(new Option(p.label, key));
+            }
+        }
+
+        function updateFishCount() {
+            const full = world.isFull;
+            ui.fishCount.textContent = world.fishes.length;
+            ui.fishCountMax.hidden = !full;
+            // 柄ごとに、いま泳いでいる数を数える
+            const perSprite = {};
+            for (const f of world.fishes) perSprite[f.type] = (perSprite[f.type] || 0) + 1;
+            for (const btn of ui.fishButtons.children) {
+                const n = perSprite[btn.dataset.sprite] || 0;
+                btn.disabled = full;
+                btn.title = full ? `上限（${MAX_FISH}匹）に達しています` : btn.dataset.name;
+                btn.querySelector('.fish-btn__count').textContent = n ? String(n) : '';
+                btn.setAttribute('aria-label', `${btn.dataset.name}を追加（いま${n}匹）`);
+            }
+            if (isFishPopOpen()) fitFishButtons(); // 数字が増えて1行に収まらなくなったら折り返す
+        }
+
+        // --- 設定項目のバインド（data-setting 属性で自動接続） ---
+        const settingInputs = [...document.querySelectorAll('[data-setting]')];
+        const settingLabels = [...document.querySelectorAll('[data-setting-label]')];
+
+        function formatSetting(key) {
+            const def = SETTING_DEFS[key];
+            const v = settings[key];
+            if (def.format === 'x') return `${v.toFixed(1)}x`;
+            if (def.format === '%') return `${Math.round(v)}%`;
+            return String(v);
+        }
+
+        function readInput(input) {
+            if (input.type === 'checkbox') return input.checked;
+            if (input.type === 'range') return Number(input.value);
+            return input.value;
+        }
+
+        /** 設定値 → 画面の入力欄・表示ラベルへ反映 */
+        function syncControls() {
+            for (const input of settingInputs) {
+                const key = input.dataset.setting;
+                const value = SETTING_DEFS[key].color ? themeColor(key) : settings[key];
+                if (input.type === 'checkbox') input.checked = value;
+                else input.value = value;
+            }
+            for (const label of settingLabels) label.textContent = formatSetting(label.dataset.settingLabel);
+            syncBackgroundImageControls();
+            syncThemeColorMeta();
+        }
+
+        /** スマホのアドレスバー等の色を空の色に合わせる */
+        const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        function syncThemeColorMeta() {
+            if (themeColorMeta) themeColorMeta.content = themeColor('skyTop');
+        }
+
+        function setSetting(key, value) {
+            settings[key] = validateSetting(key, value);
+            if (key === 'palette') {
+                // テーマを変えたら色の個別調整はリセットしてテーマに合わせる
+                COLOR_KEYS.forEach(k => { settings[k] = null; });
+                syncControls();
+            } else if (key === 'skyTop') {
+                syncThemeColorMeta();
+            }
+            for (const l of settingLabels) {
+                if (l.dataset.settingLabel === key) l.textContent = formatSetting(key);
+            }
+            saveSettings();
+        }
+
+        function bindSettings() {
+            for (const input of settingInputs) {
+                const key = input.dataset.setting;
+                const def = SETTING_DEFS[key];
+                if (input.type === 'range') {
+                    input.min = def.min;
+                    input.max = def.max;
+                    input.step = def.step;
+                }
+                const live = input.type === 'range' || input.type === 'color';
+                input.addEventListener(live ? 'input' : 'change', () => setSetting(key, readInput(input)));
+            }
+        }
+
+        function resetSettings() {
+            const keepPalette = settings.palette;
+            Object.assign(settings, defaultSettings(), { palette: keepPalette });
+            clearBackgroundImage();
+            saveSettings();
+        }
+
+        // --- 背景画像 ---
+        function syncBackgroundImageControls() {
+            const hasImage = backgroundImage.ready;
+            document.querySelectorAll('[data-requires-image]').forEach(el => {
+                el.classList.toggle('is-disabled', !hasImage);
+                el.querySelectorAll('input').forEach(i => { i.disabled = !hasImage; });
+            });
+        }
+
+        function bindBackgroundImage() {
+            ui.bgSelect.addEventListener('click', () => ui.bgFile.click());
+            ui.bgFile.addEventListener('change', () => {
+                const file = ui.bgFile.files?.[0];
+                if (!file || !file.type.startsWith('image/')) return;
+                ui.bgName.textContent = '読み込み中…';
+                backgroundImage.load(file, (ok) => {
+                    ui.bgName.textContent = ok ? file.name : '画像を読み込めませんでした';
+                    settings.bgImageVisible = ok;
+                    syncControls();
+                });
+            });
+            ui.bgClear.addEventListener('click', clearBackgroundImage);
+        }
+
+        /** 背景画像を外す（「クリア」と「初期設定に戻す」で共通） */
+        function clearBackgroundImage() {
+            ui.bgFile.value = '';
+            backgroundImage.clear();
+            settings.bgImageVisible = false;
+            ui.bgName.textContent = '未選択';
+            syncControls();
+        }
+
+        // --- 設定パネル ---
+        const isSettingsOpen = () => !ui.settingsPanel.hidden;
+
+        function openSettings() {
+            ui.settingsPanel.hidden = false;
+            ui.settingsToggle.setAttribute('aria-expanded', 'true');
+            ui.settingsToggle.setAttribute('aria-label', '設定を閉じる');
+            ui.settingsPanel.scrollTop = 0;
+            requestAnimationFrame(adjustSettingsPanelHeight);
+        }
+
+        function closeSettings() {
+            if (!isSettingsOpen()) return;
+            ui.settingsPanel.hidden = true;
+            ui.settingsPanel.style.maxHeight = '';
+            ui.settingsToggle.setAttribute('aria-expanded', 'false');
+            ui.settingsToggle.setAttribute('aria-label', '設定を開く');
+        }
+
+        /** スマホでは下部ドックに重ならない高さに抑え、収まらない分はパネル内スクロール */
+        function adjustSettingsPanelHeight() {
+            if (!isSettingsOpen()) return;
+            if (!mobileQuery.matches) {
+                ui.settingsPanel.style.maxHeight = '';
+                return;
+            }
+            const dockTop = ui.bottomDock.getBoundingClientRect().top;
+            const panelTop = ui.settingsPanel.getBoundingClientRect().top;
+            const available = Math.min(dockTop, window.innerHeight) - panelTop - 12;
+            ui.settingsPanel.style.maxHeight = `${Math.max(160, available)}px`;
+        }
+
+        function bindSettingsPanel() {
+            ui.settingsToggle.addEventListener('click', () => (isSettingsOpen() ? closeSettings() : openSettings()));
+            ui.settingsClose.addEventListener('click', () => { closeSettings(); ui.settingsToggle.focus(); });
+
+            // パネル外を押したら閉じる（キャンバスを押した場合は餌を落とさず閉じるだけ）
+            document.addEventListener('pointerdown', (e) => {
+                if (!isSettingsOpen()) return;
+                if (ui.settingsPanel.contains(e.target) || ui.settingsToggle.contains(e.target)) return;
+                closeSettings();
+                if (e.target === canvas) e.stopPropagation();
+            }, true);
+        }
+
+        // --- 壁紙モード ---
+        let hintDismissed = false;
+        function dismissHint() {
+            if (hintDismissed) return;
+            hintDismissed = true;
+            ui.hint.classList.add('is-dismissed');
+        }
+
+        function setUiHidden(hide) {
+            if (hide) {
+                closeSettings();
+                setFishPopOpen(false);
+            }
+            document.body.classList.toggle('ui-hidden', hide);
+            ui.topBar.inert = hide;
+            ui.bottomDock.inert = hide;
+            ui.showUiBtn.hidden = !hide;
+            if (hide) {
+                dismissHint();
+                ui.showUiBtn.focus({ preventScroll: true });
+            } else {
+                ui.hideUiBtn.focus({ preventScroll: true });
+            }
+        }
+        const isUiHidden = () => document.body.classList.contains('ui-hidden');
+
+        // --- サウンド ---
+        function bindAudio() {
+            ui.audioBtn.addEventListener('click', () => {
+                const on = sound.toggle();
+                ui.audioIcon.textContent = on ? '🔊' : '🎵';
+                ui.audioBtn.setAttribute('aria-pressed', String(on));
+                ui.audioBtn.setAttribute('aria-label', on ? 'BGMと効果音をオフにする' : 'BGMと効果音をオンにする');
+            });
+            document.addEventListener('visibilitychange', () => sound.setPageVisible(!document.hidden));
+        }
+
+        // --- その他の操作 ---
+        function bindActions() {
+            canvas.addEventListener('pointerdown', (e) => {
+                if (!e.isPrimary || e.button !== 0) return; // 右クリック・2本目の指は無視
+                const rect = canvas.getBoundingClientRect();
+                world.tap(e.clientX - rect.left, e.clientY - rect.top);
+                dismissHint();
+            });
+
+            document.querySelectorAll('[data-action="feed-all"]').forEach(btn => {
+                btn.addEventListener('click', () => world.feedAll());
+            });
+
+            $('clearFishBtn').addEventListener('click', () => {
+                world.clearFish();
+                sound.playPop(250);
+            });
+
+            $('settingsResetBtn').addEventListener('click', resetSettings);
+            ui.hideUiBtn.addEventListener('click', () => setUiHidden(true));
+            ui.showUiBtn.addEventListener('click', () => setUiHidden(false));
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                if (isSettingsOpen()) {
+                    closeSettings();
+                    ui.settingsToggle.focus();
+                } else if (isFishPopOpen()) {
+                    setFishPopOpen(false);
+                    ui.fishToggle.focus();
+                } else if (isUiHidden()) {
+                    setUiHidden(false);
+                }
+            });
+        }
+
+        function bindResize() {
+            const onResize = () => {
+                resizeCanvas();
+                requestAnimationFrame(() => {
+                    adjustSettingsPanelHeight();
+                    if (isFishPopOpen()) fitFishButtons();
+                });
+            };
+            // 以前は ResizeObserver と resize イベントの両方で毎回2重に処理していたので1本化
+            if ('ResizeObserver' in window) {
+                new ResizeObserver(onResize).observe(canvas);
+            } else {
+                window.addEventListener('resize', onResize);
+            }
+
+            // DPRだけが変わる場合（ブラウザのズーム・別モニタへの移動）にも追従
+            const watchDpr = () => {
+                const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+                mq.addEventListener?.('change', () => { onResize(); watchDpr(); }, { once: true });
+            };
+            watchDpr();
+
+            // スマホでドック位置が変わる幅をまたいだら設定パネルの高さを再計算
+            mobileQuery.addEventListener?.('change', () => requestAnimationFrame(adjustSettingsPanelHeight));
+        }
+
+        /* =========================================================
+           11. 起動
+           ========================================================= */
+
+        function startLoop() {
+            let last = performance.now();
+            const frame = (now) => {
+                const k = clamp((now - last) / FRAME_MS, 0, MAX_FRAME_STEP);
+                last = now;
+                world.update(k);
+                renderer.draw(now);
+                requestAnimationFrame(frame);
+            };
+            requestAnimationFrame((now) => { last = now; frame(now); });
+        }
+
+        buildFishButtons();
+        bindFishPop();
+        buildPaletteOptions();
+        bindSettings();
+        bindBackgroundImage();
+        bindSettingsPanel();
+        bindAudio();
+        bindActions();
+        bindResize();
+        syncControls();
+
+        world.onFishCountChange = updateFishCount;
+        updateFishCount();
+        startLoop();
+
+        // 画像がそろってから魚を放流（読み込みが遅くても4秒で開始し、届いた画像から表示）
+        let populated = false;
+        const populate = () => {
+            if (populated) return;
+            populated = true;
+            world.populate(INITIAL_FISH);
+        };
+        spritesSettled.then(populate);
+        setTimeout(populate, 4000);
+
+        setTimeout(dismissHint, 6000);
+    })();
+    </script>
+</body>
+</html>
