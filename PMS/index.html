@@ -501,46 +501,49 @@
   //   preview : ミニプレビューの種類（PREVIEW_FACTORIES のキー。無しは null）
   //   status  : 'public'（公開）/ 'wip'（準備中：押せない・ランダム対象外・作品数に数えない）
   const WORKS = [
-    { no: 1, file: 'StarryNightAndMeteor.html', title: 'Starry Night & Meteor', tag: '環境・アンビエント',
+    { no: 1, file: 'StarryNightWalk.html', title: 'Starry Night Walk', tag: '3D・散策',
+      blurb: '【試作中】星空の下、高原の小径を歩いて丘の星見台へ。望遠鏡で星雲や惑星ものぞける', params: ['世界の観測地', '望遠鏡・自動導入', '？？？'],
+      accent: '120,140,255', preview: 'walk', status: 'public' },
+    { no: 2, file: 'StarryNightAndMeteor.html', title: 'Starry Night & Meteor', tag: '環境・アンビエント',
       blurb: '瞬く満天の星と、時折きらめく流れ星', params: ['瞬き', '流れ星の頻度', '星の数'],
       accent: '138,180,248', preview: 'stars', status: 'public' },
-    { no: 2, file: 'FireflyEffect.html', title: 'Firefly Effect', tag: '環境・アンビエント',
+    { no: 3, file: 'FireflyEffect.html', title: 'Firefly Effect', tag: '環境・アンビエント',
       blurb: '夏の夜の庭先を漂う、淡いホタルのひかり', params: ['数', '発光強度', '色相', '揺らぎ'],
       accent: '192,234,46', preview: 'firefly', status: 'public' },
-    { no: 3, file: 'SakuraInteractive.html', title: 'Sakura Interactive', tag: '環境・インタラクティブ',
+    { no: 4, file: 'SakuraInteractive.html', title: 'Sakura Interactive', tag: '環境・インタラクティブ',
       blurb: '風に舞う、桜の花びら', params: ['枚数', '透明度', '花の色'],
       accent: '251,165,209', preview: 'sakura', status: 'public' },
-    { no: 4, file: 'FireworksCrafts.html', title: 'Fireworks Crafts', tag: '環境・オート再生',
+    { no: 5, file: 'FireworksCrafts.html', title: 'Fireworks Crafts', tag: '環境・オート再生',
       blurb: '夜空に打ち上がり、静かに散っていく花火', params: ['自動打ち上げ', '菊とボタンの花火', '背景色'],
       accent: '255,153,51', preview: 'fireworks', status: 'public' },
-    { no: 5, file: 'MatrixCodeRain.html', title: 'Matrix Code Rain', tag: 'デジタル・サイバー',
+    { no: 6, file: 'MatrixCodeRain.html', title: 'Matrix Code Rain', tag: 'デジタル・サイバー',
       blurb: '文字が滝のように流れ落ちる、おなじみのアレ', params: ['落下速度', '密度', '残像', 'カラー6色'],
       accent: '0,255,65', preview: 'matrix', status: 'public' },
-    { no: 6, file: '3DParticleTunnelWarpBoostOmega.html', title: '3D Particle Tunnel Warp', tag: 'インタラクティブ・3D',
+    { no: 7, file: '3DParticleTunnelWarpBoostOmega.html', title: '3D Particle Tunnel Warp', tag: 'インタラクティブ・3D',
       blurb: '光の粒子に包まれ加速していく、粒子空間ワープ', params: ['マウスで操舵', '長押しで加速', 'ダブルタップでワープ'],
       accent: '0,240,255', preview: 'tunnel', status: 'public' },
-    { no: 7, file: 'ParticleMagic.html', title: 'Particle Magic', tag: 'インタラクティブ',
+    { no: 8, file: 'ParticleMagic.html', title: 'Particle Magic', tag: 'インタラクティブ',
       blurb: 'カーソルの軌跡に舞う、粒子の魔法', params: ['Magic Dust', 'Rainbow Sparkles', 'Cosmic Rays'],
       accent: '189,147,249', preview: 'magic', status: 'public' },
-    { no: 8, file: 'ParticleMorphingText.html', title: 'Particle Morphing Text', tag: 'タイポグラフィ',
+    { no: 9, file: 'ParticleMorphingText.html', title: 'Particle Morphing Text', tag: 'タイポグラフィ',
       blurb: '入力した文字のかたちを、粒子が集まり作り上げる', params: ['好きな単語', '２種類のパターン', '形状モーフィング'],
       accent: '166,200,255', preview: 'morph', status: 'public' },
-    { no: 9, file: 'ParticleTextAssembler.html', title: 'Particle Text Assembler', tag: 'タイポグラフィ・インタラクティブ',
+    { no: 10, file: 'ParticleTextAssembler.html', title: 'Particle Text Assembler', tag: 'タイポグラフィ・インタラクティブ',
       blurb: '入力した文字列が粒子となって組み上がり、カーソルで触れると弾け散る', params: ['自動改行/自動フィット', '形状・グロー効果', 'PC/スマホ専用パネル'],
       accent: '102,252,241', preview: 'assembler', status: 'public' },
-    { no: 10, file: 'Snowfall.html', title: 'Snowfall', tag: '環境・インタラクティブ',
+    { no: 11, file: 'Snowfall.html', title: 'Snowfall', tag: '環境・インタラクティブ',
       blurb: '静かな夜に舞い落ち、少しずつ積もっていく雪', params: ['奥行き3層', 'マウスで風', '積雪'],
       accent: '191,227,255', preview: 'snow', status: 'public' },
-    { no: 11, file: 'AuroraCurtain.html', title: 'Aurora Curtain', tag: '環境・アンビエント',
+    { no: 12, file: 'AuroraCurtain.html', title: 'Aurora Curtain', tag: '環境・アンビエント',
       blurb: '星空に揺らめき、時に激しく踊る光のカーテン', params: ['カーテンの数', 'ブレイクアップ', '山並み'],
       accent: '138,255,193', preview: 'aurora', status: 'public' },
-    { no: 12, file: 'RipplePond.html', title: 'Ripple Pond', tag: '環境・インタラクティブ',
+    { no: 13, file: 'RipplePond.html', title: 'Ripple Pond', tag: '環境・インタラクティブ',
       blurb: 'しずくの波紋が広がり、水面に映る月と灯りがゆらぐ', params: ['クリックでしずく', '雨粒', '映り込み'],
       accent: '255,217,138', preview: 'ripple', status: 'public' },
-    { no: 13, file: 'FlowField.html', title: 'Flow Field', tag: 'ジェネレーティブアート',
+    { no: 14, file: 'FlowField.html', title: 'Flow Field', tag: 'ジェネレーティブアート',
       blurb: '見えない流れに乗った粒子が線を重ね、絵のような模様を描く', params: ['マウスで渦', '配色5種', 'PNG保存'],
       accent: '255,143,122', preview: 'flow', status: 'public' },
-    { no: 14, file: null, title: '準備中', tag: '？？？',
+    { no: 15, file: null, title: '準備中', tag: '？？？',
       blurb: '？？？', params: ['？？？'],
       accent: '255,255,255', preview: null, status: 'wip' }
   ];
@@ -593,7 +596,7 @@
     }
   }
 
-  // 文字を裏のCanvasに描き、塗られた点の座標を集める（No.08・No.09 で共用）
+  // 文字を裏のCanvasに描き、塗られた点の座標を集める（No.09・No.10 で共用）
   function sampleTextPoints(w, h, text, fontRatio) {
     const iw = Math.max(1, Math.round(w));
     const ih = Math.max(1, Math.round(h));
@@ -666,7 +669,72 @@
     };
   }
 
-  // --- No.01: 星空 + 流れ星 ---
+  // --- No.01: 星空散策（丘と星見台のシルエット、小径の灯り、ゆっくり回る星座、ときどき流れ星） ---
+  function makeWalk(accent) {
+    let stars = [], lamps = [], meteor = null, meteorTimer = 0, rot = 0, t = 0;
+    // 星座の形（ゆっくり回る。点の座標は 0〜1）
+    const CON = [[0.18, 0.2], [0.27, 0.16], [0.34, 0.24], [0.3, 0.33], [0.22, 0.31]];
+    const hill = (x, w, h) => h * (0.74 - 0.12 * Math.exp(-Math.pow((x / w - 0.68) / 0.16, 2)) + 0.025 * Math.sin(x / w * 9));
+    return {
+      init(w, h) {
+        stars = Array.from({ length: 42 }, () => ({
+          x: Math.random() * w, y: Math.random() * h * 0.62,
+          r: Math.random() * 1.1 + 0.35, phase: Math.random() * TAU, speed: 0.6 + Math.random() * 1.4
+        }));
+        lamps = Array.from({ length: 7 }, (_, i) => {
+          const u = 0.08 + i * 0.085; // 手前の左から丘の上へ続く小径
+          return { x: w * (u + 0.02 * Math.sin(i * 1.7)), y: h * (0.97 - i * 0.03) - (i > 3 ? (i - 3) * h * 0.018 : 0), ph: Math.random() * TAU };
+        });
+        meteor = null; meteorTimer = 2 + Math.random() * 3; rot = 0; t = 0;
+      },
+      tick(ctx, w, h, dt) {
+        const k = dt * FPS_BASE;
+        t += dt; rot += dt * 0.03;
+        ctx.clearRect(0, 0, w, h);
+        drawTwinkles(ctx, stars, dt, 0.3);
+        // 星座の線（空の回転に合わせて、少しずつ傾く）
+        const cx = w * 0.5, cy = h * 0.95, cs = Math.cos(rot * 0.2), sn = Math.sin(rot * 0.2);
+        const pts = CON.map(([u, v]) => { const x = u * w - cx, y = v * h - cy; return [cx + x * cs - y * sn, cy + x * sn + y * cs]; });
+        ctx.strokeStyle = `rgba(${accent},0.45)`; ctx.lineWidth = 1;
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, TAU); ctx.fill(); });
+        // 流れ星
+        meteorTimer -= dt;
+        if (!meteor && meteorTimer <= 0) meteor = { x: w * (0.45 + Math.random() * 0.35), y: h * (0.05 + Math.random() * 0.15), vx: -(2.6 + Math.random() * 1.4), vy: 1.2 + Math.random() * 0.8, life: 1 };
+        if (meteor) {
+          ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, meteor.life).toFixed(2)})`; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(meteor.x, meteor.y); ctx.lineTo(meteor.x - meteor.vx * 8, meteor.y - meteor.vy * 8); ctx.stroke();
+          meteor.x += meteor.vx * k; meteor.y += meteor.vy * k; meteor.life -= 0.022 * k;
+          if (meteor.life <= 0) { meteor = null; meteorTimer = 3 + Math.random() * 4; }
+        }
+        // 丘のシルエット（奥は少し明るい紺、手前は黒）
+        ctx.fillStyle = 'rgba(18,26,48,1)';
+        ctx.beginPath(); ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) ctx.lineTo(x, hill(x, w, h) - h * 0.04);
+        ctx.lineTo(w, h); ctx.fill();
+        ctx.fillStyle = 'rgba(6,9,18,1)';
+        ctx.beginPath(); ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) ctx.lineTo(x, hill(x, w, h) + h * 0.06 + h * 0.03 * Math.sin(x / w * 5 + 1));
+        ctx.lineTo(w, h); ctx.fill();
+        // 丘の上の星見台（ドームと望遠鏡）
+        const ox = w * 0.68, oy = hill(ox, w, h) - h * 0.04, r = Math.max(5, h * 0.05);
+        ctx.fillStyle = 'rgba(18,26,48,1)';
+        ctx.fillRect(ox - r, oy - r * 0.9, r * 2, r * 0.9);
+        ctx.beginPath(); ctx.arc(ox, oy - r * 0.9, r, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(18,26,48,1)'; ctx.lineWidth = Math.max(2, r * 0.35);
+        ctx.beginPath(); ctx.moveTo(ox + r * 0.1, oy - r * 1.4); ctx.lineTo(ox + r * 1.2, oy - r * 2.3); ctx.stroke();
+        // 小径の灯り（ゆらぐ）
+        lamps.forEach((l) => {
+          const a = 0.55 + 0.25 * Math.sin(t * 2.2 + l.ph), g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 7);
+          g.addColorStop(0, `rgba(255,214,150,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,214,150,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, 7, 0, TAU); ctx.fill();
+        });
+      }
+    };
+  }
+
+  // --- No.02: 星空 + 流れ星 ---
   function makeStars(accent) {
     let stars = [];
     let meteor = null;
@@ -712,7 +780,7 @@
     };
   }
 
-  // --- No.02: 蛍 ---
+  // --- No.03: 蛍 ---
   function makeFirefly(accent) {
     let flies = [];
     return {
@@ -747,7 +815,7 @@
     };
   }
 
-  // --- No.03: 桜 ---
+  // --- No.04: 桜 ---
   function makeSakura(accent) {
     let petals = [];
     const spawn = (w, h, initial) => ({
@@ -783,7 +851,7 @@
     };
   }
 
-  // --- No.04: 花火 ---
+  // --- No.05: 花火 ---
   function makeFireworks(accent) {
     let rockets = [];
     let sparks = [];
@@ -843,7 +911,7 @@
     };
   }
 
-  // --- No.05: マトリックスコードレイン ---
+  // --- No.06: マトリックスコードレイン ---
   function makeMatrix(accent) {
     const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const fs = 12;
@@ -875,7 +943,7 @@
     };
   }
 
-  // --- No.06: 3Dパーティクルトンネル ---
+  // --- No.07: 3Dパーティクルトンネル ---
   function makeTunnel(accent) {
     let points = [];
     const spawn = () => ({ a: Math.random() * TAU, r: Math.random() * 10, speed: 1.5 + Math.random() * 2.5 });
@@ -910,7 +978,7 @@
     };
   }
 
-  // --- No.07: パーティクルマジック（虹色のため accent は使わない） ---
+  // --- No.08: パーティクルマジック（虹色のため accent は使わない） ---
   function makeMagic() {
     const HUES = ['166,200,255', '189,147,249', '80,250,123', '255,184,108', '255,85,85'];
     const SPAWN_PER_FRAME = 0.8; // 60fpsで1コマあたり平均0.8個（＝毎秒48個）
@@ -955,7 +1023,7 @@
     };
   }
 
-  // --- No.08: パーティクルモーフィングテキスト ---
+  // --- No.09: パーティクルモーフィングテキスト ---
   function makeMorph(accent) {
     let points = [];
     let cyclePhase = 0;
@@ -987,7 +1055,7 @@
     };
   }
 
-  // --- No.09: パーティクルテキストアセンブラー ---
+  // --- No.10: パーティクルテキストアセンブラー ---
   function makeAssembler(accent) {
     const SPRING = 0.12;   // 60fpsで1コマあたり、元の位置へ引き戻す強さ
     const DAMPING = 0.84;  // 60fpsで1コマあたり、速さが残る割合
@@ -1030,7 +1098,7 @@
     };
   }
 
-  // --- No.10: 雪夜（奥・中・手前の3層。中の層は積雪に着いたら消え、積雪は少しずつ高くなる） ---
+  // --- No.11: 雪夜（奥・中・手前の3層。中の層は積雪に着いたら消え、積雪は少しずつ高くなる） ---
   function makeSnow(accent) {
     const LAYERS = [
       { size: [0.5, 0.9], speed: [0.3, 0.5],  alpha: 0.55 },
@@ -1103,7 +1171,7 @@
     };
   }
 
-  // --- No.11: オーロラ（縦の光の筋を並べたカーテン2本。根元は作品の色、上は紫） ---
+  // --- No.12: オーロラ（縦の光の筋を並べたカーテン2本。根元は作品の色、上は紫） ---
   function makeAurora(accent) {
     const TOP_COLOR = '196,92,255';
     const STEP = 3;
@@ -1155,7 +1223,7 @@
     };
   }
 
-  // --- No.12: 水面の波紋（池に映る月と灯り。ときどき落ちるしずくから輪が広がる） ---
+  // --- No.13: 水面の波紋（池に映る月と灯り。ときどき落ちるしずくから輪が広がる） ---
   function makeRipple(accent) {
     const RING_SPEED = 26;   // 輪が広がる速さ(px/秒)
     const RING_LIFE = 2.6;   // 輪が消えるまでの秒数
@@ -1220,7 +1288,7 @@
     };
   }
 
-  // --- No.13: 流れ場（波の重ね合わせで作った流れに沿って、粒子が線の跡を残す） ---
+  // --- No.14: 流れ場（波の重ね合わせで作った流れに沿って、粒子が線の跡を残す） ---
   function makeFlow(accent) {
     const COLORS = [accent, '167,139,250'];  // 進む向きで2色に分ける
     const COUNT = 260;
@@ -1273,7 +1341,7 @@
   }
 
   const PREVIEW_FACTORIES = {
-    stars: makeStars, firefly: makeFirefly, sakura: makeSakura, fireworks: makeFireworks,
+    walk: makeWalk, stars: makeStars, firefly: makeFirefly, sakura: makeSakura, fireworks: makeFireworks,
     matrix: makeMatrix, tunnel: makeTunnel, magic: makeMagic, morph: makeMorph, assembler: makeAssembler,
     snow: makeSnow, aurora: makeAurora, ripple: makeRipple, flow: makeFlow
   };
