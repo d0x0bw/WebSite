@@ -88,6 +88,17 @@ button,.pill,select,a{touch-action:manipulation}
 .acts button:hover:not(:disabled){border-color:var(--accent)}
 .acts button:disabled{opacity:.4;cursor:default}
 .acts button[aria-pressed="true"]{background:rgba(138,180,248,.2);border-color:var(--accent)}
+/* 惑星の大きさくらべ */
+#cmp{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:rgba(3,6,14,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#cmp[hidden]{display:none}
+.cmpHead{position:relative;padding:max(16px,env(safe-area-inset-top)) 56px 4px max(20px,env(safe-area-inset-left))}
+.cmpHead h2{margin:0;font:400 20px/1.3 var(--serif)}
+.cmpHead p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--dim)}
+.cmpHead .x{top:max(10px,env(safe-area-inset-top))}
+#cmpScroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab;scrollbar-color:rgba(138,180,248,.35) transparent}
+#cmpScroll.drag{cursor:grabbing}
+#cmpCv{display:block}
+.cmpFoot{margin:0;padding:6px max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));font-size:12px;line-height:1.6;color:var(--dim)}
 @media (max-width:640px){#card{left:10px;right:10px;width:auto;bottom:calc(66px + env(safe-area-inset-bottom));max-height:46vh}}
 
 /* =====================================================================
@@ -110,6 +121,7 @@ button,.pill,select,a{touch-action:manipulation}
 .ghost:hover{border-color:var(--accent);background:var(--card2)}
 .ghost:active,.btn:active,.bgrp button:active{transform:scale(.97)}
 .ghost.sq{width:32px;padding:0}
+#pClose[hidden]{display:none}
 .ghost.quiet{border-color:transparent;background:transparent}
 .ghost.quiet:hover{background:var(--card2)}
 .ghost[aria-expanded="true"]{background:rgba(138,180,248,.22);border-color:var(--accent)}
@@ -139,7 +151,15 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .frow .k{font-size:13.5px}
 .sel{height:34px;max-width:200px;min-width:132px;border:1px solid var(--line);border-radius:9px;background:rgba(10,16,32,.6);padding:0 8px;font-size:13.5px;color:var(--ink)}
 .when{padding:10px 12px 12px 13px;display:flex;flex-direction:column;gap:8px}
-#sTime{font:400 20px/1.2 var(--serif);color:var(--warm)}
+#sTime{flex:1;font:400 20px/1.25 var(--serif);color:var(--warm);min-width:0;white-space:nowrap;overflow:hidden}
+/* 日付を選ぶ（カレンダーのアイコン。上に透明な日付の入力欄を重ね、押すとその端末の日付選びが開く） */
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.calw{position:relative;flex:none;width:38px;height:38px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--hair);display:grid;place-items:center;color:var(--warm);transition:background .12s}
+.calw:hover{background:var(--card2)}
+.calw:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.calw svg{width:19px;height:19px;pointer-events:none}
+#sDate{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+#sDate::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
 .bgrp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--sunk);border-radius:11px;padding:3px;box-shadow:inset 0 0 0 1px var(--hair)}
 .bgrp button{height:32px;border:0;border-radius:8px;background:transparent;font-size:12.5px;color:var(--ink);white-space:nowrap;transition:background .12s}
 .bgrp button:hover{background:var(--card2)}
@@ -168,6 +188,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .rng label{font-size:13.5px}
 .rng output{font:400 17px/1 var(--serif);color:var(--warm);font-variant-numeric:tabular-nums}
 .rng input,.rng .ticks{grid-column:1/-1}
+.mnote{grid-column:1/-1;margin:2px 0 0;font-size:11.5px;line-height:1.6;color:var(--warm)}
+.mnote[hidden]{display:none}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:4px 0 0;--p:50%;cursor:pointer}
 input[type=range]:focus-visible{outline:none}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),rgba(222,231,250,.16) var(--p))}
@@ -353,7 +375,9 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
       </optgroup>
     </select></label>
         <div class="when">
-          <div id="sTime"></div>
+          <div class="trow"><div id="sTime"></div>
+            <span class="calw" title="日付を選ぶ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>
+            <input id="sDate" type="date" min="1900-01-01" max="2100-12-31" aria-label="日付を選ぶ（時刻はそのまま）"></span></div>
           <div class="bgrp">
             <button id="tMinus" type="button">−1時間</button><button id="tNow" type="button">いま</button>
             <button id="tTonight" type="button">今夜21時</button><button id="tPlus" type="button">＋1時間</button>
@@ -389,7 +413,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
       <span class="lab">空の調整</span>
       <div class="box pad">
         <div class="rng"><label for="sMeteor">流れ星の頻度</label><output id="vMeteor" for="sMeteor"></output><input id="sMeteor" type="range" min="0" max="10" step="0.5">
-          <div class="ticks" aria-hidden="true"><span style="left:0%">0</span><span style="left:25%">2.5</span><span style="left:50%">5</span><span style="left:75%">7.5</span><span style="left:100%">10倍</span></div></div>
+          <div class="ticks" aria-hidden="true"><span style="left:0%">0</span><span style="left:25%">2.5</span><span style="left:50%">5</span><span style="left:75%">7.5</span><span style="left:100%">10倍</span></div><p class="mnote" id="mShower" hidden></p></div>
         <div class="rng"><label for="sStars">淡い星の数</label><output id="vStars" for="sStars"></output><input id="sStars" type="range" min="0" max="9000" step="100">
           <div class="ticks" aria-hidden="true"><span style="left:0%">0</span><span style="left:33.3%">3000</span><span style="left:66.7%">6000</span><span style="left:100%">9000</span></div></div>
         <div class="rng"><label for="sMoon">月の大きさ</label><output id="vMoon" for="sMoon"></output><input id="sMoon" type="range" min="1" max="4" step="0.5">
@@ -461,7 +485,18 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
   <div class="acts">
     <button id="cSpeak" type="button" aria-pressed="false">🔈 読み上げ</button>
     <button id="cLook" type="button">この星座を向く</button>
+    <button id="cSat" type="button" hidden>衛星も見る</button>
+    <button id="cCmp" type="button" hidden>大きさをくらべる</button>
   </div>
+</section>
+<section id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
+  <div class="cmpHead">
+    <h2 id="cmpTitle">惑星の大きさくらべ</h2>
+    <p>実際の直径の比率で並べています。左から太陽に近い順で、地球のとなりは月です。<span id="cmpHint"></span></p>
+    <button class="x" id="cmpClose" type="button" aria-label="閉じる">×</button>
+  </div>
+  <div id="cmpScroll"><canvas id="cmpCv" role="img" aria-label="水星・金星・地球・月・火星・木星・土星・天王星・海王星を、実際の直径の比率で横に並べた図"></canvas></div>
+  <p class="cmpFoot">太陽の直径は約139万kmで、地球の約109倍、木星の約10倍です。大きすぎて、この並びには入りきりません。</p>
 </section>
 
 
@@ -522,6 +557,15 @@ function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
 const place = () => PLACES[cfg.place];
 const SP = () => cfg.place === 'space'; // 地平線のない星の空間にいるか
 const moonScale = () => tele.on ? 1 : SP() ? cfg.moon + (1 - cfg.moon) * ss(40, 8, P.fov) : cfg.moon; // 月の見かけの大きさの倍率
+// 星の空間で惑星に近づいたとき：月を64倍に拡大したくらいの大きさ（最初の画面で見たときの大きさ）で見せる
+const PLANET_MOON_X = 64, PLANET_NEAR_FOV = 0.6; // 近づいたときの見える範囲（度）
+function planetScale(s, fov) {
+    if (!SP() || tele.on) return 1;
+    const tgt = 0.518 * PLANET_MOON_X * PLANET_NEAR_FOV / FOV0 / (s.p.id === 'saturn' ? 2.27 : 1); // 近づいたときの直径（度）。土星は環の外側で合わせる
+    const K = Math.max(1, tgt / (s.semi * 2));
+    return 1 + (K - 1) * ss(10, PLANET_NEAR_FOV, fov === undefined ? P.fov : fov); // 拡大するにつれて、なめらかに大きくする
+}
+const EARTH_D = 2.4, EARTH_PH = 35 * DEG; // 星の空間の地球：見かけの直径（度）と、欠け方（太陽との角度。光っている部分は約91%）
 const SPACE_FMIN = 0.15;              // 星の空間で拡大できる限界（見える範囲の度）
 const fovMin = () => SP() ? SPACE_FMIN : 25;
 const DEEP = () => tele.on || (SP() && P.fov < 14); // 望遠鏡のように淡い天体まで描くか
@@ -555,7 +599,7 @@ const julian = (ms) => ms / 86400000 + 2440587.5;
 function sunEquatorial(jd) {
     const n = jd - 2451545.0, L = 280.460 + 0.9856474 * n, g = (357.528 + 0.9856003 * n) * DEG;
     const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * DEG, eps = (23.439 - 0.0000004 * n) * DEG;
-    return { ra: Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec: Math.asin(Math.sin(eps) * Math.sin(lam)), lon: lam };
+    return { ra: Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec: Math.asin(Math.sin(eps) * Math.sin(lam)), lon: lam, R: 1.00014 - 0.01671 * Math.cos(g) - 0.00014 * Math.cos(2 * g) };
 }
 function moonEquatorial(jd) {
     const T = (jd - 2451545.0) / 36525, s = (a, b) => Math.sin((a + b * T) * DEG), c = (a, b) => Math.cos((a + b * T) * DEG);
@@ -623,7 +667,7 @@ function tonightMs(force) {
 }
 const fmtTime = (ms) => {
     const p = tzParts(ms, place().tz), w = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
-    return `${p.month}月${p.day}日（${'日月火水木金土'[w]}） ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
+    return `${p.year !== new Date().getFullYear() ? p.year + '年' : ''}${p.month}月${p.day}日（${'日月火水木金土'[w]}） ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
 };
 
 /* ---------------- 星座データ ---------------- */
@@ -1369,7 +1413,7 @@ precision highp float;layout(location=0) in vec2 aP;
 uniform mat4 uVPs;uniform vec3 uMoon,uMR,uMU;uniform float uRad;out vec2 vU;
 void main(){vU=aP;vec3 w=uMoon+(aP.x*uMR+aP.y*uMU)*uRad;vec4 p=uVPs*vec4(w,1.);gl_Position=p.xyww;gl_Position.z*=.9999999;}`, `#version 300 es
 precision highp float;in vec2 vU;out vec4 o;
-uniform vec3 uSunL,uDark;uniform float uVis,uRpx;
+uniform vec3 uSunL,uDark;uniform float uVis,uRpx,uOcc;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p=p*2.03+vec2(3.1,7.7);a*=.5;}return v;}
@@ -1415,7 +1459,7 @@ void main(){float r2=dot(vU,vU);if(r2>1.)discard;
   vec3 c=vec3(1.,.97,.91)*alb*diff*mix(.82,1.,n.z);
   float es=.05*(1.-lit);
   float a=(lit+es)*(1.-smoothstep(.93,1.,r2))*uVis;
-  o=vec4((c*lit+uDark*es*8.*alb)*a,a);}`);
+  o=vec4((c*lit+uDark*es*8.*alb)*a,max(a,uOcc*(1.-smoothstep(.93,1.,r2))*uVis));}`);
 const moonVAO = makeVAO([{ loc: 0, data: new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), size: 2 }]);
 
 /* ---------------- 画面上の線・光（星座線・流れ星）と、世界の中の光（灯り・もや） ---------------- */
@@ -1539,7 +1583,7 @@ function skyToScreen(v) {
 }
 // 地形にさえぎられているか（丘のかげに入った星座名を隠す）
 function blocked(v) {
-    if (SP()) return false;
+    if (SP()) return behindEarth(v); // 星の空間では、地球のうしろにあるものは見えない
     const e = cam.eye;
     // 東屋の屋根の下にいるとき
     const gd = Math.hypot(e[0] - GAZ.x, e[2] - GAZ.z), RR = GAZ.r + 0.55;
@@ -1564,7 +1608,7 @@ function updateSky() {
     S.w2g = m3gl(m3mul(m3T(GAL_TO_EQ), m3T(M))); S.w2e = m3gl(m3T(M));
     const su = sunEquatorial(jd), mo = moonEquatorial(jd);
     S.sun = m3v(A, [Math.cos(su.dec) * Math.cos(su.ra), Math.cos(su.dec) * Math.sin(su.ra), Math.sin(su.dec)]);
-    S.sunAlt = altOf(S.sun);
+    S.sunAlt = altOf(S.sun); S.sunR = su.R; S.sunSemi = 0.26656 / su.R; S.sunEq = [Math.cos(su.dec) * Math.cos(su.ra), Math.cos(su.dec) * Math.sin(su.ra), Math.sin(su.dec)];
     let mv = m3v(A, [Math.cos(mo.dec) * Math.cos(mo.ra), Math.cos(mo.dec) * Math.sin(mo.ra), Math.sin(mo.dec)]);
     let ma = altOf(mv); if (!SP()) ma -= mo.par * Math.cos(ma * DEG); // 月は近いので視差で少し低く見える（星の空間では地球の中心から見る）
     mv = hv(ma, azOf(mv));
@@ -1575,6 +1619,11 @@ function updateSky() {
     S.night = clamp((-S.sunAlt - 4) / 12, 0, 1);
     S.moonW = ss(-2, 8, S.moonAlt) * Math.pow(S.moonK, 1.5);
     if (SP()) { S.sunAlt = -90; S.night = 1; S.moonW = 0; } // 大気がないので、いつでも真っ暗な空
+    { // 星の空間の地球：太陽の側へ少し離れた宇宙から振り返る。太陽の向きを黄道の北極のまわりに EARTH_PH だけ回した所にいる
+        const k = [0, -Math.sin(23.439 * DEG), Math.cos(23.439 * DEG)], v = S.sunEq, c = Math.cos(EARTH_PH), s = Math.sin(EARTH_PH), kv = cross3(k, v), kd = dot3(k, v);
+        const me = norm3([v[0] * c + kv[0] * s + k[0] * kd * (1 - c), v[1] * c + kv[1] * s + k[1] * kd * (1 - c), v[2] * c + kv[2] * s + k[2] * kd * (1 - c)]); // 地球から見た、私たちの向き
+        S.earthEq = [-me[0], -me[1], -me[2]]; S.earthW = m3v(A, S.earthEq); S.gmst = lstDeg(simMs, 0) * DEG;
+    }
 }
 
 /* ---------------- 明るさ・霧の色 ---------------- */
@@ -1595,15 +1644,62 @@ function nightHorizon() { const m = S.moonW; return [0.045 + 0.03 * m, 0.068 + 0
 function nightZenith() { const m = S.moonW; return [0.008 + 0.014 * m, 0.012 + 0.022 * m, 0.03 + 0.045 * m]; }
 
 /* ---------------- 流れ星 ---------------- */
-const meteors = [];
-function spawnMeteor() {
-    const alt = 22 + Math.random() * 55, az = Math.random() * 360, p0 = hv(alt, az);
-    let t = norm3(cross3(p0, norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5])));
-    const down = norm3([-p0[0] * p0[1], 1 - p0[1] * p0[1], -p0[2] * p0[1]].map((x) => -x));
-    t = norm3([t[0] * 0.55 + down[0] * 0.6, t[1] * 0.55 + down[1] * 0.6, t[2] * 0.55 + down[2] * 0.6]);
-    t = norm3([t[0] - p0[0] * dot3(t, p0), t[1] - p0[1] * dot3(t, p0), t[2] - p0[2] * dot3(t, p0)]);
-    meteors.push({ p0, t, age: 0, life: 0.55 + Math.random() * 0.8, w: (16 + Math.random() * 18) * DEG, len: (5 + Math.random() * 7) * DEG, br: 0.6 + Math.random() * 0.5 });
+const meteors = [], trains = [];
+const METEOR_BASE = 1.5; // ふだんの流れ星（1分あたり、頻度 1.0倍のとき）
+// 三大流星群。peak：極大の月日、from・to：出現期間（極大からの日数）、rate：極大のころの1分あたりの数（ふだんの分も含む）、
+// sig：極大の山の幅（日）、ra・dec：放射点（赤経・時、赤緯・度）、v：速さ（km/秒）、col：色、train：痕が残りやすさ
+const SHOWERS = [
+    { n: 'しぶんぎ座流星群', peak: [1, 4], from: -7, to: 8, rate: 5, sig: 0.6, ra: 15.33, dec: 49.5, rad: 'うしかい座の北（北斗七星の柄の先のあたり）', late: true, v: 41, col: [0.78, 0.88, 1], train: 0.15 },
+    { n: 'ペルセウス座流星群', peak: [8, 13], from: -27, to: 11, rate: 7, sig: 3, ra: 3.2, dec: 58, rad: 'ペルセウス座', late: true, v: 59, col: [1, 0.97, 0.9], train: 0.55 },
+    { n: 'ふたご座流星群', peak: [12, 14], from: -10, to: 6, rate: 10, sig: 2, ra: 7.47, dec: 32.5, rad: 'ふたご座のカストルの近く', late: false, v: 35, col: [1, 0.98, 0.9], train: 0.2 }
+];
+// いまの流星群の活発さ（0〜1）。極大の日に向けて増え、過ぎると減る。出現期間の外は 0
+function showerLevel(s, ms) {
+    const y = new Date(ms).getUTCFullYear(); let best = 0;
+    for (const yy of [y - 1, y, y + 1]) {
+        const d = (ms - Date.UTC(yy, s.peak[0] - 1, s.peak[1])) / 86400000; if (d < s.from - 1 || d > s.to + 1) continue;
+        const edge = ss(s.from - 1, s.from + 1, d) * (1 - ss(s.to - 1, s.to + 1, d));
+        best = Math.max(best, (0.15 + 0.85 * Math.exp(-0.5 * (d / s.sig) ** 2)) * edge);
+    }
+    return best;
+}
+const radiantW = (s) => m3v(S.M, radecVec(s.ra, s.dec));
+// 放射点が地平線の下のときは少なく（地平線すれすれをかすめるものだけ）、昇ると本来の数に
+const radiantK = (s) => 0.15 + 0.85 * ss(-8, 12, altOf(radiantW(s)));
+// 1分あたりに流れる数（頻度 1.0倍のとき）と、その内訳
+function meteorRates() {
+    const list = SHOWERS.map((s) => { const L = showerLevel(s, simMs); return { s, L, r: L > 0 ? (s.rate - METEOR_BASE) * L * radiantK(s) : 0 }; });
+    return { base: METEOR_BASE, list, total: METEOR_BASE + list.reduce((a, x) => a + x.r, 0) };
+}
+function spawnMeteor(s) {
+    let p0, t, R = null;
+    if (s) { // 流星群：放射点から遠ざかる向きに流れる（放射点のすぐそばは短く見えるので避ける）
+        R = radiantW(s);
+        for (let k = 0; k < 12; k++) { p0 = hv(18 + Math.random() * 60, Math.random() * 360); if (dot3(p0, R) < Math.cos(12 * DEG)) break; }
+        const c = dot3(R, p0); t = norm3([p0[0] * c - R[0], p0[1] * c - R[1], p0[2] * c - R[2]]);
+    } else {
+        p0 = hv(22 + Math.random() * 55, Math.random() * 360);
+        t = norm3(cross3(p0, norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5])));
+        const down = norm3([-p0[0] * p0[1], 1 - p0[1] * p0[1], -p0[2] * p0[1]].map((x) => -x));
+        t = norm3([t[0] * 0.55 + down[0] * 0.6, t[1] * 0.55 + down[1] * 0.6, t[2] * 0.55 + down[2] * 0.6]);
+        t = norm3([t[0] - p0[0] * dot3(t, p0), t[1] - p0[1] * dot3(t, p0), t[2] - p0[2] * dot3(t, p0)]);
+    }
+    // 速さ：流星群ごとの速さに合わせ、放射点に近いほど短くゆっくり見える
+    const vk = s ? s.v / 42 : 1, dk = R ? 0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - dot3(p0, R) ** 2)) : 1;
+    const br = s ? 0.7 + Math.random() * 0.55 : 0.6 + Math.random() * 0.5;
+    meteors.push({ p0, t, age: 0, life: (0.55 + Math.random() * 0.8) / Math.sqrt(vk), w: (16 + Math.random() * 18) * DEG * vk * dk, len: (5 + Math.random() * 7) * DEG * Math.sqrt(vk) * dk, br,
+        col: s ? s.col : [0.85, 0.92, 1], train: s && br > 1 && Math.random() < s.train }); // 明るいものほど、痕が残ることがある
     if (Math.random() < 0.5) sfx('meteor');
+}
+// 頻度のお知らせ（パネル）と、流星群の時期に入ったときのひと言
+const showerSeen = {}; let showerAt = 0;
+function meteorNote() {
+    const el = $('mShower'), r = meteorRates(), act = r.list.filter((x) => x.L > 0).sort((a, b) => b.L - a.L)[0];
+    if (!act || SP()) { el.hidden = true; return; }
+    const s = act.s, up = altOf(radiantW(s)) > 0;
+    el.hidden = false;
+    el.textContent = `いまは${s.n}の時期です（極大は${s.peak[0]}月${s.peak[1]}日ごろ）。放射点は${s.rad}${up ? 'にあり、そこから四方へ流れます' : 'で、いまは地平線の下です' + (s.late ? '（真夜中すぎから増えます）' : '')}。`;
+    if (started && performance.now() > showerAt && !showerSeen[s.n]) { showerSeen[s.n] = true; toast(`🌠 ${s.n}の時期です（極大は${s.peak[0]}月${s.peak[1]}日ごろ）。いつもより多く流れます`, 5200); }
 }
 const along = (m, a) => [m.p0[0] * Math.cos(a) + m.t[0] * Math.sin(a), m.p0[1] * Math.cos(a) + m.t[1] * Math.sin(a), m.p0[2] * Math.cos(a) + m.t[2] * Math.sin(a)];
 
@@ -1721,7 +1817,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyC') setCfg('lines', !cfg.lines);
     if (e.code === 'KeyN') setCfg('names', !cfg.names);
     if (e.code === 'KeyM') setCfg('sound', !cfg.sound);
-    if (e.code === 'Escape') { if (!$('goto').hidden) openGoto(false); else if (!$('card').hidden) closeCard(); else if (tele.on) exitTele(); else openPanel(SHEET() ? rail.snap < 1 : rail.folded); }
+    if (e.code === 'Escape') { if (!$('cmp').hidden) openCmp(false); else if (!$('goto').hidden) openGoto(false); else if (!$('card').hidden) closeCard(); else if (tele.on) exitTele(); else openPanel(SHEET() ? rail.snap < 1 : rail.folded); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') P.tfov = clamp(P.tfov - 8, 25, 85);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') P.tfov = clamp(P.tfov + 8, 25, 85);
     if (e.code.indexOf('Arrow') === 0 || e.code === 'Space') e.preventDefault();
@@ -1846,6 +1942,8 @@ function openInfo(obj) {
     (f.stars || []).forEach((k) => { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = STAR_CSS[k[2]] || '#fff'; i.style.boxShadow = `0 0 6px ${STAR_CSS[k[2]] || '#fff'}`; sp.append(i, `${k[1]}（${k[2]}）`); st.append(sp); });
     $('card').hidden = false;
     $('cLook').textContent = SP() ? '近づく' : obj.kind === 'penguin' ? 'このペンギンを目で追う' : obj.kind === 'bear' ? (tele.on ? 'この白熊を追う' : 'この白熊を目で追う') : tele.on ? 'この天体を追尾' : (obj.kind === 'con' ? 'この星座を向く' : 'この天体を向く');
+    $('cCmp').hidden = !(SP() && (obj.kind === 'planet' || obj.kind === 'moon' || obj.kind === 'earth')); // 星の空間では、大きさくらべを開ける
+    $('cSat').hidden = !(SP() && obj.kind === 'planet' && obj.i === 3); // 木星は、衛星も入るところまで引ける
     followObj = null;
     $('cLook').disabled = !SP() && obj.kind !== 'penguin' && obj.kind !== 'bear' && altOf(dirAt(obj, simMs)) < -2;
     stopSpeech();
@@ -1869,7 +1967,10 @@ function approach(obj) {
     const v = dirAt(obj, simMs); aimAt(v);
     let fov = 3;
     if (obj.kind === 'moon') fov = S.moonSemi * 2 * 2.6;
-    else if (obj.kind === 'planet') { const s = PS[obj.i]; fov = s.semi * 2 * (s.p.id === 'saturn' ? 9 : 14); }
+    else if (obj.kind === 'sun') fov = S.sunSemi * 2 * 2.6;
+    else if (obj.kind === 'gal') fov = SPACE_FMIN; // 衛星はとても小さいので、いちばん大きく
+    else if (obj.kind === 'earth') fov = EARTH_D * FOV0 / (0.518 * PLANET_MOON_X); // 惑星と同じく、拡大64倍の月くらいの大きさに
+    else if (obj.kind === 'planet') fov = PLANET_NEAR_FOV; // 大きさは planetScale で合わせる
     else if (obj.kind === 'dso') fov = DSO[obj.i].a / 60 * 2.4;
     else if (obj.kind === 'con') { const c = CON[obj.i]; fov = Math.max(...c.vecs.map((w) => Math.acos(clamp(dot3(w, c.cen), -1, 1)) / DEG)) * 2.6; }
     P.tfov = clamp(fov, SPACE_FMIN, FOV0);
@@ -1955,12 +2056,29 @@ $('sSpeed').addEventListener('change', (e) => { speed = +e.target.value; live = 
 const shiftTime = (ms) => { simMs += ms; live = false; updateTimeText(); refreshCard(); };
 $('tMinus').addEventListener('click', () => shiftTime(-3600000));
 $('tPlus').addEventListener('click', () => shiftTime(3600000));
+// 日付を選ぶ：時刻（観測地の時計）はそのままで、日付だけ変える
+$('sDate').addEventListener('click', (e) => { try { e.target.showPicker(); } catch (err) { /* 古いブラウザは、そのまま日付の入力になる */ } });
+$('sDate').addEventListener('change', (e) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value); if (!m) return;
+    const tz = place().tz, q = tzParts(simMs, tz), y = +m[1], mo = +m[2], d = +m[3];
+    if (y < 1900 || y > 2100) { toast('1900年から2100年までの日付を選んでください'); updateTimeText(); return; }
+    let t = Date.UTC(y, mo - 1, d, q.hour, q.minute, q.second); t -= tzOffsetMs(t, tz); t = Date.UTC(y, mo - 1, d, q.hour, q.minute, q.second) - tzOffsetMs(t, tz); // 夏時間もふまえて2回合わせる
+    shiftBase = null; simMs = t; live = false;
+    if (!ensureNight()) toast(`${y}年${mo}月${d}日の空にしました`, 2200);
+    e.target.blur(); syncUI(); updateTimeText(); refreshCard();
+});
 $('tNow').addEventListener('click', () => { shiftBase = null; simMs = Date.now(); speed = 1; live = true; ensureNight(); syncUI(); updateTimeText(); refreshCard(); });
 $('tTonight').addEventListener('click', () => { shiftBase = null; simMs = tonightMs(true); speed = 1; live = false; if (!ensureNight()) toast('今夜21時の空にしました'); syncUI(); updateTimeText(); refreshCard(); });
 function refreshCard() { if (selObj && S.M) { $('cPos').textContent = posText(selObj); $('cLook').disabled = !SP() && selObj.kind !== 'penguin' && selObj.kind !== 'bear' && altOf(dirAt(selObj, simMs)) < -2; } }
 function updateTimeText() {
-    const t = fmtTime(simMs) + (live ? '（いま）' : '');
-    $('sTime').textContent = t;
+    { // 1行で出す。入りきらないときは、入るまで文字を小さくする
+        const el = $('sTime'), s = fmtTime(simMs) + (live ? '：現在' : ''), w = el.clientWidth;
+        if (s !== el.textContent || w !== el._w) {
+            el.textContent = s; el.style.fontSize = ''; el._w = w;
+            let f = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 0.5 && f > 12) { f -= 0.5; el.style.fontSize = f + 'px'; }
+        }
+    }
+    const dEl = $('sDate'); if (document.activeElement !== dEl) { const q = tzParts(simMs, place().tz); dEl.value = `${String(q.year).padStart(4, '0')}-${String(q.month).padStart(2, '0')}-${String(q.day).padStart(2, '0')}`; }
     $('hudWhere').textContent = `${place().n} · ${fmtTime(simMs)}${speed > 1 ? ' · ×' + speed : speed === 0 ? ' · 停止中' : ''}`;
 }
 syncUI();
@@ -1976,7 +2094,7 @@ $('go').addEventListener('click', () => {
     started = true; $('start').hidden = true; $('panel').hidden = false; $('mapctl').hidden = false; $('hudTop').hidden = false; $('low').hidden = false; setSnap(rail.snap); railClass(); resize();
     if (MOBILE) $('hint').textContent = '左の親指で歩く（前へ倒しきると走る）· 右側をなぞって見回す · 2本指で拡大 · 星座をタップで解説';
     keepAwake();
-    audioStart(); updateTimeText();
+    audioStart(); updateTimeText(); showerAt = performance.now() + (live ? 2500 : 6000); // 流星群のお知らせは、最初のお知らせのあとに
     if (!live) toast('今夜21時の空です。設定の「いま」で現在の空に切り替えられます', 4200);
 });
 
@@ -2043,7 +2161,7 @@ function setSnap(n) {
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 })();
 function railLayout() { // 画面の向き・大きさが変わったとき
-    railClass();
+    railClass(); $('pClose').hidden = rail.teleOn && !SHEET(); // 画面の向き・大きさが変わったときも合わせる
     if (SHEET()) { $('panel').classList.remove('folded'); setSnap(rail.snap); }
     else { $('panel').style.height = ''; $('panel').classList.toggle('folded', rail.folded); }
     if (tele.on) railTele(true);
@@ -2058,6 +2176,7 @@ function railTele(on) {
     document.body.classList.toggle('tele-phone', phone);
     if (rail.teleLayout !== phone || rail.teleOn !== on) { rail.teleLayout = phone; rail.teleOn = on; resize(); }
     if (on && !SHEET()) { if (rail.folded) openPanel(true); $('teleSec').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    $('pClose').hidden = on && !SHEET(); // PCで望遠鏡をのぞいている間は、操作が消えないようにパネルを閉じられなくする
     railClass();
     if (SHEET()) setSnap(phone ? 0 : (rail.snap === 0 ? -1 : rail.snap));
 }
@@ -2232,7 +2351,7 @@ function galilean(ms) {
     const c1 = 0.473 * S(2 * (u1 - u2)), c2 = 1.065 * S(2 * (u2 - u3)), c3 = 0.165 * S(G), c4 = 0.843 * S(Hh);
     u1 += c1; u2 += c2; u3 += c3; u4 += c4;
     const rr = [5.9057 - 0.0244 * C(2 * (u1 - u2)), 9.3966 - 0.0882 * C(2 * (u2 - u3)), 14.9883 - 0.0216 * C(G), 26.3627 - 0.1939 * C(Hh)];
-    return [u1, u2, u3, u4].map((u, i) => ({ n: ['イオ', 'エウロパ', 'ガニメデ', 'カリスト'][i], x: rr[i] * S(u), behind: C(u) > 0 && Math.abs(rr[i] * S(u)) < 1 }));
+    return [u1, u2, u3, u4].map((u, i) => ({ n: ['イオ', 'エウロパ', 'ガニメデ', 'カリスト'][i], x: rr[i] * S(u), z: -rr[i] * C(u), behind: C(u) > 0 && Math.abs(rr[i] * S(u)) < 1 }));
 }
 
 /* =====================================================================
@@ -2249,6 +2368,8 @@ DSO.forEach((d) => {
     d.N = [-Math.sin(dd) * Math.cos(a), -Math.sin(dd) * Math.sin(a), Math.cos(dd)]; d.E = [-Math.sin(a), Math.cos(a), 0];
     d.big = d.t === 'open' && d.a > 200; // ヒアデスなど大きすぎる星団は、星そのものが星座の星として描かれている
 });
+const EARTH_TEXT = '私たちが住んでいる、太陽から3番目の惑星です。表面の約7割が海におおわれ、青く見えることから「青い惑星」とも呼ばれます。ここでは、地球から少し離れた宇宙から振り返って見ています。太陽の光が当たる昼の側が見え、ふちの細い夜の側には街の明かりが灯ります。地球は約24時間で1回転するので、時間を進めると、見える大陸が変わっていきます。雲は、中緯度では西から東へ、赤道の近くでは東から西へ流れます（大陸の形と雲は、おおまかに再現したものです）。';
+const SUN_TEXT = '太陽系の中心にある恒星で、直径は地球の約109倍、表面の温度は約6000℃です。地球から約1億5000万km離れていて、光が届くまで約8分20秒かかります。見かけの大きさは月とほぼ同じなので、月が太陽をちょうど隠すと皆既日食になります。表面の黒い点は黒点で、まわりより温度が低いところです。ここでは明るさをおさえて描いています。本物の太陽は、肉眼でも望遠鏡や双眼鏡でも、決して直接見ないでください。目を傷めます。';
 const MOON_TEXT = '地球のただ一つの衛星で、約27.3日で地球のまわりを一周し、約29.5日で満ち欠けをくり返します。いつも同じ面を地球に向けていて、黒っぽい「海」と明るい「高地」、たくさんのクレーターが見えます。望遠鏡では、欠け際（明るい所と暗い所の境目）のクレーターが影で立体的に浮かび上がります。';
 
 /* ---------------- 天体の向き（いま／指定の時刻） ---------------- */
@@ -2271,6 +2392,9 @@ function dirAt(obj, ms) {
         case 'star': return m3v(mt.M, NAMED[obj.i].v);
         case 'planet': return now && PS[obj.i] ? PS[obj.i].w : m3v(mt.M, planetState(ms)[obj.i].dir);
         case 'moon': return now ? S.moon : moonDirAt(ms, mt.A);
+        case 'earth': return S.earthW || [0, -1, 0];
+        case 'gal': return galDir(obj.i);
+        case 'sun': { if (now) return S.sun; const su = sunEquatorial(julian(ms)); return m3v(mt.A, [Math.cos(su.dec) * Math.cos(su.ra), Math.cos(su.dec) * Math.sin(su.ra), Math.sin(su.dec)]); }
         case 'bear': return BEARS[obj.i] ? bearDir(BEARS[obj.i]) : [0, 0, -1];
         case 'penguin': { const p = PENG[obj.i]; return p ? norm3([p.x - cam.eye[0], H(p.x, p.z) + 0.4 - cam.eye[1], p.z - cam.eye[2]]) : [0, 0, -1]; }
     }
@@ -2279,6 +2403,9 @@ function dirAt(obj, ms) {
 function nameOf(obj) {
     if (obj.kind === 'con') return CON[obj.i].n;
     if (obj.kind === 'moon') return '月';
+    if (obj.kind === 'sun') return '太陽';
+    if (obj.kind === 'earth') return '地球';
+    if (obj.kind === 'gal') return GAL_INFO[obj.i].n;
     if (obj.kind === 'penguin') return 'アデリーペンギン';
     if (obj.kind === 'bear') return BEARS[obj.i] && BEARS[obj.i].mom >= 0 ? 'ホッキョクグマ（子ぐま）' : 'ホッキョクグマ';
     if (obj.kind === 'planet') return PLANETS[obj.i].n;
@@ -2290,6 +2417,13 @@ function infoOf(obj) {
     if (obj.kind === 'bear') { const b = BEARS[obj.i], d = b ? Math.round(Math.hypot(b.x - cam.eye[0], b.z - cam.eye[2])) : 0; return { name: nameOf(obj), en: 'Polar bear', view: `ここから約${d}m · ${b && b.lie > 0.5 ? '寝そべっています' : b && b.st === 'sniff' ? 'においをかいでいます' : '歩いています'}`, tabs: { t: BEAR_TEXT } }; }
     if (obj.kind === 'penguin') return { name: 'アデリーペンギン', en: 'Adélie penguin', view: '体長 約70cm · 南極大陸の沿岸', tabs: { t: PENG_TEXT } };
     if (obj.kind === 'moon') return { name: '月', en: 'Moon', view: `月齢 約${S.moonAge.toFixed(1)} · 輝いている部分 ${Math.round(S.moonK * 100)}%`, tabs: { t: MOON_TEXT } };
+    if (obj.kind === 'earth') {
+        const v = S.earthEq, lat = -Math.asin(clamp(v[2], -1, 1)) / DEG; let lon = (Math.atan2(-v[1], -v[0]) - S.gmst) / DEG; lon = ((lon + 540) % 360) - 180;
+        const ll = `${lat >= 0 ? '北緯' : '南緯'}${Math.abs(Math.round(lat))}°・${lon >= 0 ? '東経' : '西経'}${Math.abs(Math.round(lon))}°`;
+        return { name: '地球', en: 'Earth', view: `直径 12,742km · 光っている部分 ${Math.round((1 + Math.cos(EARTH_PH)) / 2 * 100)}% · 正面は${ll}のあたり`, tabs: { t: EARTH_TEXT } };
+    }
+    if (obj.kind === 'gal') { const g = GAL_INFO[obj.i]; return { name: g.n, en: g.e, view: `木星の衛星 · 直径 ${g.km.toLocaleString('ja-JP')}km · 約${g.day}日で木星を1周`, tabs: { t: '1610年にガリレオ・ガリレイが見つけた、木星の4つの大きな衛星（ガリレオ衛星）のひとつです。' + g.t } }; }
+    if (obj.kind === 'sun') return { name: '太陽', en: 'Sun', view: `恒星 · 見かけの大きさ ${(S.sunSemi * 120).toFixed(1)}′ · 地球から約${(S.sunR * 1.496).toFixed(2)}億km`, tabs: { t: SUN_TEXT } };
     if (obj.kind === 'planet') {
         const s = PS[obj.i], p = s.p, ph = p.id === 'mercury' || p.id === 'venus' || p.id === 'mars' ? ` · 輝いている部分 ${Math.round(s.k * 100)}%` : '';
         return { name: p.n, en: p.e, view: `明るさ ${s.mag.toFixed(1)}等 · 見かけの大きさ ${(s.semi * 7200).toFixed(1)}″${ph}`, tabs: { t: p.t } };
@@ -2306,7 +2440,7 @@ function infoOf(obj) {
 function updatePlanets() {
     PS = planetState(simMs);
     PS.forEach((s) => { s.w = m3v(S.M, s.dir); s.sunW = m3v(S.M, s.toSun); if (s.pole) s.poleW = m3v(S.M, s.pole); });
-    GAL = DEEP() ? galilean(simMs) : [];
+    GAL = DEEP() || (SP() && P.fov < 40) ? galilean(simMs) : [];
 }
 // 空の一点での「西」「北」の向き（世界座標）
 function skyBasis(eq, M) {
@@ -2319,6 +2453,236 @@ const cssPerRad = () => cam.px / (DPR * WARP.pxs);          // 画面（CSS px�
 function planetVis(s) {
     const b = clamp((5 - s.mag) / 6.5, 0, 1);
     return clamp((-S.sunAlt - 1 - (1 - b) * 12) / 5, 0, 1) * (SP() ? 1 : ss(-0.01, 0.04, s.w[1]));
+}
+
+/* ---------------- 地球（星の空間だけ） ---------------- */
+const behindEarth = (v) => SP() && S.earthW && dot3(v, S.earthW) > Math.cos(EARTH_D / 2 * DEG);
+// 大陸の形（経度・緯度のおおまかな輪郭）。陸を描いてから、海（地中海など）を描いて抜く
+const EARTH_LAND = [
+ [-168,66,-162,70,-156,71.3,-140,69.6,-128,70,-115,68.5,-105,68,-95,71.5,-85,69.5,-81,63.5,-94,59,-92,57,-82,55,-79,51,-77,60,-70,61,-64,60,-61,56,-56,52,-60,47,-66,45,-70,43,-74,40.5,-76,35.5,-81,31,-80,25.5,-82,26,-84,30,-89,30.2,-94,29.5,-97,26,-97.5,21,-95,18.5,-91,19,-90.5,21,-87,21.5,-88,16,-84,15.5,-83.5,11,-81.5,8.8,-79.5,9.5,-77.5,8.5,-78,7.2,-80,7.5,-83,8.5,-86,12,-91.5,14,-96,15.8,-105,19.5,-105.5,23,-110,24,-112,28.5,-114.5,30.5,-117,32.8,-120.5,34.5,-124,40.5,-124,46.5,-124.7,49,-130,54.5,-135,58,-140,59.8,-147,61,-152,59,-158,57,-163.5,55,-158,58.5,-162,60,-166,61.8,-165,64.5],
+ [-73,78,-60,82,-30,83.5,-20,80,-20,72,-25,68,-40,65,-44,60,-50,62,-54,67,-58,75.5,-68,77],
+ [-122,72,-112,77,-95,80,-75,80.5,-80,73,-95,72,-108,70.5],
+ [-77.5,8.5,-75.5,10.5,-72,12,-63,10.8,-60,8.5,-52,5,-50,0,-44,-2.3,-35,-5.2,-35,-9,-39,-14,-41,-22,-48,-26,-53,-33.5,-58,-38,-62,-39,-65,-42,-67,-46,-69,-51,-68,-55,-72,-53,-75,-48,-74,-42,-73.5,-37,-71.5,-30,-70.3,-18,-76,-14,-81,-5.5,-81,-2.5,-80,1,-78,3,-77.5,7],
+ [-9,37,-9.3,43,-2,43.5,-1.2,46,-4.5,48,-1.5,49.6,2,51,4.5,52.5,8,53.6,8.3,57,10.5,57.7,7,58,5,59,5,62,10,64,14,67.5,18,69.8,25,71,31,70,41,67,40,64.5,44,66.5,53,68.5,60,69.5,68,69,73,72.5,80,73.5,87,75,100,78,113,74,130,72,140,72.5,150,71,160,70,170,70,180,69.5,183,68.6,187,67.5,190.3,66.1,188.5,65.3,187.2,64.4,184.5,64.8,182.5,65.5,180,64.9,178,64.7,177.5,63.5,179.1,62.3,176,62.2,174.5,61.8,172,60.9,170.4,60,168,60.5,166,59.9,164,59.9,163,59.2,162.2,58.2,162.8,57.5,163.3,56.15,162.4,56,161.8,55.2,160.1,54.55,160,53.9,159.6,53.2,158.7,52.9,158.3,52.4,157.5,51.5,156.7,50.87,156.4,51.6,156.1,52.6,155.8,53.8,155.6,55,155.9,56.3,156.6,57.3,157.6,58,158.9,58.4,160.4,59.5,161.9,60.4,162.5,61.6,160.6,61,159.6,61.7,156.6,61.5,154.4,59.9,152.4,59.1,150.8,59.55,149,59.3,147,59.3,145.2,59.4,143.3,59.35,142,58.9,140.6,57.8,138.2,56.45,137.3,55.2,136.6,54.6,138.5,54.3,139.8,54.2,141,53.4,141.4,52.4,141.1,51.6,140.6,50.6,140.4,49.3,140.3,48.5,139.2,47.4,138.3,46.4,137.2,45.3,136.3,44.4,135.2,43.6,134,42.95,133,42.75,132.3,43.25,131.85,43.05,131.2,42.55,130.7,42.3,130.3,42.25,129.75,41.75,129.2,40.68,128.6,40.1,127.75,39.8,127.45,39.15,127.6,38.7,128.35,38.5,128.9,37.75,129.35,36.9,129.55,36,129.4,35.5,129.1,35.1,128.5,34.85,127.7,34.7,127.2,34.5,126.5,34.35,126.3,34.75,126.5,35.5,126.7,36,126.4,36.5,126.15,36.85,126.6,37.45,126.1,37.75,125.4,37.7,124.8,38.1,125.2,38.6,125.3,39.4,124.75,39.6,124.35,39.9,123.5,39.8,122.5,39.4,121.6,38.9,121.2,38.75,121.5,39.4,122,39.9,122.2,40.6,121.5,40.9,121,40.85,120.3,40.3,119.6,39.9,118.9,39.15,117.75,38.95,117.8,38.4,118.4,38,119.1,37.7,119.3,37.15,120.3,37.55,120.75,37.8,121.4,37.55,122.55,37.4,122.3,36.9,121,36.55,120.3,36.05,119.6,35.55,119.4,34.8,120.3,34.3,120.85,33.1,120.9,32.6,121.4,32.15,121.9,31.7,121.85,31,121,30.6,120.4,30.3,121.3,30.1,121.95,29.9,121.6,29.2,121.5,28.4,120.8,27.8,120.4,27.1,119.7,26.5,119.6,25.6,119.1,25.2,118.6,24.6,118.1,24.45,117.4,23.8,116.7,23.3,115.8,22.8,114.9,22.6,114.2,22.3,113.6,22.4,113.3,22,112.2,21.7,111,21.4,110.5,20.9,110.2,20.25,109.9,20.5,109.7,21.45,109,21.6,108.3,21.6,107.6,21.3,106.7,20.7,106,19.9,105.7,19,106.3,18.2,106.6,17.5,107.5,16.5,108.2,16.05,108.8,15.3,109.2,13.8,109.3,12.4,109.15,11.6,108.6,11.1,107.8,10.7,107,10.4,106.7,10,106.4,9.5,105.5,8.8,104.75,8.6,104.85,9.6,104.5,10.4,103.9,10.5,103.5,10.6,102.9,11.7,102.3,12.2,101.6,12.6,100.9,12.7,100.95,13.4,100.5,13.5,100,13.2,99.95,12.4,99.5,11,99.2,10.2,99.3,9.2,100.1,8.4,100.4,7.2,101,6.85,101.7,6.6,102.2,6.2,102.9,5.6,103.4,4.7,103.45,3.8,103.4,2.8,104,1.95,104.25,1.45,103.6,1.3,103.1,1.5,102.2,2.2,101.4,2.8,100.9,3.8,100.6,4.6,100.35,5.5,100.4,6.4,99.8,6.9,99.4,7.4,98.5,8.2,98.3,8.9,98.6,10,98.6,11.8,98.7,12.7,98.2,13.5,98,15.2,97.7,16.5,97.4,17,96.8,16.7,96.2,16.6,95.4,15.8,94.8,15.9,94.3,16.3,94.4,17.5,94.3,18.8,93.6,19.6,93,20.2,92.3,20.8,92,21.6,91.8,22.3,91.4,22.8,90.6,22.6,90,21.9,89,21.7,88.1,21.6,87,21,86.8,20.5,86,20,82,17,80,15,80,10,77.5,8,76,10,74.5,14,73,18,72.5,21,70,22.5,68,23.7,66.5,25.4,62,25,57,25.7,57,25,59.8,22.5,57.8,19,55,17,52,15.5,48,14,45,12.8,43.5,12.7,44,10.5,51,11.8,51,10.5,48,4.5,44,0,41,-2,39.5,-5,39,-8,40.5,-11,40.5,-15,35,-20,35.5,-24,33,-26,32.5,-29,30,-31.5,27,-33.8,22,-34,18.5,-34,17.5,-30,15,-27,14.5,-22.5,12,-17,13.5,-12,12.5,-6,9.5,-2,9.5,1,9.5,4,8.5,4.5,6,4.3,4,6.4,1,6,-2,4.8,-7.5,4.4,-11,6.8,-13,8.5,-15,11,-16.8,13,-17.5,14.7,-16.5,19.5,-17,21,-15.5,24,-13,27.5,-10,29.5,-9.5,32.5,-6.5,34,-5.6,35.8],
+ [-5.5,50,1.5,51,0,53,-1.5,55,-3,58.5,-5,58.5,-6,56,-5,54.5,-3,54,-4.5,52.5,-5,51.6],
+ [-10,51.5,-6,52,-6,54.5,-8,55.2,-10,54],
+ [-24,64.8,-22,66.4,-15,66.5,-13.5,65,-18,63.4],
+ [141.94,45.52,142.6,44.9,143.35,44.35,144.27,44.02,144.8,43.95,145.32,44.35,145.19,44.02,145.35,43.55,145.58,43.33,145.82,43.38,145.3,43.2,144.38,42.98,143.6,42.65,143.3,42.29,143.25,41.92,142.77,42.16,141.95,42.5,141.6,42.63,140.97,42.32,140.5,42.55,140.37,42.51,140.58,42.1,141.15,41.81,140.73,41.77,140.2,41.4,140.1,41.43,140.12,41.87,139.85,42.45,140.35,43.37,141,43.2,141.3,43.25,141.64,43.94,141.66,44.88,141.68,45.41],
+ [140.35,41.25,140.74,40.82,141.18,41.29,140.91,41.53,141.46,41.43,141.5,40.5,141.97,39.64,142.07,39.55,141.88,39.27,141.6,38.9,141.5,38.28,141.02,38.25,140.95,37.8,140.9,37.05,140.65,36.6,140.86,35.7,140.3,35.15,139.88,34.9,139.85,35,139.8,35.3,140.1,35.6,139.8,35.65,139.65,35.45,139.62,35.15,139.15,35.25,139.08,35.1,139.1,34.97,138.85,34.6,138.75,34.95,138.85,35.1,138.4,34.95,138.22,34.6,137.75,34.65,137,34.58,136.85,35.05,136.52,34.72,136.85,34.48,136.9,34.27,135.77,33.43,135.15,34.2,135.4,34.6,135.2,34.68,134.98,34.65,134.7,34.78,133.95,34.6,133.4,34.45,132.45,34.35,132.2,34.15,132.1,33.95,130.92,33.95,131.4,34.42,132.07,34.9,132.63,35.43,133.23,35.55,134.23,35.53,135,35.75,135.2,35.78,135.38,35.48,135.9,35.55,136.05,35.65,136.15,36.1,136.6,36.6,136.75,37,136.9,37.4,137.35,37.53,136.95,37.05,137.2,36.77,137.85,37.05,139.05,37.92,139.45,38.22,139.83,38.92,139.7,39.95,140,40.2,139.92,40.65],
+ [132,33.33,132.55,33.22,132.4,33.45,132.7,33.85,133,34.06,134.05,34.35,134.6,34.2,134.6,34.05,134.18,33.25,133.55,33.5,133.02,32.72,132.7,32.93],
+ [130.96,33.95,130.4,33.6,129.97,33.45,129.55,33.35,129.72,33.15,129.85,32.75,130.2,32.6,130,32.3,130.2,32.02,130.25,31.8,130.15,31.4,130.3,31.27,130.53,31.18,130.55,31.6,130.67,31,131.1,31.47,131.45,31.9,131.65,32.42,131.7,32.6,131.95,32.95,131.65,33.25,131.75,33.55,131.2,33.6],
+ [127.65,26.08,127.68,26.22,127.8,26.45,128.27,26.87,128.32,26.75,127.95,26.4,127.85,26.17,127.75,26.07],
+ [138.22,37.82,138.55,37.95,138.5,38.33,138.25,38.15],
+ [134.92,34.6,135.03,34.37,134.8,34.18,134.72,34.33],
+ [129.15,34.3,129.3,34.15,129.48,34.7,129.3,34.65],
+ [128.6,32.6,128.95,32.75,129.15,33.15,128.95,33.1,128.7,32.8],
+ [133.15,36.15,133.38,36.2,133.3,36.35,133.15,36.3],
+ [130.85,30.35,131.08,30.75,130.95,30.8,130.85,30.5],
+ [130.4,30.25,130.65,30.3,130.6,30.45,130.4,30.4],
+ [129.2,28.15,129.75,28.5,129.55,28.55,129.25,28.35],
+ [124.1,24.3,124.35,24.6,124.2,24.6,124.05,24.4],
+ [125.25,24.7,125.45,24.85,125.3,24.95,125.22,24.8],
+ [123.65,24.25,123.95,24.25,123.95,24.42,123.7,24.42],
+ [145.4,43.8,146.3,44.45,146.1,44.55,145.3,43.95],
+ [146.7,44.5,148.9,45.5,148.75,45.7,146.75,44.75],
+ [149.5,45.8,150.5,46.3,150.3,46.4,149.4,45.95],
+ [155.4,50,156.4,50.8,156.1,50.9,155.2,50.2],
+ [141.97,45.89,142.75,46.63,143.42,46.02,143.1,46.6,142.9,47.4,143.1,49.2,144.7,48.65,143.2,49.4,143.1,50.5,143.3,51.5,143.2,52.5,142.9,53.6,142.75,54.42,142.3,53.5,142.2,52,142.15,50.9,142.05,49.08,142.04,47.05,141.86,46.67],
+ [121,25.3,121.9,25,121.6,24,121,22.7,120.75,21.9,120.2,22.6,120.1,23.5,120.7,24.6],
+ [110,20.1,111,19.6,110.5,18.7,109.5,18.2,108.7,18.5,108.6,19.2,109.2,19.9],
+ [120.6,18.5,122.2,18.5,122.5,17,121.6,15.8,122,14.1,124.2,12.55,123.3,13.8,122.5,13.9,121.7,13.9,120.95,14.6,120.6,14.2,120,14.9,119.8,16.3,120.4,16.6,120.45,18],
+ [122.07,6.9,123.5,7.8,124.2,8.2,125.5,9.8,126.3,8.3,126.6,7,125.6,5.6,125.4,6.8,124.2,6.2,123.7,7.5,122.3,7.6],
+ [124.3,12.5,125.6,12.2,125,10.1,124.3,10.2],
+ [122,11.9,123.2,11,123.3,9.2,122.4,9.6,121.9,10.5],
+ [117.2,8.3,119.6,11.4,119.8,11,118,8.6],
+ [120.3,13.5,121.5,13.2,121.2,12.2,120.6,12.5],
+ [109.65,2.08,111,1.6,113,3.2,114,4.6,115.3,5.3,116,6,116.8,7,117.7,6.4,118.3,5.8,119.3,5.2,118,4.3,117.6,3,118,1,119,0.9,117.6,0.1,117,-1.3,116.5,-2.5,116,-3.7,114.6,-3.6,113,-3.2,111.8,-3.5,110.2,-2.9,110,-1.7,109,-0.5,108.9,0.8],
+ [95.2,5.6,95.9,5.3,97.5,5.2,98.3,4.2,99.8,2.8,101,2,103,0.5,103.8,-1,104.5,-1.9,105.9,-3,105.9,-5.8,104.6,-5.9,103.3,-4.8,102.3,-3.8,101,-2.5,100.3,-1,99.1,0.4,98.7,1.7,97.6,2.6,96.5,3.8,95.4,4.8],
+ [105.2,-6.8,106,-5.95,107,-6,108.3,-6.3,109.5,-6.8,110.9,-6.4,112.5,-6.9,113,-7.6,114.4,-7.7,114.6,-8.75,112.5,-8.4,110.5,-8.15,108.5,-7.8,106.5,-7.4,105.4,-6.85],
+ [114.45,-8.1,115.7,-8.35,115.2,-8.85,114.6,-8.4],
+ [116,-8.3,116.7,-8.3,116.5,-8.9,116,-8.8],
+ [116.8,-8.4,119,-8.3,118.2,-8.9,116.9,-9],
+ [119.8,-8.5,123,-8.2,122,-8.8,120.2,-8.8],
+ [119,-9.4,120.8,-9.7,120.4,-10.3,118.9,-9.7],
+ [123.5,-10.3,125,-9.2,127.2,-8.4,126,-8.9,124.3,-9.9],
+ [118.9,-2,119.4,-5.5,120.4,-5.6,120.3,-3,121,-2.7,122,-4.8,123.2,-4.6,121.8,-3,121.3,-1.9,123.3,-1,121.6,-0.8,120.6,-1.4,120.1,0.5,121,0.9,123,0.5,124.3,0.9,125.2,1.5,124.5,1.2,123.2,0.95,120.8,1.3,120,0.7,119.6,-0.5],
+ [127.5,1.9,128.6,1,128,0.3,127.9,-0.8,127.4,0],
+ [128,-3.2,130.8,-3.4,130.5,-3.6,128.2,-3.6],
+ [126,-3.2,127.2,-3.3,126.9,-3.8,126.1,-3.7],
+ [131,-1,132.5,-0.4,134.2,-0.9,135,-3.3,136.5,-2.3,138,-1.6,140.7,-2.6,142.5,-3.2,144.5,-3.8,145.8,-5,146,-5.9,147.5,-6.1,148,-8,149.5,-9.6,150.8,-10.3,149.8,-10.6,147.2,-9.5,146,-8.5,144,-7.7,143,-9.1,141,-9.2,139,-8.1,138,-7.6,138.5,-6.8,137.7,-5.2,135,-4.4,133.6,-3.8,132.8,-4,132,-2.8,131.3,-1.5],
+ [148.5,-5.5,152,-4.2,152.3,-4.8,150,-6.3,148.4,-5.9],
+ [150.7,-2.5,152.8,-4.3,152.5,-4.5,150.5,-2.8],
+ [159.6,-9.3,160.8,-9.8,160.5,-9.95,159.7,-9.6],
+ [164,-20.2,167,-22.3,166.8,-22.5,163.9,-20.5],
+ [177.3,-17.4,178.6,-17.6,178.3,-18.2,177.3,-18],
+ [203.95,19.7,205,19.8,205.2,19.5,204.4,18.9,204.1,19.1],
+ [201.7,21.55,202.3,21.5,202.2,21.25,201.8,21.3],
+ [203.4,20.95,204,20.9,203.9,20.6,203.5,20.65],
+ [115.1,-34.4,115.7,-32,114.6,-28.8,113.5,-26,113.4,-24,114.1,-21.8,115.5,-21,118.6,-20.3,121,-19.6,122.2,-18,123.6,-16.5,125,-15,126.9,-13.8,128.1,-15,129.5,-14.9,130.2,-12.5,130.85,-12.45,132.2,-11.3,134.5,-12,136.9,-12.3,136,-13.5,135.5,-15,137,-16,139.3,-17.4,140.8,-17.5,141.6,-15,141.5,-12.5,141.9,-12.6,142.5,-10.7,143.4,-12,143.8,-14.2,145.25,-15.5,145.8,-16.9,146.3,-19,146.8,-19.25,148.7,-20.3,149.2,-21.1,150.5,-22.4,151.3,-23.9,153,-25.2,153.2,-27.4,153.6,-28.6,152.9,-31.4,151.3,-33.9,150.2,-35.8,149.9,-37.5,148,-37.8,146.4,-39.1,144.95,-37.85,143.5,-38.8,141.6,-38.3,140,-37.5,139.7,-36.3,138.1,-35.6,138.5,-34.9,137.8,-32.6,137,-35,136,-34,135.6,-34.9,134.2,-33,132.5,-32,131,-31.5,129,-31.7,126,-32.3,124,-33,121.9,-33.9,119.5,-34.3,117.9,-35,116.5,-35],
+ [145,-41,148.3,-41,148,-43.2,146,-43.6],
+ [172.7,-34.4,173.2,-35,174.3,-35.6,174.8,-36.8,175.8,-36.7,176.1,-37.6,177,-37.9,178.5,-37.7,178,-38.7,177,-39.3,176.9,-40,176,-41.2,175.2,-41.6,174.8,-41.3,175,-40.5,174,-39.6,174.6,-38.8,174.8,-37.9,174.3,-37,173.6,-36,172.9,-34.9],
+ [172.7,-40.5,173.9,-40.9,174.3,-41.6,173.3,-42.9,172.7,-43.8,171.3,-44.4,170.8,-45.8,169.4,-46.6,168.3,-46.6,166.5,-46,166.9,-45.2,168.3,-44,170.5,-43,171.4,-42,172.1,-40.9],
+ [49.3,-12,50.5,-15.5,49.5,-17,47.5,-24.5,45,-25.5,43.5,-22,44.5,-16,47,-13.5],
+ [79.8,6,81.9,7.5,80,9.8],
+ [-85,22,-81,23.2,-75,20.2,-77.7,19.8,-80.5,21.7],
+ [-74.4,18.5,-72,19.8,-68.4,18.6,-71,18],
+ [52,71,56,73.5,61,76.2,68,76.8,57,74.5,54,71.5],
+ [11,78,16,80,27,80,22,77.5,15,77],
+ [-180,-90,180,-90,180,-77,160,-70,140,-67,120,-66,100,-66,80,-67,60,-67,40,-68,20,-69,0,-70,-20,-71,-40,-77,-58,-74,-57,-63.5,-62,-64,-66,-68,-75,-72,-100,-73,-120,-73.5,-140,-75,-160,-77,-180,-78]
+];
+const EARTH_SEA = [
+ [-5.6,35.9,-2,35.1,3,36.8,10,37,11,33,15,32,20,31,25,31.5,30,31.4,34.5,31.5,36,34.5,36,36.8,32,36.2,28,36.7,26.5,40,23,40.5,24,38,21.5,37,19.5,40,19.5,42,16,43.5,13.5,45.5,12.3,44.5,16,41,18.5,40,16,38,15.6,40,12.5,42,10,44,7,43.7,3,43.3,0,40,-0.5,38,-2,36.7],
+ [28,41,28,43.5,30,46,33,46,36,45.3,38,47,39,45,41.5,41.6,36,41.7,31,41.1], [47,45,49.5,46.5,53,47,53.5,45,50.5,44.3,51.5,41,54,40,53.8,37.5,50,37,49,38.5,49.5,40.5,47.5,42.5],
+ [32.5,30,35,28,38.5,22,41.5,16.5,43.5,12.7,42.5,15,40,19,37,23,34,27.2], [48,30,50,30,51.5,27.8,56.3,27,56.5,26,54,24.2,51.5,24.5,50.5,26,49,27.5],
+ [10,54.5,14,54,19,54.5,21,57,24,59,29.5,60,22.5,60.3,21.5,63,25,65.5,22,65.8,18,62.5,19,60,16.5,57,14,56,12.5,56.5], [-94,59,-92,57,-82,55,-79,51.5,-79,56,-77,60,-78,62.5,-88,64,-94,61]
+];
+const EARTH_ICE = [EARTH_LAND[1], EARTH_LAND[EARTH_LAND.length - 1]]; // グリーンランドと南極は氷
+const EARTH_DESERT = [ // 砂漠・乾燥地（ぼかして、色の切り替えに使う）
+ [114,-21,120,-19,128,-18,135,-17.5,138,-20,142,-22,145,-26,146,-30,142,-33,138,-31.5,134,-31,129,-30,124,-30,118,-29,115,-27],
+ [75,40,80,42,88,44,95,44,100,42,106,44,112,45,116,43.5,113,41,106,38,100,37,95,36,88,36.5,80,36.5,76,38], [68,24,70,29,73,30,75,28,73,25,70,23.5],
+ [35,29,40,31,47,29,48,26,52,23,56,22,55,18,50,16,44,15,42,18,39,22,36,26], [50,34,55,36,61,35,65,30,66,26,58,26,54,28],
+ [-17,20,-12,27,-8,30,0,32,10,32,20,31,30,31,33,29,34,24,37,20,34,16,25,15,15,15,5,16,-5,15,-12,16], [12,-17,15,-18,22,-20,25,-23,24,-27,20,-29,17,-28,14,-23],
+ [-120,35,-114,37,-110,36,-106,33,-104,30,-102,27,-106,25,-109,27,-112,30,-115,32], [-71,-18,-69,-18,-68,-26,-70,-30,-71,-26], [-70,-40,-65,-40,-66,-48,-70,-50]
+];
+const earthTex = (() => {
+    const W = 2048, H = 1024, mk = (list, seas) => {
+        const W = list === EARTH_DESERT ? 512 : 2048, H = W / 2; // 砂漠だけは小さい画像に描く
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+        const poly = (pts, col) => { c.fillStyle = col; for (const off of [-360, 0, 360]) { c.beginPath(); for (let i = 0; i < pts.length; i += 2) { const x = (pts[i] + off + 180) / 360 * W, y = (90 - pts[i + 1]) / 180 * H; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fill(); } };
+        list.forEach((q) => poly(q, '#fff')); if (seas) seas.forEach((q) => poly(q, '#000'));
+        return c.getImageData(0, 0, W, H).data;
+    };
+    const land = mk(EARTH_LAND, EARTH_SEA), ice = mk(EARTH_ICE), des = mk(EARTH_DESERT), d = new Uint8Array(W * H * 4);
+    // 砂漠は 512×256 でふちをぼかし（横・縦の平均を2回）、2048×1024 へなめらかに広げる
+    const w = 512, h = 256; let a = new Float32Array(w * h), b = new Float32Array(w * h); for (let i = 0; i < w * h; i++) a[i] = des[i * 4];
+    const blur = (src, dst, dx, dy, r) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -r; k <= r; k++) { const xx = (x + k * dx + w) % w, yy = clamp(y + k * dy, 0, h - 1); s += src[yy * w + xx]; } dst[y * w + x] = s / (2 * r + 1); } };
+    for (let n = 0; n < 2; n++) { blur(a, b, 1, 0, 3); blur(b, a, 0, 1, 3); }
+    for (let y = 0; y < H; y++) {
+        const fy = clamp((y + 0.5) / 4 - 0.5, 0, h - 1), y0 = Math.floor(fy), y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
+        for (let x = 0; x < W; x++) {
+            const fx = (x + 0.5) / 4 - 0.5, x0 = Math.floor(fx), tx = fx - x0, xa = (x0 + w) % w, xb = (x0 + 1) % w;
+            const v = (a[y0 * w + xa] * (1 - tx) + a[y0 * w + xb] * tx) * (1 - ty) + (a[y1 * w + xa] * (1 - tx) + a[y1 * w + xb] * tx) * ty;
+            const i = y * W + x; d[i * 4] = land[i * 4]; d[i * 4 + 1] = ice[i * 4]; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+        }
+    }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+})();
+const progEarth = program(`#version 300 es
+precision highp float;layout(location=0) in vec2 aP;
+uniform mat4 uVPs;uniform vec3 uC,uR,uU;uniform float uRad;out vec2 vU;
+void main(){vU=aP;vec3 w=uC+(aP.x*uR+aP.y*uU)*uRad;vec4 p=uVPs*vec4(w,1.);gl_Position=p.xyww;gl_Position.z*=.9999999;}`, `#version 300 es
+precision highp float;in vec2 vU;out vec4 o;
+uniform sampler2D uTex;uniform vec3 uW,uN,uD,uSun;uniform float uTh,uCT,uExt;
+float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n3(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return v;}
+void main(){
+  vec2 q=vU*uExt;float r=length(q);              // 1 が地球のふち
+  float aa=fwidth(r)*1.5+1e-4,a=1.-smoothstep(1.-aa,1.+aa,r);
+  vec3 col=vec3(0.);
+  if(r<1.+aa){
+    vec3 nv=vec3(q,sqrt(max(0.,1.-r*r)));
+    vec3 N=normalize(nv.x*uW+nv.y*uN-nv.z*uD);              // 赤道座標での面の向き
+    float c=cos(uTh),s=sin(uTh);vec3 P=vec3(c*N.x+s*N.y,-s*N.x+c*N.y,N.z); // 地球に固定した向き（自転）
+    float lat=asin(clamp(P.z,-1.,1.)),lon=atan(P.y,P.x),alat=abs(lat)*57.29578;
+    vec4 tx=texture(uTex,vec2(lon/6.2831853+.5,.5-lat/3.1415927));
+    float land=smoothstep(.3,.7,tx.r),ice=smoothstep(.3,.7,tx.g);
+    float vary=fbm(P*7.),dz=smoothstep(.15,.75,tx.b+(vary-.5)*.35); // 砂漠・乾燥地
+    vec3 lc=mix(vec3(.14,.3,.12),vec3(.32,.42,.2),vary);
+    lc=mix(lc,vec3(.78,.63,.42)*(.85+.3*vary),dz);
+    lc=mix(lc,vec3(.4,.39,.3),smoothstep(52.,64.,alat));
+    lc=mix(lc,vec3(.92,.95,.98),max(ice,smoothstep(70.,78.,alat)));
+    vec3 ocean=mix(vec3(.012,.06,.18),vec3(.04,.19,.36),smoothstep(.04,.4,tx.r)*.8);
+    vec3 base=mix(ocean,lc,land);
+    // 雲：中緯度は西から東へ、赤道付近は東から西へ流れる。2つの層を時間で入れ替えて、流れでのびすぎないようにする
+    float band=.1*cos(lat*6.)+.01; // 赤道付近と中緯度に雲が多い
+    float wind=.32*smoothstep(15.,35.,alat)*(1.-smoothstep(62.,80.,alat))-.12*(1.-smoothstep(8.,24.,alat)); // 1日に何ラジアン流れるか
+    float ph=uCT*.5,a1=fract(ph),a2=fract(ph+.5),i1=floor(ph),i2=floor(ph+.5);
+    float l1=lon-wind*a1*2.,l2=lon-wind*a2*2.,cz=cos(lat);
+    float c1=fbm(vec3(cz*cos(l1),cz*sin(l1),P.z)*4.6+vec3(i1*7.31,i1*3.17,uCT*.12));
+    float c2=fbm(vec3(cz*cos(l2),cz*sin(l2),P.z)*4.6+vec3(i2*7.31+3.3,i2*3.17+1.1,uCT*.12));
+    float w1=1.-abs(2.*a1-1.),cn=.5+(c1*w1+c2*(1.-w1)-.5)/sqrt(w1*w1+(1.-w1)*(1.-w1));
+    float cl=smoothstep(.58,.8,cn+band)*.85;
+    vec3 sunE=normalize(uSun),V=-uD;
+    float mu=dot(N,sunE),lit=smoothstep(-.06,.16,mu);
+    vec3 Hh=normalize(sunE+V);float spec=pow(max(dot(N,Hh),0.),70.)*(1.-land)*(1.-cl)*.55;
+    vec3 day=mix(base,vec3(.97,.98,1.),cl)*(.2+.95*max(mu,0.))+vec3(1.,.95,.85)*spec;
+    day*=mix(vec3(1.),vec3(1.,.72,.5),smoothstep(.3,0.,mu)*lit); // 昼夜の境目は夕焼け色
+    float city=land*(1.-ice)*smoothstep(.6,.78,fbm(P*30.))*(1.-smoothstep(56.,66.,alat))*(1.-dz*.85)*(1.-cl*.7);
+    col=day*lit+vec3(1.,.74,.4)*city*(1.-lit)*1.1;
+    col+=vec3(.3,.55,1.)*pow(1.-nv.z,3.)*.55*lit; // 大気のかすみ（ふち）
+  }
+  vec3 Nr=normalize(q.x*uW+q.y*uN);
+  float g=max(r-1.,0.),glow=exp(-g*26.)*.75*smoothstep(-.25,.35,dot(Nr,normalize(uSun)));
+  o=vec4(col*a+vec3(.35,.6,1.)*glow*(1.-a),a);
+}`);
+function drawEarth() {
+    if (!SP() || !S.earthW) return;
+    const v = S.earthW; if (dot3(v, cam.F) < Math.cos(Math.min(89, P.fov * 1.2 + EARTH_D) * DEG)) return;
+    const dt0 = gl.isEnabled(gl.DEPTH_TEST); gl.disable(gl.DEPTH_TEST); // 先に描いた星座線より手前に描く
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progEarth.p); const u = progEarth.u, ext = 1.15, I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const B = skyBasis(S.earthEq, S.A), Be = skyBasis(S.earthEq, I);
+    gl.uniformMatrix4fv(u.uVPs, false, cam.VPs); gl.uniform3fv(u.uC, v); gl.uniform3fv(u.uR, B.west); gl.uniform3fv(u.uU, B.north);
+    gl.uniform1f(u.uRad, Math.tan(EARTH_D / 2 * DEG * ext)); gl.uniform1f(u.uExt, ext);
+    gl.uniform3fv(u.uW, Be.west); gl.uniform3fv(u.uN, Be.north); gl.uniform3fv(u.uD, S.earthEq); gl.uniform3fv(u.uSun, S.sunEq);
+    gl.uniform1f(u.uTh, S.gmst); gl.uniform1f(u.uCT, (simMs / 86400000) % 4000 + T * 0.004); // 雲の時計（日）。実際の時刻に、ゆっくりした動きを少し足す
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, earthTex); gl.uniform1i(u.uTex, 3); gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(moonVAO.v); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.blendFunc(gl.ONE, gl.ONE); if (dt0) gl.enable(gl.DEPTH_TEST);
+}
+
+/* ---------------- 太陽（星の空間だけ） ---------------- */
+const progSun = program(`#version 300 es
+precision highp float;layout(location=0) in vec2 aP;
+uniform mat4 uVPs;uniform vec3 uC,uR,uU;uniform float uRad;out vec2 vU;
+void main(){vU=aP;vec3 w=uC+(aP.x*uR+aP.y*uU)*uRad;vec4 p=uVPs*vec4(w,1.);gl_Position=p.xyww;gl_Position.z*=.9999999;}`, `#version 300 es
+precision highp float;in vec2 vU;out vec4 o;uniform float uExt,uRpx,uT;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 q=vU*uExt;float r=length(q);
+  float aa=fwidth(r)*1.2+1e-4,disc=1.-smoothstep(1.-aa,1.+aa,r);
+  vec3 col=vec3(0.);
+  if(r<1.+aa){
+    float mu=sqrt(max(0.,1.-min(r*r,1.)));
+    float limb=.38+.62*pow(mu,.55); // 周辺減光（ふちほど暗く赤い）
+    float gs=clamp(uRpx/40.,0.,1.); // 粒状斑：大きく見えるときだけ
+    float gran=(n2(q*42.+uT*.04)*.6+n2(q*97.-uT*.03)*.4-.5)*.2*gs;
+    float sp=0.; // 黒点
+    for(int i=0;i<5;i++){
+      float fi=float(i);vec2 c=vec2(h2(vec2(fi,1.))*1.2-.6,(h2(vec2(fi,2.))-.5)*.75);
+      float d=length(q-c)/(.025+.045*h2(vec2(fi,3.)));
+      float um=1.-smoothstep(.35,.55,d),pe=1.-smoothstep(.85,1.25,d);
+      sp=max(sp,um*.9+(pe-um)*.4);
+    }
+    sp*=clamp(uRpx/12.,0.,1.)*smoothstep(.05,.3,mu);
+    vec3 base=mix(vec3(1.,.5,.2),vec3(1.,.95,.84),pow(mu,.35));
+    col=base*limb*(1.+gran)*(1.-sp*.85);
+  }
+  float g=max(r-1.,0.),ang=atan(q.y,q.x);
+  float glow=(exp(-g*6.)*.5+exp(-g*1.5)*.14)*(.86+.14*sin(ang*7.+1.3)*sin(ang*3.-.7))*(1.-smoothstep(uExt*.6,uExt,r));
+  o=vec4(col*disc+vec3(1.,.8,.55)*glow*(1.-disc),disc);
+}`);
+function drawSun() {
+    if (!SP()) return;
+    const v = S.sun, sc = moonScale(), rpx = S.sunSemi * sc * DEG * pxPerRad();
+    if (dot3(v, cam.F) > Math.cos(Math.min(89, P.fov * 1.2 + S.sunSemi * sc * 4) * DEG)) {
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(progSun.p); const u = progSun.u, B = skyBasis(S.sunEq, S.A), ext = 4;
+        gl.uniformMatrix4fv(u.uVPs, false, cam.VPs); gl.uniform3fv(u.uC, v); gl.uniform3fv(u.uR, B.west); gl.uniform3fv(u.uU, B.north);
+        gl.uniform1f(u.uRad, Math.tan(S.sunSemi * sc * DEG * ext)); gl.uniform1f(u.uExt, ext); gl.uniform1f(u.uRpx, rpx); gl.uniform1f(u.uT, T);
+        gl.bindVertexArray(moonVAO.v); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.blendFunc(gl.ONE, gl.ONE);
+    }
+    const p = skyToScreen(v), k = 1 - ss(8, 30, rpx); // 小さく見えるときは、まわりに光をにじませる
+    if (p && k > 0) screenGlow(p.nx, p.ny, 22, [1, 0.86, 0.62, 0.3 * k]);
 }
 
 /* ---------------- 惑星の円盤（望遠鏡で大きく見えるとき） ---------------- */
@@ -2378,7 +2742,7 @@ function drawPlanetDiscs() {
     gl.uniformMatrix4fv(u.uVPs, false, cam.VPs); gl.uniform1f(u.uT, T);
     gl.bindVertexArray(moonVAO.v);
     PS.forEach((s, i) => {
-        const rpx = s.semi * DEG * pxPerRad(); if (rpx < 1.2 || (!SP() && s.w[1] < -0.01)) return;
+        const sc = planetScale(s), rpx = s.semi * sc * DEG * pxPerRad(); if (rpx < 1.2 || (!SP() && s.w[1] < -0.01) || behindEarth(s.w)) return;
         if (dot3(s.w, cam.F) < Math.cos(P.fov * DEG)) return;
         const B = skyBasis(s.dir, S.M), ext = s.p.id === 'saturn' ? 2.4 : 1.15, toCam = [-s.w[0], -s.w[1], -s.w[2]];
         let pa = 0;
@@ -2387,7 +2751,7 @@ function drawPlanetDiscs() {
         const sl = [dot3(s.sunW, B.west), dot3(s.sunW, B.north), dot3(s.sunW, toCam)];
         const sr = [c * sl[0] - sn * sl[1], sn * sl[0] + c * sl[1], sl[2]];
         gl.uniform3fv(u.uC, s.w); gl.uniform3fv(u.uR, B.west); gl.uniform3fv(u.uU, B.north);
-        gl.uniform1f(u.uRad, Math.tan(s.semi * DEG * ext)); gl.uniform1f(u.uExt, ext); gl.uniform1f(u.uType, i);
+        gl.uniform1f(u.uRad, Math.tan(s.semi * sc * DEG * ext)); gl.uniform1f(u.uExt, ext); gl.uniform1f(u.uType, i);
         gl.uniform2f(u.uPA, sn, c); gl.uniform3fv(u.uSun, norm3(sr)); gl.uniform3fv(u.uCol, s.p.col);
         gl.uniform1f(u.uSinB, Math.sin(s.ringB)); gl.uniform1f(u.uVis, planetVis(s) * ss(1.2, 3, rpx) * Math.min(1.25, 0.75 + 0.6 * S.night));
         gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -2397,24 +2761,69 @@ function drawPlanetDiscs() {
 // 点として見える惑星と、ガリレオ衛星（画面上の光として積む）
 function drawPlanetGlows() {
     PS.forEach((s) => {
-        const vis = planetVis(s); if (vis <= 0) return;
+        const vis = planetVis(s); if (vis <= 0 || behindEarth(s.w)) return;
         const p = skyToScreen(s.w); if (!p) return;
-        const rpx = s.semi * DEG * pxPerRad();
+        const rpx = s.semi * planetScale(s) * DEG * pxPerRad();
         const k = tele.on || SP() ? 1 - ss(1.2, 3, rpx) : 1; if (k <= 0) return;
         const b = clamp((5 - s.mag) / 6.5, 0, 1.15), c = s.p.col;
         screenGlow(p.nx, p.ny, (1.6 + b * 3.2) * (tele.on ? 0.8 : 1), [c[0], c[1], c[2], 0.95 * vis * k]);
         screenGlow(p.nx, p.ny, 4 + b * 10, [c[0], c[1], c[2], 0.22 * vis * k]);
     });
-    if (DEEP() && GAL.length) {
+    if (GAL.length) {
         const s = PS[3], vis = planetVis(s); if (vis <= 0) return;
-        const B = skyBasis(s.dir, S.M), pa = Math.atan2(dot3(s.poleW, B.west), dot3(s.poleW, B.north)), R = s.semi * DEG;
-        const eq = [Math.cos(pa), -Math.sin(pa)]; // 木星の赤道の向き（西側が＋）
-        GAL.forEach((m) => {
-            if (m.behind) return;
-            const off = m.x * R, d = norm3([s.w[0] + (B.west[0] * eq[0] + B.north[0] * eq[1]) * off, s.w[1] + (B.west[1] * eq[0] + B.north[1] * eq[1]) * off, s.w[2] + (B.west[2] * eq[0] + B.north[2] * eq[1]) * off]);
-            const p = skyToScreen(d); if (p) { screenGlow(p.nx, p.ny, 2.4, [1, 0.97, 0.9, 0.95 * vis]); m.sx = p.x; m.sy = p.y; }
+        const R = s.semi * planetScale(s) * DEG; // 木星を大きく見せるときは、衛星の位置と大きさも同じ割合で広げる
+        const jp = SP() && !behindEarth(s.w) ? skyToScreen(s.w) : null, jr = R * cssPerRad(), B = skyBasis(s.dir, S.M);
+        JUP = jp && jr > 6 ? { x: jp.x, y: jp.y, r: jr } : null;
+        GAL.forEach((m, i) => {
+            m.sh = null; // 影（木星が大きく見えるときだけ）
+            if (JUP) {
+                const H = galShadow(s, m);
+                if (H) {
+                    const d = norm3([s.w[0] + (B.west[0] * H[0] + B.north[0] * H[1]) * R, s.w[1] + (B.west[1] * H[0] + B.north[1] * H[1]) * R, s.w[2] + (B.west[2] * H[0] + B.north[2] * H[1]) * R]), q = skyToScreen(d), r = GAL_INFO[i].r * jr;
+                    if (q && r >= 0.8) m.sh = { x: q.x, y: q.y, r, k: Math.max(0.12, H[2]), a: Math.atan2(q.y - JUP.y, q.x - JUP.x) };
+                }
+            }
+            m.sx = undefined; m.w = null; if (m.behind) return; // 木星のうしろに隠れている
+            const d = galDirOf(s, m.x, R); if (behindEarth(d)) return;
+            const p = skyToScreen(d); if (!p) return;
+            m.w = d; m.sx = p.x; m.sy = p.y; m.rpx = GAL_INFO[i].r * R * cssPerRad(); m.sep = Math.abs(m.x) * R * cssPerRad(); m.vis = vis;
+            if (m.rpx < 1.5) { const c = GAL_INFO[i].col; screenGlow(p.nx, p.ny, SP() ? 3.4 : 2.4, [c[0], c[1], c[2], 0.95 * vis]); } // 星の空間では少し大きめの光の点に
         });
     }
+}
+let JUP = null; // 画面での木星の中心と半径（衛星の影を描くとき）
+// ガリレオ衛星：木星の半径に対する半径・色・解説
+const GAL_INFO = [
+    { n: 'イオ', e: 'Io', km: 3643, r: 3643 / 139820, col: [1, 0.86, 0.5], day: 1.8, t: 'いちばん内側を回るガリレオ衛星で、大きさは月より少し大きいくらいです。木星の強い重力で中が温められ、太陽系でいちばん火山活動が活発な天体です。表面は硫黄におおわれ、黄色やオレンジ色に見えます。' },
+    { n: 'エウロパ', e: 'Europa', km: 3122, r: 3122 / 139820, col: [0.96, 0.94, 0.88], day: 3.6, t: '表面が氷におおわれた衛星で、大きさは月より少し小さいくらいです。氷の下には液体の水の海があると考えられ、生命がいるかもしれない場所として注目されています。' },
+    { n: 'ガニメデ', e: 'Ganymede', km: 5268, r: 5268 / 139820, col: [0.78, 0.72, 0.64], day: 7.2, t: '太陽系でいちばん大きな衛星で、惑星の水星よりも大きいほどです。衛星なのに、自分の磁場をもっています。' },
+    { n: 'カリスト', e: 'Callisto', km: 4821, r: 4821 / 139820, col: [0.6, 0.55, 0.5], day: 16.7, t: 'ガリレオ衛星の中でいちばん外側を回る衛星です。表面はクレーターでびっしりおおわれていて、太陽系でもっとも古い地表のひとつといわれます。' }
+];
+// 木星の赤道に沿って、木星の中心から x（木星の半径の何倍か、西が＋）だけ離れた向き。R は木星の見かけの半径（ラジアン）
+function galDirOf(s, x, R) {
+    const B = skyBasis(s.dir, S.M), pa = Math.atan2(dot3(s.poleW, B.west), dot3(s.poleW, B.north)), e0 = Math.cos(pa), e1 = -Math.sin(pa), off = x * R;
+    return norm3([s.w[0] + (B.west[0] * e0 + B.north[0] * e1) * off, s.w[1] + (B.west[1] * e0 + B.north[1] * e1) * off, s.w[2] + (B.west[2] * e0 + B.north[2] * e1) * off]);
+}
+function galDir(i) { const m = GAL[i], s = PS[3]; if (m && m.w) return m.w; const g = galilean(simMs)[i]; return galDirOf(s, g.x, s.semi * planetScale(s) * DEG); }
+// 衛星の影：太陽からの光が衛星にさえぎられて、木星に落ちる点。地球から見える側に落ちるときだけ返す
+// 座標は木星の中心を原点に、西・北・地球の向き（木星の半径を1）
+function galShadow(s, m) {
+    const B = skyBasis(s.dir, S.M), toCam = [-s.w[0], -s.w[1], -s.w[2]], pa = Math.atan2(dot3(s.poleW, B.west), dot3(s.poleW, B.north));
+    const L = norm3([dot3(s.sunW, B.west), dot3(s.sunW, B.north), dot3(s.sunW, toCam)]); // 太陽の向き
+    const P = [m.x * Math.cos(pa), -m.x * Math.sin(pa), m.z]; // 衛星の位置（木星の赤道の上）
+    const b = dot3(P, L), c = dot3(P, P) - 1, D = b * b - c; if (D < 0 || b <= 0) return null; // 衛星が木星より太陽の側にあるときだけ影が落ちる
+    const t = b - Math.sqrt(D), H = [P[0] - L[0] * t, P[1] - L[1] * t, P[2] - L[2] * t];
+    return H[2] > 0.02 ? H : null;
+}
+// 木星と4つの衛星が画面に収まるところまで引く
+function viewJupiterSystem() {
+    const s = PS[3]; if (!s) return;
+    const g = galilean(simMs), mx = Math.max(...g.map((m) => Math.abs(m.x))) + 3, tgt = 0.82 * Math.min(1, cssW / cssH);
+    let lo = SPACE_FMIN, hi = 60; // 引くほど木星の拡大が弱まるので、収まる範囲を少しずつ探す
+    for (let k = 0; k < 40; k++) { const F = (lo + hi) / 2, span = 2 * mx * s.semi * planetScale(s, F); if (span / F > tgt) lo = F; else hi = F; }
+    aimAt(s.w); P.tfov = clamp(hi, fovMin(), FOV0);
+    if (SHEET()) setSnap(0);
+    toast('木星と4つのガリレオ衛星です。衛星は木星の赤道に沿って並び、数時間で位置を変えていきます', 4200);
 }
 
 /* ---------------- 星雲・星団・銀河 ---------------- */
@@ -2610,14 +3019,129 @@ function buildGoto() {
             bt.append(s1, s2); bt.addEventListener('click', () => { startTrack({ kind: 'bear', i }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(bt);
         });
     }
+    if (SP()) { sec('太陽'); item({ kind: 'sun' }, '太陽', '恒星'); sec('地球'); item({ kind: 'earth' }, '地球', '私たちの惑星'); }
     sec('月'); item({ kind: 'moon' }, '月', `月齢${S.moonAge.toFixed(1)}`);
-    sec('惑星'); PS.forEach((s, i) => item({ kind: 'planet', i }, s.p.n, `${s.mag.toFixed(1)}等`));
+    sec('惑星');
+    if (SP()) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gitem';
+        const s1 = document.createElement('span'); s1.textContent = '大きさをくらべる'; const s2 = document.createElement('small'); s2.textContent = '実際の比率で並べて見る';
+        b.append(s1, s2); b.addEventListener('click', () => { openGoto(false); openCmp(true); }); L.append(b);
+    }
+    PS.forEach((s, i) => item({ kind: 'planet', i }, s.p.n, `${s.mag.toFixed(1)}等`));
+    if (SP()) {
+        sec('木星の衛星（ガリレオ衛星）');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gitem';
+        const s1 = document.createElement('span'); s1.textContent = '木星と衛星を見る'; const s2 = document.createElement('small'); s2.textContent = '4つの衛星が収まるところまで引く';
+        b.append(s1, s2); b.addEventListener('click', () => { viewJupiterSystem(); openInfo({ kind: 'planet', i: 3 }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(b);
+        GAL_INFO.forEach((g, i) => item({ kind: 'gal', i }, g.n, `約${g.day}日で1周`));
+    }
     sec('星雲・星団・銀河');
     DSO.map((d, i) => ({ d, i, alt: altOf(m3v(S.M, d.v)) })).filter((x) => !x.d.big).sort((a, b) => (b.alt > 0) - (a.alt > 0) || b.alt - a.alt)
         .forEach((x) => item({ kind: 'dso', i: x.i }, nameOf({ kind: 'dso', i: x.i }), DSO_TYPE[x.d.t][0]));
     sec('明るい星');
     NAMED.map((s, i) => ({ s, i, alt: altOf(m3v(S.M, s.v)) })).sort((a, b) => (b.alt > 0) - (a.alt > 0) || a.s.mag - b.s.mag)
         .forEach((x) => item({ kind: 'star', i: x.i }, x.s.name, `${x.s.mag.toFixed(1)}等`));
+}
+/* ---------------- 惑星の大きさくらべ（実際の直径の比率） ---------------- */
+const CMP_BODIES = [
+    { n: '水星', km: 4879, t: 'mercury' }, { n: '金星', km: 12104, t: 'venus' }, { n: '地球', km: 12742, t: 'earth' }, { n: '月', km: 3475, t: 'moon' },
+    { n: '火星', km: 6779, t: 'mars' }, { n: '木星', km: 139820, t: 'jupiter' }, { n: '土星', km: 116460, t: 'saturn' },
+    { n: '天王星', km: 50724, t: 'uranus' }, { n: '海王星', km: 49244, t: 'neptune' }
+];
+const CMP_RING = 2.27, CMP_TILT = -0.47; // 土星の環の外側（土星の半径に対して）と、傾き（ラジアン）
+const cmpW = (b) => b.t === 'saturn' ? CMP_RING * Math.hypot(Math.cos(CMP_TILT), 0.3 * Math.sin(CMP_TILT)) + 0.06 : 1; // 横幅（直径に対して）。土星は傾いた環の外側まで
+function cmpRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+// 球の明暗（左上から光が当たる）
+function cmpShade(c, r) {
+    let g = c.createRadialGradient(-r * 0.42, -r * 0.42, r * 0.05, -r * 0.1, -r * 0.1, r * 1.15);
+    g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(0.8, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,.7)');
+    c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2);
+}
+function cmpBlobs(c, r, n, rnd, col, size, ys) {
+    c.fillStyle = col;
+    for (let i = 0; i < n; i++) {
+        const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r * (ys || 1), s = r * size * (0.4 + rnd());
+        c.beginPath(); c.ellipse(x, y, s * (0.8 + rnd() * 0.8), s * (0.5 + rnd() * 0.6), rnd() * Math.PI, 0, Math.PI * 2); c.fill();
+    }
+}
+function cmpBands(c, r, cols) { const h = r * 2 / cols.length; cols.forEach((col, i) => { c.fillStyle = col; c.fillRect(-r, -r + i * h - 0.5, r * 2, h + 1); }); }
+function cmpRings(c, r, half) {
+    c.save(); c.beginPath(); c.rect(-r * 3, half < 0 ? -r * 3 : 0, r * 6, r * 3); c.clip();
+    const k = 0.3, band = (a, b, col) => { c.beginPath(); c.ellipse(0, 0, r * b, r * b * k, 0, 0, Math.PI * 2); c.ellipse(0, 0, r * a, r * a * k, 0, 0, Math.PI * 2, true); c.fillStyle = col; c.fill('evenodd'); };
+    band(1.24, 1.52, 'rgba(200,185,150,.16)'); band(1.53, 1.95, 'rgba(232,214,170,.92)'); band(2.03, CMP_RING, 'rgba(214,196,156,.75)');
+    c.restore();
+}
+function cmpBody(c, b, r) {
+    const rnd = cmpRand(b.km);
+    c.save();
+    if (b.t === 'saturn') { c.rotate(CMP_TILT); cmpRings(c, r, -1); }
+    if (b.t === 'jupiter') c.rotate(-0.05);
+    c.save(); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.clip();
+    switch (b.t) {
+        case 'mercury': c.fillStyle = '#9d948b'; c.fillRect(-r, -r, r * 2, r * 2); cmpBlobs(c, r, 14, rnd, 'rgba(70,64,58,.35)', 0.1); cmpBlobs(c, r, 10, rnd, 'rgba(220,214,205,.3)', 0.06); break;
+        case 'venus': c.fillStyle = '#ecd7a4'; c.fillRect(-r, -r, r * 2, r * 2); cmpBlobs(c, r, 6, rnd, 'rgba(255,246,220,.35)', 0.45, 0.6); cmpBlobs(c, r, 5, rnd, 'rgba(196,160,98,.2)', 0.35, 0.6); break;
+        case 'earth':
+            c.fillStyle = '#2b62b3'; c.fillRect(-r, -r, r * 2, r * 2);
+            cmpBlobs(c, r * 0.85, 7, rnd, 'rgba(78,128,64,.95)', 0.32); cmpBlobs(c, r * 0.8, 4, rnd, 'rgba(176,150,96,.8)', 0.18);
+            cmpBlobs(c, r, 9, rnd, 'rgba(255,255,255,.55)', 0.16, 0.9);
+            c.fillStyle = 'rgba(245,250,255,.9)'; c.beginPath(); c.ellipse(0, -r, r * 0.7, r * 0.16, 0, 0, Math.PI * 2); c.ellipse(0, r, r * 0.8, r * 0.18, 0, 0, Math.PI * 2); c.fill(); break;
+        case 'moon': c.fillStyle = '#c2beb7'; c.fillRect(-r, -r, r * 2, r * 2); cmpBlobs(c, r * 0.7, 6, rnd, 'rgba(96,92,88,.45)', 0.26); break;
+        case 'mars': c.fillStyle = '#c4683f'; c.fillRect(-r, -r, r * 2, r * 2); cmpBlobs(c, r * 0.85, 8, rnd, 'rgba(110,52,32,.45)', 0.2, 0.6); c.fillStyle = 'rgba(250,246,240,.92)'; c.beginPath(); c.ellipse(0, -r, r * 0.45, r * 0.14, 0, 0, Math.PI * 2); c.fill(); break;
+        case 'jupiter':
+            cmpBands(c, r, ['#d9c7a8', '#efe6d3', '#c79b74', '#f3ead8', '#b98560', '#efe4cf', '#f6efe0', '#c08a62', '#efe3cc', '#caa27c', '#eadcc2', '#cdb595']);
+            c.fillStyle = 'rgba(196,92,64,.85)'; c.beginPath(); c.ellipse(r * 0.3, r * 0.36, r * 0.17, r * 0.09, 0, 0, Math.PI * 2); c.fill(); break;
+        case 'saturn': cmpBands(c, r, ['#d8c497', '#e8d6a8', '#f2e3b8', '#ead7a6', '#f4e6be', '#e2cd9c', '#d6bf8e', '#cdb383']); break;
+        case 'uranus': c.fillStyle = '#a6dde3'; c.fillRect(-r, -r, r * 2, r * 2); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-r, -r * 0.2, r * 2, r * 0.25); break;
+        case 'neptune': c.fillStyle = '#4c72d8'; c.fillRect(-r, -r, r * 2, r * 2); c.fillStyle = 'rgba(120,160,240,.35)'; c.fillRect(-r, -r * 0.1, r * 2, r * 0.18); c.fillStyle = 'rgba(30,45,120,.6)'; c.beginPath(); c.ellipse(-r * 0.25, r * 0.25, r * 0.16, r * 0.09, 0, 0, Math.PI * 2); c.fill(); break;
+    }
+    cmpShade(c, r);
+    c.restore();
+    if (b.t === 'earth' || b.t === 'venus' || b.t === 'neptune' || b.t === 'uranus') { // うすい大気のふち
+        c.strokeStyle = b.t === 'earth' ? 'rgba(130,190,255,.45)' : 'rgba(230,240,255,.18)'; c.lineWidth = Math.max(1, r * 0.04); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+    }
+    if (b.t === 'saturn') cmpRings(c, r, 1);
+    c.restore();
+}
+function drawCmp() {
+    const box = $('cmpScroll'), cv = $('cmpCv'), W = box.clientWidth, H = box.clientHeight; if (W < 10 || H < 10) return;
+    const LAB = 64, PAD = 16, GAP = 10, SLOT = 70, earthMin = W < 700 ? 30 : 20; // 地球の最小の直径（px）
+    const need = (s) => PAD * 2 + GAP * (CMP_BODIES.length - 1) + CMP_BODIES.reduce((a, b) => a + Math.max(SLOT, b.km * s * cmpW(b)), 0);
+    let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (need(m) > W) hi = m; else lo = m; }
+    // 画面の幅に収まる大きさ。ただし地球が小さくなりすぎないようにし、木星は画面の高さと幅に収める
+    const s = Math.min((H - LAB - 30) / 139820, W * 0.82 / 139820, Math.max(lo, earthMin / 12742));
+    const cw = Math.max(W, Math.ceil(need(s))), dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(H * dpr); cv.style.width = cw + 'px'; cv.style.height = H + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, H);
+    const font = getComputedStyle(document.body).fontFamily, cy = (H - LAB) / 2 + 6;
+    let x = PAD + Math.max(0, (cw - need(s)) / 2);
+    c.strokeStyle = 'rgba(138,180,248,.14)'; c.lineWidth = 1; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, cy); c.lineTo(cw, cy); c.stroke(); c.setLineDash([]);
+    CMP_BODIES.forEach((b) => {
+        const r = b.km * s / 2, w = Math.max(SLOT, b.km * s * cmpW(b)), cx = x + w / 2;
+        c.save(); c.translate(cx, cy); cmpBody(c, b, Math.max(r, 0.8)); c.restore();
+        const ly = cy + Math.max(r * (b.t === 'saturn' ? 1.1 : 1), 6) + 14;
+        c.textAlign = 'center'; c.textBaseline = 'top';
+        c.font = `600 14px ${font}`; c.fillStyle = 'rgba(232,238,252,.95)'; c.fillText(b.n, cx, ly);
+        c.font = `11.5px ${font}`; c.fillStyle = 'rgba(222,231,250,.62)'; c.fillText(`${b.km.toLocaleString('ja-JP')}km`, cx, ly + 20);
+        const k = b.km / 12742; c.fillStyle = 'rgba(255,213,154,.85)'; c.fillText(b.t === 'earth' ? '基準' : `地球の${k < 1 ? k.toFixed(2) : k.toFixed(1)}倍`, cx, ly + 36);
+        x += w + GAP;
+    });
+    $('cmpHint').textContent = cw > W + 4 ? (MOBILE ? '左右にスワイプすると続きが見られます。' : '横にドラッグ（またはホイール）すると続きが見られます。') : '';
+}
+function openCmp(on) {
+    $('cmp').hidden = !on;
+    if (on) { stopSpeech(); requestAnimationFrame(drawCmp); $('cmpScroll').scrollLeft = 0; $('cmpClose').focus(); }
+}
+$('cCmp').addEventListener('click', () => openCmp(true));
+$('cSat').addEventListener('click', viewJupiterSystem);
+$('cmpClose').addEventListener('click', () => openCmp(false));
+addEventListener('resize', () => { if (!$('cmp').hidden) drawCmp(); });
+{ // マウスでも横へ動かせるように（ホイール・ドラッグ）
+    const box = $('cmpScroll'); let drag = null;
+    box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    box.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; drag = { x: e.clientX, s: box.scrollLeft }; box.classList.add('drag'); box.setPointerCapture(e.pointerId); });
+    box.addEventListener('pointermove', (e) => { if (drag) box.scrollLeft = drag.s - (e.clientX - drag.x); });
+    const end = () => { drag = null; box.classList.remove('drag'); };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
 const GOTO_NOTE = '選んだ天体へ望遠鏡が向き、そのまま追いかけます（追尾）。ドラッグすると追尾をやめます。';
 function openGoto(on) { $('goto').hidden = !on; $('bGoto').setAttribute('aria-expanded', on ? 'true' : 'false'); $('bFind').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { $('gTitle').textContent = SP() ? '天体の一覧' : '自動導入'; $('gNote').textContent = SP() ? '選んだ天体へ近づいて、解説を出します。' : GOTO_NOTE; buildGoto(); } }
@@ -2639,11 +3163,14 @@ function pickObjects(x, y, touch) {
     let best = null, bd = 1e9;
     const consider = (obj, v, rad) => { if (!SP() && v[1] < -0.005) return; const p = skyToScreen(v); if (!p) return; const d = Math.hypot(x - p.x, y - p.y); if (d < rad && d < bd) { bd = d; best = obj; } };
     const pad = touch ? 24 : 14;
+    if (SP()) consider({ kind: 'sun' }, S.sun, S.sunSemi * DEG * moonScale() * cssPerRad() + pad);
+    if (SP() && S.earthW) consider({ kind: 'earth' }, S.earthW, EARTH_D / 2 * DEG * cssPerRad() + pad);
     if (SP() || S.moonAlt > -1) consider({ kind: 'moon' }, S.moon, S.moonSemi * DEG * moonScale() * cssPerRad() + pad);
-    PS.forEach((s, i) => { if (planetVis(s) > 0.1) consider({ kind: 'planet', i }, s.w, Math.max(pad, s.semi * DEG * cssPerRad() * (s.p.id === 'saturn' ? 2.3 : 1.1))); });
+    if (SP()) GAL.forEach((m, i) => { if (m.sx !== undefined && m.sep >= 16) consider({ kind: 'gal', i }, m.w, Math.max(pad * 0.7, m.rpx + 6)); }); // 木星から離れて見えるときだけ
+    PS.forEach((s, i) => { if (planetVis(s) > 0.1) consider({ kind: 'planet', i }, s.w, Math.max(pad, s.semi * planetScale(s) * DEG * cssPerRad() * (s.p.id === 'saturn' ? 2.3 : 1.1))); });
     DSO.forEach((d, i) => { if (d.big || (!DEEP() && d.m > (SP() ? 6 + 6 * spaceK() : 5))) return; consider({ kind: 'dso', i }, m3v(S.M, d.v), d.a / 2 / 60 * DEG * cssPerRad() + pad * 0.6); });
     if (tele.on || SP()) NAMED.forEach((s, i) => consider({ kind: 'star', i }, m3v(S.M, s.v), pad));
-    return best && !blocked(dirAt(best, simMs)) ? best : null;
+    return best && (best.kind === 'earth' || !blocked(dirAt(best, simMs))) ? best : null;
 }
 
 /* =====================================================================
@@ -3052,7 +3579,7 @@ placeMists();
 
 /* ---------------- 毎フレーム ---------------- */
 let perfT = 0, perfN = 0, perfSum = 0;
-let last = performance.now(), T = 0, hudT = 0, meteorAcc = 0, lightT = 0, labelCache = [], labelT = 0, stepPrev = 0;
+let last = performance.now(), T = 0, hudT = 0, lightT = 0, labelCache = [], labelT = 0, stepPrev = 0;
 function frame(now) {
     const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; T += dt;
     // 歩き出してから数秒の平均で重さを見て、重ければ描画の解像度を下げる
@@ -3165,6 +3692,7 @@ function frame(now) {
     gl.bindVertexArray(stars.vao.v);
     gl.drawArrays(gl.POINTS, 0, starCountReal + Math.min(cfg.stars, starCountDust));
     if (cfg.milky) gl.drawArrays(gl.POINTS, stars.grainStart, stars.total - stars.grainStart);
+    drawSun(); // 太陽（月より奥）
     // 月
     if (SP() || S.moonAlt > -3) {
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -3174,21 +3702,34 @@ function frame(now) {
         gl.uniformMatrix4fv(mu.uVPs, false, cam.VPs); gl.uniform3fv(mu.uMoon, mv); gl.uniform3fv(mu.uMR, r); gl.uniform3fv(mu.uMU, up);
         const msc = moonScale(); gl.uniform1f(mu.uRad, Math.tan(S.moonSemi * msc * DEG)); gl.uniform1f(mu.uRpx, S.moonSemi * msc * DEG * cam.px);
         gl.uniform3fv(mu.uSunL, [sunL[0], sunL[1], -sunL[2]]);
-        const nz = nightZenith(); gl.uniform3fv(mu.uDark, [nz[0] * 1.6, nz[1] * 1.6, nz[2] * 1.6]); gl.uniform1f(mu.uVis, 1);
+        const nz = nightZenith(); gl.uniform3fv(mu.uDark, [nz[0] * 1.6, nz[1] * 1.6, nz[2] * 1.6]); gl.uniform1f(mu.uVis, 1); const sep = Math.acos(clamp(dot3(S.sun, mv), -1, 1)) / DEG, rr = (S.sunSemi + S.moonSemi) * msc; gl.uniform1f(mu.uOcc, SP() ? 1 - ss(rr * 1.5, rr * 3, sep) : 0); // 太陽の前を通るときは、欠けている部分も太陽を隠す（日食）
         gl.bindVertexArray(moonVAO.v); gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     gl.blendFunc(gl.ONE, gl.ONE);
     drawDSO(); drawPlanetDiscs(); drawPlanetGlows();
     // 流れ星
     gl.blendFunc(gl.ONE, gl.ONE);
-    if (started && S.night > 0.2 && cfg.meteor > 0 && !SP()) { meteorAcc += dt * 0.24 * cfg.meteor * S.night; if (meteors.length < 12 && Math.random() < 1 - Math.exp(-meteorAcc)) { meteorAcc = 0; spawnMeteor(); } }
+    if (started && S.night > 0.2 && cfg.meteor > 0 && !SP() && dt < 0.5) {
+        const r = meteorRates(), k = cfg.meteor * S.night / 60; // 1秒あたり
+        const tries = [[null, r.base * k]].concat(r.list.filter((x) => x.r > 0).map((x) => [x.s, x.r * k]));
+        for (const [s, lam] of tries) { let n = lam * dt; while (n > 0 && meteors.length < 30) { if (Math.random() < Math.min(1, n)) spawnMeteor(s); n -= 1; } }
+    }
     for (let i = meteors.length - 1; i >= 0; i--) {
-        const mt = meteors[i]; mt.age += dt; if (mt.age > mt.life) { meteors.splice(i, 1); continue; }
-        const k = mt.age / mt.life, fade = Math.sin(Math.PI * Math.min(1, k * 1.15)) * mt.br * S.night;
+        const mt = meteors[i]; mt.age += dt;
+        if (mt.age > mt.life) { // 痕：明るい流れ星が通ったあとに、しばらく光の筋が残る
+            if (mt.train) { const a = mt.w * mt.life; trains.push({ a: along(mt, Math.max(0, a - mt.len * 0.9)), b: along(mt, a * 0.97), age: 0, life: 2 + Math.random() * 2.5 }); }
+            meteors.splice(i, 1); continue;
+        }
+        const k = mt.age / mt.life, fade = Math.sin(Math.PI * Math.min(1, k * 1.15)) * mt.br * S.night, c = mt.col;
         const a = mt.w * mt.age, head = along(mt, a), tail = along(mt, Math.max(0, a - mt.len * Math.min(1, k * 3 + 0.2))), mid = along(mt, Math.max(0, a - mt.len * 0.25));
-        skyLine(mid, head, 1.6, [0.85, 0.92, 1, 0.75 * fade], [1, 1, 1, 1 * fade]);
-        skyLine(tail, mid, 1.2, [0.6, 0.75, 1, 0], [0.85, 0.92, 1, 0.75 * fade]);
-        const hp = skyToScreen(head); if (hp && head[1] > 0) screenGlow(hp.nx, hp.ny, 9, [0.9, 0.95, 1, 0.7 * fade]);
+        skyLine(mid, head, 1.6, [c[0], c[1], c[2], 0.75 * fade], [1, 1, 1, 1 * fade]);
+        skyLine(tail, mid, 1.2, [c[0] * 0.7, c[1] * 0.8, c[2], 0], [c[0], c[1], c[2], 0.75 * fade]);
+        const hp = skyToScreen(head); if (hp && head[1] > 0) screenGlow(hp.nx, hp.ny, 9, [c[0], c[1], c[2], 0.7 * fade]);
+    }
+    for (let i = trains.length - 1; i >= 0; i--) {
+        const tr = trains[i]; tr.age += dt; if (tr.age > tr.life) { trains.splice(i, 1); continue; }
+        const f = (1 - tr.age / tr.life) ** 1.5 * S.night * 0.32;
+        skyLine(tr.a, tr.b, 1.4 + tr.age * 0.5, [0.55, 0.75, 1, f * 0.6], [0.7, 0.85, 1, f]);
     }
     // 星座線
     if (!tele.on && (cfg.lines || sel >= 0)) {
@@ -3206,6 +3747,7 @@ function frame(now) {
         });
     }
     gl.useProgram(progFlat.p); flushBatch(flat, gl.TRIANGLES);
+    drawEarth(); // 星の空間の地球はいちばん手前（星座線や光のにじみも隠す）
     // 世界の中の光（灯りの光のにじみ）と、もや
     gl.depthFunc(gl.LESS);
     gl.useProgram(progSprite.p); gl.uniformMatrix4fv(progSprite.u.uVP, false, cam.VP);
@@ -3229,7 +3771,7 @@ function frame(now) {
     gl.bindVertexArray(null);
 
     drawOverlay(dt);
-    hudT -= dt; if (hudT <= 0 && started) { hudT = 0.4; updateTimeText(); if (tele.on) { const pw = POWERS[tele.pow]; $('teleInfo').textContent = `望遠鏡 · ${pw.n}（約${pw.x}倍・見える範囲${pw.tf}°）· ${dirName(P.yaw)} 高度${Math.round(P.pitch)}°`; } $('hudFace').textContent = SP() ? `見ている所：${raDecText(cam.F)}${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov < 10 ? (FOV0 / P.fov).toFixed(1) : Math.round(FOV0 / P.fov)) + '倍' : ''}` : `向き：${dirName(P.yaw)} · 見上げ${Math.round(P.pitch)}°${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov).toFixed(1) + '倍' : ''}`; railTick(); if (selObj && Math.floor(T) % 5 === 0) refreshCard(); }
+    hudT -= dt; if (hudT <= 0 && started) { hudT = 0.4; updateTimeText(); meteorNote(); if (tele.on) { const pw = POWERS[tele.pow]; $('teleInfo').textContent = `望遠鏡 · ${pw.n}（約${pw.x}倍・見える範囲${pw.tf}°）· ${dirName(P.yaw)} 高度${Math.round(P.pitch)}°`; } $('hudFace').textContent = SP() ? `見ている所：${raDecText(cam.F)}${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov < 10 ? (FOV0 / P.fov).toFixed(1) : Math.round(FOV0 / P.fov)) + '倍' : ''}` : `向き：${dirName(P.yaw)} · 見上げ${Math.round(P.pitch)}°${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov).toFixed(1) + '倍' : ''}`; railTick(); if (selObj && Math.floor(T) % 5 === 0) refreshCard(); }
     requestAnimationFrame(frame);
 }
 
@@ -3239,6 +3781,22 @@ function drawOverlay(dt) {
     const c = octx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, cssW, cssH);
     if (!started) return;
     if (tele.on) { drawTeleOverlay(c); return; }
+    if (SP() && JUP && GAL.some((m) => m.sh)) { // 衛星の影：木星の模様の上に落ちる黒い点。ふちに近いほど、斜めにつぶれて見える
+        c.save(); c.beginPath(); c.ellipse(JUP.x, JUP.y, JUP.r, JUP.r, 0, 0, Math.PI * 2); c.clip();
+        GAL.forEach((m) => {
+            const h = m.sh; if (!h) return;
+            c.fillStyle = 'rgba(8,6,4,.35)'; c.beginPath(); c.ellipse(h.x, h.y, h.r * 1.4 * h.k, h.r * 1.4, h.a, 0, Math.PI * 2); c.fill(); // 半影
+            c.fillStyle = 'rgba(8,6,4,.88)'; c.beginPath(); c.ellipse(h.x, h.y, h.r * h.k, h.r, h.a, 0, Math.PI * 2); c.fill(); // 本影
+        });
+        c.restore();
+    }
+    if (SP()) GAL.forEach((m, i) => { // ガリレオ衛星の円盤（大きく見えるとき）。左上から光が当たったように、まん中を明るく
+        if (m.sx === undefined || m.rpx < 1.5) return;
+        const r = m.rpx, col = GAL_INFO[i].col, cc = (k, a) => `rgba(${Math.round(col[0] * 255 * k)},${Math.round(col[1] * 255 * k)},${Math.round(col[2] * 255 * k)},${a})`;
+        const g = c.createRadialGradient(m.sx - r * 0.3, m.sy - r * 0.3, r * 0.1, m.sx, m.sy, r);
+        g.addColorStop(0, cc(1.05, m.vis)); g.addColorStop(0.75, cc(0.8, m.vis)); g.addColorStop(1, cc(0.45, m.vis));
+        c.fillStyle = g; c.beginPath(); c.arc(m.sx, m.sy, r, 0, Math.PI * 2); c.fill();
+    });
     labelT -= dt;
     const recheck = labelT <= 0; if (recheck) labelT = 0.35;
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -3267,13 +3825,20 @@ function drawOverlay(dt) {
     }
     if (cfg.starNames) {
         c.font = '600 11.5px ' + FONT; c.textAlign = 'left';
-        PS.forEach((s) => { const vis = planetVis(s); if (vis < 0.15 || s.mag > 3) return; const p = skyToScreen(s.w); if (!p || p.x < -40 || p.x > cssW + 40 || p.y < -20 || p.y > cssH + 20 || blocked(s.w)) return; c.fillStyle = `rgba(255,214,150,${0.8 * vis})`; c.fillText(s.p.n, p.x + 8, p.y - 8); });
+        if (SP() && S.earthW) { const p = skyToScreen(S.earthW), o = EARTH_D / 2 * DEG * cssPerRad() * 0.72; if (p && p.x > -40 && p.x < cssW + 40 && p.y > -20 && p.y < cssH + 20) { c.fillStyle = 'rgba(160,210,255,.9)'; c.fillText('地球', p.x + 10 + o, p.y - 10 - o); } }
+        if (SP() && !behindEarth(S.sun)) { const p = skyToScreen(S.sun); if (p && p.x > -40 && p.x < cssW + 40 && p.y > -20 && p.y < cssH + 20) { c.fillStyle = 'rgba(255,214,150,.85)'; c.fillText('太陽', p.x + 10 + S.sunSemi * moonScale() * DEG * cssPerRad() * 0.7, p.y - 10); } }
+        if (SP()) { const boxes = []; GAL.forEach((m, i) => { // 名前どうしが重なるときは、少しずつ下へずらす
+            if (m.sx === undefined || m.sep < 16) return; const r = Math.max(m.rpx, 2.5), n = GAL_INFO[i].n, w = c.measureText(n).width, x = m.sx + r + 4; let y = m.sy + r + 6;
+            for (let k = 0; k < 4 && boxes.some((q) => x < q[0] + q[2] && q[0] < x + w && Math.abs(y - q[1]) < 13); k++) y += 13;
+            boxes.push([x, y, w]); c.fillStyle = 'rgba(222,231,250,.75)'; c.fillText(n, x, y);
+        }); }
+        PS.forEach((s) => { const vis = planetVis(s); if (vis < 0.15 || s.mag > 3) return; const p = skyToScreen(s.w); if (!p || p.x < -40 || p.x > cssW + 40 || p.y < -20 || p.y > cssH + 20 || blocked(s.w)) return; const off = s.semi * planetScale(s) * DEG * cssPerRad() * (s.p.id === 'saturn' ? 1.6 : 0.7); c.fillStyle = `rgba(255,214,150,${0.8 * vis})`; c.fillText(s.p.n, p.x + 8 + off, p.y - 8 - off); });
     }
     if (cfg.guides && SP()) {
         c.textAlign = 'center'; c.font = '600 12.5px ' + FONT;
         [['天の北極', [0, 1, 0]], ['天の南極', [0, -1, 0]]].forEach((d) => { const p = skyToScreen(d[1]); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) { c.fillStyle = 'rgba(255,213,154,.8)'; c.fillText('＋ ' + d[0], p.x, p.y); } });
         c.font = '11px ' + FONT; c.fillStyle = 'rgba(222,231,250,.4)';
-        for (let h = 0; h < 24; h += 3) { const a = h * 15 * DEG, p = skyToScreen(m3v(S.M, [Math.cos(a), Math.sin(a), 0])); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) c.fillText(`赤経${h}時`, p.x, p.y); }
+        for (let h = 0; h < 24; h += 3) { const a = h * 15 * DEG, w = m3v(S.M, [Math.cos(a), Math.sin(a), 0]), p = blocked(w) ? null : skyToScreen(w); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) c.fillText(`赤経${h}時`, p.x, p.y); }
     }
     if (cfg.guides && !SP()) {
         c.textAlign = 'center'; c.font = '600 13px ' + FONT;
@@ -3285,7 +3850,7 @@ function drawOverlay(dt) {
 }
 
 requestAnimationFrame(frame);
-window.__walk = { BEARS: () => BEARS, bearTris: () => bearGeo.tris, PENG: () => PENG, pengTris: () => penGeo.tris, POWERS, P, S, cfg, WARP, skyToScreen, m3v, tele: () => tele, enterTele: () => enterTele(), startTrack: (o) => startTrack(o), setPower: (k) => setPower(k), PS: () => PS, DSO, openInfo: (o) => openInfo(o), setTime: (ms) => { simMs = ms; live = false; }, setSpeed: (v) => { speed = v; }, start: () => $('go').click(), pick, CON };
+window.__walk = { meteorRates: () => meteorRates(), radAlt: (s) => altOf(radiantW(s)), radAz: (s) => azOf(radiantW(s)), SHOWERS, GAL: () => GAL, findShadow: (from, i) => { const s = PS[3]; for (let t = from; t < from + 6 * 86400000; t += 300000) { const g = galilean(t)[i]; if (galShadow(s, g)) return t; } return null; }, BEARS: () => BEARS, bearTris: () => bearGeo.tris, PENG: () => PENG, pengTris: () => penGeo.tris, POWERS, P, S, cfg, WARP, skyToScreen, m3v, tele: () => tele, enterTele: () => enterTele(), startTrack: (o) => startTrack(o), setPower: (k) => setPower(k), PS: () => PS, DSO, openInfo: (o) => openInfo(o), setTime: (ms) => { simMs = ms; live = false; }, setSpeed: (v) => { speed = v; }, start: () => $('go').click(), pick, CON };
 })();
 
 </script>
