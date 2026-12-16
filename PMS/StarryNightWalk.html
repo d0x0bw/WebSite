@@ -9,8 +9,8 @@
 <style>
 /* 画面いっぱいの3Dの夜。操作パネルは端に控えめに置く */
 :root{
-  --ink:#e8eefc; --dim:rgba(222,231,250,.7); --panel:rgba(11,17,33,.72); --line:rgba(138,180,248,.28);
-  --accent:#8ab4f8; --warm:#ffd59a;
+  --ink:#e8eefc; --dim:rgba(222,231,250,.7); --panel:rgba(11,17,33,.72); --line:rgba(81,184,218,.28);
+  --accent:#51b8da; --warm:#ffd59a;
   --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
   --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
 }
@@ -27,26 +27,56 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 
 /* ---- はじめの画面 ---- */
-#start{position:fixed;left:clamp(16px,4vw,44px);bottom:clamp(16px,6vh,48px);width:min(370px,calc(100% - 32px));border-radius:20px;padding:22px 24px 20px;display:flex;flex-direction:column;gap:11px;
-  background:radial-gradient(120% 90% at 0% 0%,rgba(138,180,248,.18),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(255,213,154,.12),transparent 62%),rgba(8,12,28,.76);animation:rise .9s cubic-bezier(.2,.7,.2,1)}
-@keyframes rise{from{transform:translateY(10px);opacity:.4}to{transform:none;opacity:1}}
-#start .mark{width:24px;height:24px;border-radius:50%;box-shadow:inset -7px -3px 0 0 #f3ecd6;transform:rotate(-20deg);filter:drop-shadow(0 0 8px rgba(255,236,190,.7))}
-#start h1{margin:0;font:400 29px/1.2 var(--serif);letter-spacing:.02em;color:#f6f3ea;text-shadow:0 0 20px rgba(138,180,248,.45)}
-#start p{margin:0;color:var(--dim);font-size:14px}
-#startWhen{color:var(--warm)!important;font-size:13px!important}
-#start .keys{list-style:none;margin:2px 0 0;padding:11px 0 0;border-top:1px solid rgba(222,231,250,.13);display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;font-size:12.5px;color:var(--dim)}
+#start{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+  padding:max(24px,env(safe-area-inset-top)) 20px max(56px,calc(env(safe-area-inset-bottom) + 48px));
+  background:radial-gradient(ellipse 75% 60% at 50% 40%,rgba(5,9,22,.08),rgba(5,9,22,.5) 78%),linear-gradient(180deg,rgba(3,6,15,0) 50%,rgba(3,6,15,.6))}
+#start>*{animation:rise 1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+#start .logo{display:flex;flex-direction:column;align-items:center;width:min(1000px,100%)}
+/* 設定パネルと同じアイコン（三日月と星）を大きくしたもの */
+#start .mark{width:58px;height:58px;border-radius:17px;position:relative;overflow:hidden;flex:none;margin-bottom:14px;
+  background:radial-gradient(circle at 30% 25%,#26345a,#0b1124 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.5),0 0 44px rgba(81,184,218,.28);animation:rise 1s .05s cubic-bezier(.2,.7,.2,1) both}
+#start .mark::before{content:"";position:absolute;left:17px;top:14px;width:27px;height:27px;border-radius:50%;box-shadow:inset -8.5px -3.4px 0 0 #f3ecd6;transform:rotate(-20deg);filter:drop-shadow(0 0 7px rgba(255,236,190,.75))}
+#start .mark::after{content:"";position:absolute;left:8.5px;top:41px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:36px -27px 0 #cfe0ff,24px 5px 0 rgba(255,255,255,.7)}
+/* タイトル：縦長の明朝体。上は白、下は淡い青のグラデーション */
+#start h1{margin:0;font:300 clamp(30px,7.2vw,96px)/1 var(--serif);letter-spacing:.075em;text-transform:uppercase;white-space:nowrap;transform:scaleY(1.18);transform-origin:50% 60%;
+  color:#eef4ff;background:linear-gradient(180deg,#ffffff 0%,#eef4ff 45%,#9fd3ea 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.65)) drop-shadow(0 0 22px rgba(81,184,218,.35));padding:.08em .1em 0;margin-right:-.075em}
+/* タイトルの下の弧：流れ星の尾のように左から描かれ、右の先で星がきらめく */
+#start .arc{display:block;width:min(720px,92%);height:auto;margin-top:clamp(-6px,-.6vw,-2px);overflow:visible}
+#start .arc .trail{stroke-dasharray:640;stroke-dashoffset:0;animation:draw 1.5s .55s cubic-bezier(.45,.05,.2,1) both}
+#start .arc .head{transform-box:fill-box;transform-origin:center;animation:pop .5s 1.85s ease-out both,twinkle 3.2s 2.4s ease-in-out infinite}
+@keyframes draw{from{stroke-dashoffset:640}to{stroke-dashoffset:0}}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+@keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.82}}
+#start .sub{margin:clamp(-26px,-2.2vw,-14px) 0 0;font:500 clamp(12px,1.5vw,15px)/1.4 var(--sans);letter-spacing:.55em;margin-right:-.55em;color:#d7ecf7;text-shadow:0 1px 6px rgba(0,0,0,.8);animation:rise 1s .9s cubic-bezier(.2,.7,.2,1) both}
+/* 今日のひとこと（押すと別の日の言葉に変わる） */
+#start .quote{margin:clamp(10px,2.4vh,22px) 0 0;max-width:min(36em,100%);padding:10px 16px 12px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;text-align:center;cursor:pointer;
+  animation:rise 1.6s 1.1s cubic-bezier(.2,.7,.2,1) both;transition:background-color .25s,box-shadow .25s}
+#start .quote:hover{background:rgba(81,184,218,.07);box-shadow:inset 0 0 0 1px rgba(81,184,218,.22)}
+#start .quote:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#qMeta{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:var(--dim2);text-shadow:0 1px 6px rgba(0,0,0,.85)}
+#qMeta .again{opacity:.6;font-size:13px;transition:transform .35s,opacity .2s}
+#start .quote:hover #qMeta .again{opacity:1;transform:rotate(90deg)}
+#qText{display:block;font:400 clamp(15px,1.55vw,17.5px)/1.85 var(--serif);letter-spacing:.03em;color:#eef4ff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(5,9,22,.9);word-break:auto-phrase;text-wrap:balance}
+#qText span{display:block}
+#startWhen{margin:0;color:var(--warm);font-size:13px;line-height:1.6;text-shadow:0 1px 8px rgba(0,0,0,.85);animation-delay:1.15s}
+#start #err{margin:0;color:#ffb0a0;font-size:13.5px;max-width:420px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+#start .keys{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;width:100%;max-width:660px;font-size:12.5px;color:var(--dim2);text-shadow:0 1px 6px rgba(0,0,0,.85);animation-delay:1.3s}
 #start .keys li{display:flex;align-items:center;gap:6px}
-kbd{font:600 11px/1 var(--sans);color:var(--accent);background:rgba(138,180,248,.1);border:1px solid rgba(138,180,248,.35);border-bottom-width:2px;border-radius:6px;padding:4px 6px}
 @media (pointer:coarse){#start .keys{display:none}}
 #start .touch{display:none}
-@media (pointer:coarse){#start .touch{display:grid}}
+@media (pointer:coarse){#start .touch{display:flex}}
+kbd{font:600 11px/1 var(--sans);color:var(--accent);background:rgba(81,184,218,.1);border:1px solid rgba(81,184,218,.35);border-bottom-width:2px;border-radius:6px;padding:4px 6px}
 /* ---- スマホ：長押しのメニュー・文字の選択・ダブルタップの拡大・引っぱって更新を止める ---- */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 input,select,textarea{-webkit-user-select:auto;user-select:auto}
 button,.pill,select,a{touch-action:manipulation}
-#go{margin-top:4px;border:0;border-radius:999px;padding:11px 22px;font-weight:700;font-size:15px;color:#0b1430;background:linear-gradient(180deg,#cfe0ff,#8ab4f8);box-shadow:0 8px 26px rgba(138,180,248,.38),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s}
-#go:hover{transform:translateY(-1px);box-shadow:0 10px 32px rgba(138,180,248,.55),inset 0 1px 0 rgba(255,255,255,.6)}
-#start .back{font-size:12.5px;color:var(--dim);text-decoration:none;align-self:flex-start}
+#go{margin-top:clamp(6px,1.6vh,14px);border:0;border-radius:999px;padding:13px 30px;font-weight:700;font-size:15.5px;animation-delay:1.2s;color:#0b1430;background:linear-gradient(180deg,#c6eef9,#51b8da);box-shadow:0 8px 26px rgba(81,184,218,.38),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s}
+#go:hover{transform:translateY(-1px);box-shadow:0 10px 32px rgba(81,184,218,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+#start .back{position:absolute;left:max(clamp(16px,4vw,40px),env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font-size:12.5px;color:var(--dim2);text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.85);animation-delay:1.4s}
+/* 高さの低い画面（スマホの横向きなど）：アイコンを小さくし、操作の案内を省く */
+@media (max-height:520px){#start{gap:7px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 34px))}#start .mark{transform:scale(.7);margin:-8px 0 2px}#start .mark{animation:none}#start h1{font-size:clamp(28px,6vw,64px)}#start .keys,#start .touch{display:none!important}#start .quote{margin-top:2px;padding:4px 12px}#qText{font-size:14.5px;line-height:1.65}#qMeta{margin-bottom:2px}#go{padding:11px 26px}}
 #start .back:hover{color:var(--ink)}
 #err{color:#ffc9b8!important}
 
@@ -58,14 +88,15 @@ button,.pill,select,a{touch-action:manipulation}
 #btns{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
 .pill{pointer-events:auto;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:13.5px;transition:border-color .2s,background .2s}
 .pill:hover{border-color:var(--accent)}
-.pill[aria-pressed="true"]{background:rgba(138,180,248,.22);border-color:var(--accent)}
+.pill[aria-pressed="true"]{background:rgba(81,184,218,.22);border-color:var(--accent)}
 #hint{font-size:12px;color:var(--dim);text-shadow:0 1px 3px rgba(0,0,0,.8);text-align:center}
 #stick{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:1.5px solid var(--line);background:rgba(10,16,32,.3);pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:rgba(222,231,250,.6);transition:background .15s}
-#knob.run{background:rgba(138,180,248,.95);box-shadow:0 0 14px rgba(138,180,248,.7)}
+#knob.run{background:rgba(81,184,218,.95);box-shadow:0 0 14px rgba(81,184,218,.7)}
 @media (pointer:coarse){.pill{padding:10px 16px;font-size:14px;min-height:42px}#btns{gap:8px}}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;border-radius:12px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .4s;max-width:calc(100% - 24px);text-align:center}
 #toast.on{opacity:1}
+#ufoWhite{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 45%,#fff 0%,#fbfdff 45%,#eef4ff 100%);opacity:0;pointer-events:none}
 @media (max-width:640px){#toast{top:66px}}
 
 /* ---- 星座の解説カード ---- */
@@ -78,7 +109,7 @@ button,.pill,select,a{touch-action:manipulation}
 .x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .tabs{display:flex;gap:4px;margin:10px 0 6px}
 .tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;font-size:12.5px;color:var(--dim)}
-.tabs button[aria-selected="true"]{background:rgba(138,180,248,.2);color:var(--ink);border-color:var(--accent)}
+.tabs button[aria-selected="true"]{background:rgba(81,184,218,.2);color:var(--ink);border-color:var(--accent)}
 #cText{margin:4px 0 8px;font-size:13.5px;line-height:1.75}
 #cStars{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim);margin-bottom:10px}
 #cStars span{display:inline-flex;align-items:center;gap:5px}
@@ -87,7 +118,7 @@ button,.pill,select,a{touch-action:manipulation}
 .acts button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;padding:6px 11px;font-size:12.5px}
 .acts button:hover:not(:disabled){border-color:var(--accent)}
 .acts button:disabled{opacity:.4;cursor:default}
-.acts button[aria-pressed="true"]{background:rgba(138,180,248,.2);border-color:var(--accent)}
+.acts button[aria-pressed="true"]{background:rgba(81,184,218,.2);border-color:var(--accent)}
 /* 惑星の大きさくらべ */
 #cmp{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:rgba(3,6,14,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #cmp[hidden]{display:none}
@@ -95,7 +126,7 @@ button,.pill,select,a{touch-action:manipulation}
 .cmpHead h2{margin:0;font:400 20px/1.3 var(--serif)}
 .cmpHead p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--dim)}
 .cmpHead .x{top:max(10px,env(safe-area-inset-top))}
-#cmpScroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab;scrollbar-color:rgba(138,180,248,.35) transparent}
+#cmpScroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab;scrollbar-color:rgba(81,184,218,.35) transparent}
 #cmpScroll.drag{cursor:grabbing}
 #cmpCv{display:block}
 .cmpFoot{margin:0;padding:6px max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));font-size:12px;line-height:1.6;color:var(--dim)}
@@ -124,7 +155,7 @@ button,.pill,select,a{touch-action:manipulation}
 #pClose[hidden]{display:none}
 .ghost.quiet{border-color:transparent;background:transparent}
 .ghost.quiet:hover{background:var(--card2)}
-.ghost[aria-expanded="true"]{background:rgba(138,180,248,.22);border-color:var(--accent)}
+.ghost[aria-expanded="true"]{background:rgba(81,184,218,.22);border-color:var(--accent)}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #rscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 14px 18px 16px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #rscroll>*{flex:none}
@@ -132,7 +163,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .box{background:var(--card);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
 .box.pad{padding:10px 12px 6px}
 /* いまの場所・時刻・向き */
-.now{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(138,180,248,.14),rgba(255,213,154,.07));border:1px solid var(--hair)}
+.now{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(81,184,218,.14),rgba(255,213,154,.07));border:1px solid var(--hair)}
 /* 行：スイッチ */
 .swrow{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:7px 12px 7px 13px;border:0;background:transparent;text-align:left;transition:background .12s}
 .swrow+.swrow,.swrow+.frow,.frow+.swrow,.frow+.frow,.when+.frow,.frow+.when{border-top:1px solid var(--hair)}
@@ -169,7 +200,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{color:#0b1430;font-weight:700;background:var(--accent)}
 @supports selector(:has(a)){
-  .seg::before{content:"";position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:8px;background:var(--accent);box-shadow:0 1px 6px rgba(138,180,248,.35);transform:translateX(calc(100% * var(--i,0)));transition:transform .24s var(--ease)}
+  .seg::before{content:"";position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:8px;background:var(--accent);box-shadow:0 1px 6px rgba(81,184,218,.35);transform:translateX(calc(100% * var(--i,0)));transition:transform .24s var(--ease)}
   .seg button[aria-pressed="true"]{background:transparent}
   .seg:not(:has(>button[aria-pressed="true"]))::before{opacity:0}
   .seg:has(>button:nth-child(2):last-child){--n:2}
@@ -178,11 +209,11 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 /* スライダー（目盛りつき） */
 /* 表示：2列の選択ボタン（以前の設定パネルと同じ） */
 .togs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tog{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;padding:9px 10px;font-size:13px;text-align:left;min-height:40px;transition:border-color .15s,background .15s}
-.tog:hover{border-color:var(--accent)}
-.tog[aria-pressed="true"]{background:rgba(138,180,248,.2);border-color:var(--accent)}
-.tog[aria-pressed="true"]::before{content:"● ";color:var(--accent)}
-.tog[aria-pressed="false"]::before{content:"○ ";color:var(--dim)}
+.tog,.dtg{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;padding:9px 10px;font-size:13px;text-align:left;min-height:40px;transition:border-color .15s,background .15s}
+.tog:hover,.dtg:hover{border-color:var(--accent)}
+.tog[aria-pressed="true"],.dtg[aria-pressed="true"]{background:rgba(81,184,218,.2);border-color:var(--accent)}
+.tog[aria-pressed="true"]::before,.dtg[aria-pressed="true"]::before{content:"● ";color:var(--accent)}
+.tog[aria-pressed="false"]::before,.dtg[aria-pressed="false"]::before{content:"○ ";color:var(--dim)}
 .rng{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;padding:4px 0 2px}
 .rng+.rng{border-top:1px dashed var(--hair);padding-top:10px;margin-top:4px}
 .rng label{font-size:13.5px}
@@ -197,8 +228,8 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba
 input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#0c1328;border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.5);transition:box-shadow .15s,transform .15s var(--ease)}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#0c1328;border:2px solid var(--accent)}
-input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(138,180,248,.16)}
-input[type=range]:active::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 7px rgba(138,180,248,.24);transform:scale(1.06)}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(81,184,218,.16)}
+input[type=range]:active::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 7px rgba(81,184,218,.24);transform:scale(1.06)}
 .ticks{position:relative;height:16px;margin:0 11px 2px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 .ticks span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}
 .ticks span::before{content:"";position:absolute;left:50%;top:-5px;height:3px;border-left:1px solid var(--line)}
@@ -235,6 +266,35 @@ input[type=range]:active::-webkit-slider-thumb,input[type=range]:focus-visible::
 .help ul{list-style:none;margin:10px 0 0;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:12.5px;color:var(--dim);background:var(--card);border:1px solid var(--hair);border-radius:14px}
 .help li{display:flex;align-items:center;gap:6px;min-width:0}
 .help .touch{display:none}
+/* デバッグモード（パネルのロゴを16回押すと出る） */
+.brand .mark{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#dbgSec[hidden]{display:none}
+#dbgSec>.lab{color:#ffb38a}
+.dsec{background:var(--card);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+.dsec+.dsec{margin-top:6px}
+.dsec summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:10px 13px;min-height:46px;font-size:14px}
+.dsec summary::-webkit-details-marker{display:none}
+.dsec summary small{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.dsec summary::after{content:"";width:7px;height:7px;flex:none;margin:-3px 2px 0 0;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:rotate(45deg);transition:transform .2s}
+.dsec summary:not(:has(small))::after{margin-left:auto}
+.dsec[open] summary{border-bottom:1px solid var(--hair)}
+.dsec[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.dsec summary:hover{background:var(--card2)}
+.dbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.dbody .rng+.rng{margin-top:0}
+.dnote{margin:0;font-size:11.5px;line-height:1.6;color:var(--dim)}
+.dtg{width:100%}
+.dtg:disabled{opacity:.45}
+.dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dgrid2 .ghost{height:auto;min-height:38px;padding:6px 8px;white-space:normal;line-height:1.3}
+.dcons{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:300px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.dcons .dtg{min-height:34px;padding:6px 8px;font-size:12.5px}
+.dcons .dtg[hidden]{display:none}
+#dbgFind{height:36px;width:100%;border:1px solid var(--line);border-radius:9px;background:rgba(10,16,32,.6);padding:0 10px;font-size:16px;color:var(--ink)}
+#dbgFind::placeholder{color:var(--dim);font-size:13px}
+.dfoot{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#dbgHud{position:fixed;left:14px;top:14px;z-index:19;max-width:calc(100% - 28px);padding:8px 10px;border-radius:10px;font:11.5px/1.55 Consolas,"SFMono-Regular",Menlo,Meiryo,monospace;color:#d8e4ff;background:rgba(6,10,22,.74);border:1px solid var(--hair);pointer-events:none;white-space:pre;overflow:hidden}
+#dbgHud[hidden]{display:none}
 @media (pointer:coarse){.help .keys{display:none}.help .touch{display:grid}.kh{display:none}}
 #panel .back{font-size:12.5px;color:var(--dim);text-decoration:none;margin:0 2px}
 #panel .back:hover{color:var(--ink)}
@@ -245,8 +305,13 @@ input[type=range]:active::-webkit-slider-thumb,input[type=range]:focus-visible::
 #mapctl button{width:42px;height:42px;display:grid;place-items:center;border:0;background:transparent;color:var(--dim);font-size:19px;line-height:1;transition:background .12s,color .12s}
 #mapctl button+button{border-top:1px solid var(--hair)}
 #mapctl button:hover{color:var(--ink);background:rgba(255,255,255,.07)}
-#mapctl button[aria-pressed="true"],#mapctl button[aria-expanded="true"]{background:rgba(138,180,248,.24);color:var(--ink)}
+#mapctl button[aria-pressed="true"],#mapctl button[aria-expanded="true"]{background:rgba(81,184,218,.24);color:var(--ink)}
 #needle{transition:transform .15s linear}
+#mapctl .mi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mapctl .mi .dot{fill:currentColor;stroke:none}
+#bSound[aria-pressed="true"] .off,#bSound[aria-pressed="false"] .on{display:none}
+#bSound[aria-pressed="false"]{color:rgba(222,231,250,.45)}
+#mapctl button[hidden]{display:none}
 #goto{position:fixed;z-index:25;right:calc(max(12px,env(safe-area-inset-right)) + 52px);top:12px;width:min(340px,calc(100% - var(--vx) - 88px));max-height:calc(100% - 24px);overflow:auto;border-radius:16px;padding:14px 16px 14px}
 #goto h2{margin:0 0 4px;font:400 18px/1.3 var(--serif)}
 .gnote{margin:0 0 8px;font-size:12px;color:var(--dim)}
@@ -297,6 +362,61 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
   #toast{top:max(14px,env(safe-area-inset-top))!important;max-width:calc(100% - 84px)}
 }
 .tabs[hidden]{display:none!important}
+/* ---- パネルの見やすさ（2026-12-16） ---- */
+/* 見出しの小さなアイコン（線の絵をマスクにして、文字と同じ色で描く） */
+.lab[class*="ic-"]{display:flex;align-items:center;gap:7px}
+.lab[class*="ic-"]::before{content:"";width:15px;height:15px;flex:none;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.ic-tele::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2013.5l11-5.5%202%204-11%205.5z%22%2F%3E%3Cpath%20d%3D%22M14.5%208l4-2%202%204-4%202%22%2F%3E%3Cpath%20d%3D%22M10%2016l-2.5%205M11.5%2015.2l2.5%205.8%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2013.5l11-5.5%202%204-11%205.5z%22%2F%3E%3Cpath%20d%3D%22M14.5%208l4-2%202%204-4%202%22%2F%3E%3Cpath%20d%3D%22M10%2016l-2.5%205M11.5%2015.2l2.5%205.8%22%2F%3E%3C%2Fsvg%3E")}
+.ic-place::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s-6.5-5.6-6.5-10.5a6.5%206.5%200%200113%200C18.5%2015.4%2012%2021%2012%2021z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210.5%22%20r%3D%222.3%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s-6.5-5.6-6.5-10.5a6.5%206.5%200%200113%200C18.5%2015.4%2012%2021%2012%2021z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210.5%22%20r%3D%222.3%22%2F%3E%3C%2Fsvg%3E")}
+.ic-view::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.5%2012S6%205.8%2012%205.8%2021.5%2012%2021.5%2012%2018%2018.2%2012%2018.2%202.5%2012%202.5%2012z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.5%2012S6%205.8%2012%205.8%2021.5%2012%2021.5%2012%2018%2018.2%2012%2018.2%202.5%2012%202.5%2012z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E")}
+.ic-sky::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l1.9%205.6L19.5%2010.5l-5.6%201.9L12%2018l-1.9-5.6-5.6-1.9%205.6-1.9z%22%2F%3E%3Cpath%20d%3D%22M19%2016.5l.7%201.8%201.8.7-1.8.7-.7%201.8-.7-1.8-1.8-.7%201.8-.7z%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l1.9%205.6L19.5%2010.5l-5.6%201.9L12%2018l-1.9-5.6-5.6-1.9%205.6-1.9z%22%2F%3E%3Cpath%20d%3D%22M19%2016.5l.7%201.8%201.8.7-1.8.7-.7%201.8-.7-1.8-1.8-.7%201.8-.7z%22%2F%3E%3C%2Fsvg%3E")}
+.ic-reset::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2012a7.5%207.5%200%20107.5-7.5%207.5%207.5%200%2000-5.6%202.5%22%2F%3E%3Cpath%20d%3D%22M5.5%203.5v4h4%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2012a7.5%207.5%200%20107.5-7.5%207.5%207.5%200%2000-5.6%202.5%22%2F%3E%3Cpath%20d%3D%22M5.5%203.5v4h4%22%2F%3E%3C%2Fsvg%3E")}
+.ic-help::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Cpath%20d%3D%22M9.6%209.4a2.5%202.5%200%20014.8%201c0%201.7-2.4%202.1-2.4%203.6%22%2F%3E%3Cpath%20d%3D%22M12%2017h.01%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%2F%3E%3Cpath%20d%3D%22M9.6%209.4a2.5%202.5%200%20014.8%201c0%201.7-2.4%202.1-2.4%203.6%22%2F%3E%3Cpath%20d%3D%22M12%2017h.01%22%2F%3E%3C%2Fsvg%3E")}
+.ic-debug::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2010h8v5a4%204%200%2001-8%200z%22%2F%3E%3Cpath%20d%3D%22M9.5%2010a2.5%202.5%200%20015%200%22%2F%3E%3Cpath%20d%3D%22M4%2013.5h4M16%2013.5h4M5%208.5l3%202M19%208.5l-3%202M5.5%2019.5l2.8-2M18.5%2019.5l-2.8-2%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2010h8v5a4%204%200%2001-8%200z%22%2F%3E%3Cpath%20d%3D%22M9.5%2010a2.5%202.5%200%20015%200%22%2F%3E%3Cpath%20d%3D%22M4%2013.5h4M16%2013.5h4M5%208.5l3%202M19%208.5l-3%202M5.5%2019.5l2.8-2M18.5%2019.5l-2.8-2%22%2F%3E%3C%2Fsvg%3E")}
+/* 「空の調整」「初期設定」は開け閉めできる（開いた状態は保存） */
+.psec>summary{min-height:34px}
+.psec[open]>summary{margin-bottom:8px}
+.help>summary{min-height:34px}
+/* デバッグ：ふだんの設定と区別する点線の枠。開いている項目は左の線と明るい背景で示す */
+#dbgSec{border:1px dashed rgba(255,179,138,.42);border-radius:16px;padding:12px 12px 12px;background:rgba(255,179,138,.03)}
+#dbgSec>.lab{margin-left:4px}
+.dsec{--glow:81,184,218;transition:border-color .3s,background-color .3s,box-shadow .3s}
+.dsec[open]:not(.closing){border-color:rgba(var(--glow),.75);background:linear-gradient(90deg,rgba(var(--glow),.11),rgba(var(--glow),.04) 60%);border-left-color:#51b8da;box-shadow:inset 1px 0 0 #51b8da,0 0 0 1px rgba(var(--glow),.18),0 0 16px rgba(var(--glow),.28),0 0 34px rgba(var(--glow),.12)}
+.dsec[open]:not(.closing)>summary{color:#eafaff;font-weight:600;border-bottom-color:rgba(var(--glow),.28)}
+.dsec[open]:not(.closing)>summary::after{border-color:#7fd3ee}
+.dsec.closing summary::after{transform:rotate(45deg);margin-top:-3px}
+/* 星座を探す欄（虫めがねと、消すボタン） */
+.dfind{position:relative}
+.dfind::before{content:"";position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);background:var(--dim2);pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2210.5%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22M15.5%2015.5l5%205%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2210.5%22%20cy%3D%2210.5%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22M15.5%2015.5l5%205%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+#dbgFind{padding:0 38px 0 34px;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
+#dbgFind::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#dbgFind:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(81,184,218,.2)}
+.dclr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--dim2);font-size:18px;line-height:1}
+.dclr:hover{background:var(--card2);color:var(--ink)}
+.dclr[hidden]{display:none}
+/* 星座の選択：表示中ははっきり、隠しているものは点線で控えめに */
+.dcons .dtg[aria-pressed="true"]{color:#fff;background:rgba(81,184,218,.24)}
+.dcons .dtg[aria-pressed="false"]{color:var(--dim2);border-style:dashed;background:transparent}
+/* 戻す・終了：めったに押さないので塗らない。「戻す」は注意の色の文字 */
+.dfoot{border-top:1px solid var(--hair);padding-top:10px}
+.dqbox{border:1px solid var(--hair);border-radius:12px;padding:10px 12px;background:rgba(5,9,22,.35)}
+.dqbox .dnote{margin-bottom:4px}
+.dqText{margin:0;font:400 14px/1.75 var(--serif);color:var(--ink);word-break:auto-phrase;text-wrap:pretty}
+.dqText span{display:block}
+.ghost.dwarn{color:var(--warm);border-color:rgba(255,213,154,.35)}
+.ghost.dwarn:hover{border-color:var(--warm);background:rgba(255,213,154,.08)}
+/* 小さな説明文を少し明るく */
+:root{--dim2:rgba(222,231,250,.82)}
+.dnote,.rnote,.tnote,.snote,.gnote,.ticks,.swrow small,.brand p,#hint,.dsec summary small,.gitem small,#cEn,#cStars,#capView{color:var(--dim2)}
+/* お知らせ（スマホ）：パネルや左上の表示に重ならない場所へ */
+#toast.t-under{top:var(--tt)!important;left:max(12px,env(safe-area-inset-left))!important;transform:none;max-width:calc(100% - 80px - env(safe-area-inset-right));text-align:left}
+#toast.t-above,#toast.t-snack{top:auto!important;left:12px!important;right:12px;transform:none;width:fit-content;max-width:none;margin:0 auto}
+#toast.t-above{bottom:var(--tb)}
+#toast.t-snack{bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(16,24,46,.96);box-shadow:0 10px 28px rgba(0,0,0,.55)}
+/* 散歩画面の上に重なる部品を、星空が透けて見えるようにする（ぼかしは強めにして文字を読みやすく） */
+#hudTop{background:rgba(11,17,33,.45)}
+#mapctl .float{background:rgba(10,16,32,.45)}
+#panel{background:rgba(11,17,33,.5);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -304,11 +424,29 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
 <canvas id="gl" aria-label="星空の下の高原を歩く3Dの景色。ドラッグで見回し、星座を選ぶと解説が出ます"></canvas>
 <canvas id="ov" aria-hidden="true"></canvas>
 
-<section id="start" class="glass" aria-labelledby="ttl">
-  <span class="mark" aria-hidden="true"></span>
-  <h1 id="ttl">Starry Night Walk</h1>
-  <p>星空の下、高原の小径を歩いて丘の星見台へ。</p>
+<section id="start" aria-labelledby="ttl">
+  <div class="logo">
+    <span class="mark" aria-hidden="true"></span>
+    <h1 id="ttl">Starry Night Walk</h1>
+    <svg class="arc" viewBox="0 0 640 74" aria-hidden="true">
+      <defs>
+        <linearGradient id="arcG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#8fd6ee"/></linearGradient>
+        <filter id="arcBlur" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+        <radialGradient id="headG"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#c9f0ff" stop-opacity=".9"/><stop offset="1" stop-color="#51b8da" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path class="trail" d="M24 18 Q320 74 606 16" fill="none" stroke="url(#arcG)" stroke-width="5" filter="url(#arcBlur)" opacity=".7"/>
+      <path class="trail" d="M24 18 Q320 74 606 16" fill="none" stroke="url(#arcG)" stroke-width="1.6" stroke-linecap="round"/>
+      <g class="head"><circle cx="606" cy="16" r="13" fill="url(#headG)"/><path d="M606 4 L608 14 L618 16 L608 18 L606 28 L604 18 L594 16 L604 14 Z" fill="#fff"/></g>
+    </svg>
+    <p class="sub" aria-label="星空の散歩">星 空 の 散 歩</p>
+  </div>
+  <button type="button" class="quote" id="quote" title="押すと、別の日の言葉に変わります">
+    <span id="qMeta"></span>
+    <span id="qText">星空の下、高原の小径を歩いて丘の星見台へ。</span>
+  </button>
   <p id="startWhen"></p>
+  <p id="err" hidden>このブラウザでは3D表示（WebGL2）が使えないため、景色を描けません。新しいブラウザでお試しください。</p>
+  <button id="go" type="button">さぁ、星を観に行こう</button>
   <ul class="keys" aria-label="操作">
     <li><kbd>WASD</kbd> 歩く</li><li><kbd>ドラッグ</kbd> 見回す</li>
     <li><kbd>クリック</kbd> 星座の解説</li><li><kbd>L</kbd> 寝転ぶ</li>
@@ -319,8 +457,6 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
     <li><kbd>右側をなぞる</kbd> 見回す</li><li><kbd>2本指</kbd> 拡大・縮小</li>
     <li><kbd>タップ</kbd> 星座の解説</li><li><kbd>傾ける</kbd> 空にかざす</li>
   </ul>
-  <p id="err" hidden>このブラウザでは3D表示（WebGL2）が使えないため、景色を描けません。新しいブラウザでお試しください。</p>
-  <button id="go" type="button">さぁ、星を観に行こう</button>
   <a class="back" href="index.html">← 作品一覧へ</a>
 </section>
 
@@ -338,7 +474,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
   <div id="rscroll">
 
     <section id="teleSec">
-      <span class="lab">望遠鏡</span>
+      <span class="lab ic-tele">望遠鏡</span>
       <div class="box tele">
         <p class="tnote">丘の上の星見台にある望遠鏡まで歩いていくと、のぞけます。</p>
         <p class="snote" hidden>ここでは望遠鏡がなくても、2本指・ホイール・＋で拡大できます。星や天体をタップすると解説が出て、「近づく」で大きく見られます。</p>
@@ -359,7 +495,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
 
 
     <section>
-      <span class="lab">観測地と日時</span>
+      <span class="lab ic-place">観測地と日時</span>
       <div class="box">
         <label class="frow"><span class="k">観測地</span><select id="sPlace" class="sel">
       <optgroup label="日本">
@@ -374,6 +510,8 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <option value="buenosaires">ブエノスアイレス</option><option value="syowa">昭和基地（南極の海岸）</option><option value="northpole">北極点</option><option value="southpole">南極点</option></optgroup><optgroup label="？？？"><option value="space">？？？</option>
       </optgroup>
     </select></label>
+        <div class="frow" id="spRow" hidden><span class="k">見る場所</span><div class="seg" role="group" aria-label="見る場所"><button type="button" data-sv="space" aria-pressed="true">宇宙から</button><button type="button" data-sv="ground" aria-pressed="false">地上から</button></div></div>
+        <label class="frow" id="spSiteRow" hidden><span class="k">どこの空</span><select id="sSpSite" class="sel" aria-label="地上から見る観測地"></select></label>
         <div class="when">
           <div class="trow"><div id="sTime"></div>
             <span class="calw" title="日付を選ぶ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>
@@ -391,7 +529,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
     </section>
 
     <section>
-      <span class="lab">表示</span>
+      <span class="lab ic-view">表示</span>
       <div class="togs">
         <button class="tog" type="button" data-key="lines" title="C キー">星座線</button>
         <button class="tog" type="button" data-key="names" title="N キー">星座名</button>
@@ -409,8 +547,8 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
       </div>
     </section>
 
-    <section>
-      <span class="lab">空の調整</span>
+    <details class="help psec" id="psSky">
+      <summary><span class="lab ic-sky">空の調整</span></summary>
       <div class="box pad">
         <div class="rng"><label for="sMeteor">流れ星の頻度</label><output id="vMeteor" for="sMeteor"></output><input id="sMeteor" type="range" min="0" max="10" step="0.5">
           <div class="ticks" aria-hidden="true"><span style="left:0%">0</span><span style="left:25%">2.5</span><span style="left:50%">5</span><span style="left:75%">7.5</span><span style="left:100%">10倍</span></div><p class="mnote" id="mShower" hidden></p></div>
@@ -419,16 +557,16 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <div class="rng"><label for="sMoon">月の大きさ</label><output id="vMoon" for="sMoon"></output><input id="sMoon" type="range" min="1" max="4" step="0.5">
           <div class="ticks" aria-hidden="true"><span style="left:0%">実際</span><span style="left:33.3%">2倍</span><span style="left:66.7%">3倍</span><span style="left:100%">4倍</span></div></div>
       </div>
-    </section>
+    </details>
 
-    <section>
-      <span class="lab">初期設定</span>
+    <details class="help psec" id="psReset">
+      <summary><span class="lab ic-reset">初期設定</span></summary>
       <button class="ghost wide" id="bReset" type="button">表示と空の調整を初期設定に戻す</button>
       <p class="rnote">観測地と日時はそのままです。</p>
-    </section>
+    </details>
 
     <details class="help">
-      <summary><span class="lab">操作のしかた</span></summary>
+      <summary><span class="lab ic-help">操作のしかた</span></summary>
       <ul class="keys">
         <li><kbd>WASD</kbd> 歩く</li><li><kbd>ドラッグ</kbd> 見回す</li>
         <li><kbd>クリック</kbd> 星座の解説</li><li><kbd>ホイール</kbd> 拡大</li>
@@ -441,6 +579,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <li><kbd>タップ</kbd> 星座の解説</li><li><kbd>つまみ</kbd> パネルの高さ</li>
       </ul>
     </details>
+    <section id="dbgSec" hidden aria-label="デバッグ"></section>
     <a class="back" href="index.html">← 作品一覧へ</a>
   </div>
 </aside>
@@ -448,10 +587,6 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
 <div id="low" hidden>
   <div id="btns">
     <button class="pill" id="bLie" type="button" aria-pressed="false">寝転ぶ</button>
-    <button class="pill" id="bLines" type="button" aria-pressed="true">星座線</button>
-    <button class="pill" id="bSet" type="button" aria-expanded="false" aria-controls="panel">設定</button>
-    <button class="pill" id="bSound" type="button" aria-pressed="true">音あり</button>
-    <button class="pill" id="bGyro" type="button" aria-pressed="false" hidden>傾けて見回す</button>
     <button class="pill tele-in" id="bTele" type="button" hidden>🔭 望遠鏡をのぞく</button>
   </div>
   <div id="hint">ドラッグで見回す · WASDで歩く · 星座をクリックすると解説 · ホイールで拡大</div>
@@ -459,6 +594,12 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
 <div id="mapctl" hidden>
   <div class="grp float"><button id="zIn" type="button" aria-label="拡大" title="拡大">＋</button><button id="zOut" type="button" aria-label="縮小" title="縮小">−</button></div>
   <div class="grp float"><button id="bNorth" type="button" aria-label="北を向く" title="北を向く"><svg viewBox="0 0 24 24" width="22" height="22" id="needle"><path d="M12 3l3.2 9H8.8z" fill="#ff8a7a"/><path d="M12 21l-3.2-9h6.4z" fill="rgba(222,231,250,.75)"/><circle cx="12" cy="12" r="1.3" fill="#0b1124"/></svg></button></div>
+  <div class="grp float">
+    <button id="bLines" type="button" aria-pressed="true" aria-label="星座線" title="星座線（C キー）"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5l5-6.5 5.5 2.5 4.5-8"/><circle cx="4.5" cy="17.5" r="1.9" class="dot"/><circle cx="9.5" cy="11" r="1.9" class="dot"/><circle cx="15" cy="13.5" r="1.9" class="dot"/><circle cx="19.5" cy="5.5" r="1.9" class="dot"/></svg></button>
+    <button id="bSet" type="button" aria-expanded="false" aria-controls="panel" aria-label="設定" title="設定（Esc キー）"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+    <button id="bSound" type="button" aria-pressed="true" aria-label="音" title="音あり（M キー）"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button id="bGyro" type="button" aria-pressed="false" aria-label="傾けて見回す" title="傾けて見回す" hidden><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3.5" width="8" height="15" rx="2"/><path d="M11 15.5h2"/><path d="M3.5 13.5a8.5 8.5 0 004 6.3M20.5 13.5a8.5 8.5 0 01-4 6.3"/><path d="M5.6 20.9l1.9-1.1-.6-2.1M18.4 20.9l-1.9-1.1.6-2.1"/></svg></button>
+  </div>
   </div>
 <aside id="goto" class="glass" hidden aria-labelledby="gTitle">
   <button class="x" id="gClose" type="button" aria-label="閉じる">×</button>
@@ -468,6 +609,8 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
 </aside>
 <div id="stick" hidden><div id="knob"></div></div>
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
+<div id="ufoWhite" aria-hidden="true"></div>
+<div id="dbgHud" hidden aria-hidden="true"></div>
 
 <section id="card" class="glass" hidden aria-live="polite" aria-labelledby="cName">
   <button class="x" id="cClose" type="button" aria-label="閉じる">×</button>
@@ -545,16 +688,37 @@ const PLACES = {
     northpole: { n: '北極点', lat: 90, lon: 0, tz: 'UTC' }, southpole: { n: '南極点', lat: -90, lon: 0, tz: 'UTC' },
     space: { n: '？？？', lat: 90, lon: 0, tz: 'Asia/Tokyo' } // 地平線のない星の空間（天の北極が真上・星は動かない）
 };
-const DEF = { place: 'tokyo', lines: true, names: true, starNames: true, guides: true, milky: true, lanterns: true, sound: true, meteor: 1, stars: 5000, moon: 2.5, warp: 0.5, aurora: true };
+const DEF = { place: 'tokyo', spView: 'space', spSite: 'tokyo', lines: true, names: true, starNames: true, guides: true, milky: true, lanterns: true, sound: true, meteor: 1, stars: 5000, moon: 2.5, warp: 0.5, aurora: true };
 const cfg = Object.assign({}, DEF);
 try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem(STORE_KEY_WALK) || 'null');
     if (s && typeof s === 'object') for (const k in DEF) if (typeof s[k] === typeof DEF[k]) cfg[k] = s[k];
 } catch (e) { /* 保存できない環境では既定値のまま */ }
 if (!PLACES[cfg.place]) cfg.place = 'tokyo';
+if (cfg.spView !== 'ground') cfg.spView = 'space'; // ？？？を、宇宙から見るか、地上から（地面を消して）見るか
+if (!PLACES[cfg.spSite] || cfg.spSite === 'space') cfg.spSite = 'tokyo'; // 地上から見るときの観測地
 if (cfg.warp !== 0) cfg.warp = 0.5; // 補正は「なし」か「あり（弱め）」の2つ
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) { } }
-const place = () => PLACES[cfg.place];
+// 観測地「？？？」は、謎の光を追いかけてたどり着くまで一覧に出さない（一度たどり着いたら、次からは一覧に出る）
+const SECRET_KEY = 'StarryNightWalk:v1:secret';
+const secretGrp = document.querySelector('#sPlace optgroup[label="？？？"]');
+let secretOpen = cfg.place === 'space';
+try { secretOpen = secretOpen || localStorage.getItem(SECRET_KEY) === '1'; } catch (e) { }
+if (!secretOpen && secretGrp) secretGrp.remove();
+function lockSecret() {
+    if (!secretOpen) return; secretOpen = false;
+    try { localStorage.removeItem(SECRET_KEY); } catch (e) { }
+    if (secretGrp) secretGrp.remove();
+}
+function unlockSecret() {
+    if (secretOpen) return; secretOpen = true;
+    try { localStorage.setItem(SECRET_KEY, '1'); } catch (e) { }
+    if (secretGrp) $('sPlace').append(secretGrp);
+}
+const SPG = () => cfg.place === 'space' && cfg.spView === 'ground'; // ？？？を「地上から」見ているか
+let spgCache = null; // ？？？を地上から見るときの観測地（緯度・経度・時刻はその場所、名前は「？？？（東京の空）」）
+function spGround() { const b = PLACES[cfg.spSite] || PLACES.tokyo; if (!spgCache || spgCache.base !== b) spgCache = Object.assign({}, b, { base: b, n: `？？？（${b.n}の空）` }); return spgCache; }
+const place = () => SPG() ? spGround() : PLACES[cfg.place];
 const SP = () => cfg.place === 'space'; // 地平線のない星の空間にいるか
 const moonScale = () => tele.on ? 1 : SP() ? cfg.moon + (1 - cfg.moon) * ss(40, 8, P.fov) : cfg.moon; // 月の見かけの大きさの倍率
 // 星の空間で惑星に近づいたとき：月を64倍に拡大したくらいの大きさ（最初の画面で見たときの大きさ）で見せる
@@ -592,6 +756,40 @@ const altOf = (v) => Math.asin(clamp(v[1], -1, 1)) / DEG;
 const azOf = (v) => ((Math.atan2(v[0], -v[2]) / DEG) + 360) % 360;
 const DIR16 = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
 const dirName = (az) => DIR16[Math.round(((az % 360) + 360) % 360 / 22.5) % 16];
+// デバッグモード（パネルのロゴを16回押すと出る）の設定。ふだんの設定とは別のキーに保存する
+// 値の種類・範囲・初期値はここ1か所で決め、読み込み時の確かめとパネルの部品はここから作る
+const DBG_KEY = 'StarryNightWalk:v1:debug', DBG_VERSION = 1;
+const DBG_SPEC = {
+    on: { t: 'bool', d: false },
+    ufoWait: { t: 'num', d: 300, min: 10, max: 300, step: 10 },   // 謎の光が現れるまでの秒数
+    moon: { t: 'bool', d: true }, planets: { t: 'bool', d: true }, dso: { t: 'bool', d: true }, meteors: { t: 'bool', d: true },
+    mist: { t: 'bool', d: true }, animals: { t: 'bool', d: true }, allNames: { t: 'bool', d: false }, hud: { t: 'bool', d: false },
+    mSpeed: { t: 'num', d: 1, min: 0.5, max: 3, step: 0.1 }, mLen: { t: 'num', d: 1, min: 0.5, max: 3, step: 0.1 },
+    mWidth: { t: 'num', d: 1, min: 0.5, max: 3, step: 0.1 }, mBright: { t: 'num', d: 1, min: 0.5, max: 3, step: 0.1 },
+    mTrain: { t: 'num', d: 1, min: 0, max: 3, step: 0.5 },       // 痕（流れたあとの光の筋）の残りやすさ
+    mColor: { t: 'enum', d: 'normal', opts: ['normal', 'white', 'rainbow'] },
+    starBr: { t: 'num', d: 1, min: 0.3, max: 3, step: 0.1 },
+    twinkle: { t: 'num', d: 1, min: 0, max: 2, step: 0.1 },      // 2倍より強くすると、瞬きで星の明るさが負になり空が暗く抜けるため
+    walk: { t: 'num', d: 1, min: 1, max: 3, step: 0.1 },
+    conOff: { t: 'list', d: [] }                                 // 隠す星座（英語名）
+};
+function dbgClean(src) { // 読み込んだ値を確かめる。種類が違う・範囲外の値は、範囲内に収めるか初期値にする
+    const o = {};
+    for (const k in DBG_SPEC) {
+        const s = DBG_SPEC[k], v = src ? src[k] : undefined;
+        if (s.t === 'bool') o[k] = typeof v === 'boolean' ? v : s.d;
+        else if (s.t === 'num') o[k] = typeof v === 'number' && isFinite(v) ? +(clamp(Math.round((v - s.min) / s.step) * s.step + s.min, s.min, s.max)).toFixed(4) : s.d;
+        else if (s.t === 'enum') o[k] = s.opts.includes(v) ? v : s.d;
+        else o[k] = Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string'))].slice(0, 100) : [];
+    }
+    return o;
+}
+let DBG = dbgClean(null), conHidden = [];
+try { const s = JSON.parse(localStorage.getItem(DBG_KEY) || 'null'); if (s && s.version === DBG_VERSION && s.v && typeof s.v === 'object') DBG = dbgClean(s.v); } catch (e) { /* 読めないときは初期値のまま */ }
+let dbgSaveT = 0;
+function saveDbgNow() { clearTimeout(dbgSaveT); try { if (DBG.on) localStorage.setItem(DBG_KEY, JSON.stringify({ version: DBG_VERSION, v: DBG })); else localStorage.removeItem(DBG_KEY); } catch (e) { /* 保存できない環境 */ } }
+function saveDbg() { clearTimeout(dbgSaveT); dbgSaveT = setTimeout(saveDbgNow, 300); }
+addEventListener('pagehide', saveDbgNow);
 const radecVec = (raH, decD) => { const a = raH * 15 * DEG, d = decD * DEG; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; };
 
 /* ---------------- 天文計算（StarryNightAndMeteor と同じ式） ---------------- */
@@ -1345,7 +1543,7 @@ const progStar = program(`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aV;layout(location=1) in vec4 aM; // aM: 明るさ0-1, 色の番号, 乱数, 種類(0:星 1:天の川の粒 2:天の川のもや)
 layout(location=2) in vec3 aC;
-uniform mat4 uVPs;uniform mat3 uEq;uniform float uT,uNight,uMoonW,uPx,uScale,uMW,uMax,uTw,uSunA,uTele,uSpace;
+uniform mat4 uVPs;uniform mat3 uEq;uniform float uT,uNight,uMoonW,uPx,uScale,uMW,uMax,uTw,uSunA,uTele,uSpace,uBr;
 out vec3 vC;out float vK;
 void main(){
   vec3 w=uEq*aV;float alt=uSpace>.5?1.:w.y;
@@ -1355,7 +1553,7 @@ void main(){
   float tw=1.+sin(uT*(2.+aM.z*5.)+aM.z*40.)*(.12+.35*(1.-smoothstep(0.,.5,alt)))*uTw;
   float vis=ext*(kind<.5?clamp((-uSunA-2.-(1.-b)*12.)/5.,0.,1.):clamp((-uSunA-12.)/6.,0.,1.));
   float a,s;
-  if(kind<.5){vis*=1.-.6*uMoonW*(1.-b);a=(.3+.9*b)*tw*vis;s=uTele>.5?(3.+b*10.+b*b*16.)*uScale:(2.2+b*3.2+b*b*13.)*uScale;if(uTele>.5)a=min(2.4,a*(1.2+2.*b));}
+  if(kind<.5){vis*=1.-.6*uMoonW*(1.-b);a=(.3+.9*b)*tw*vis*uBr;s=uTele>.5?(3.+b*10.+b*b*16.)*uScale:(2.2+b*3.2+b*b*13.)*uScale;if(uTele>.5)a=min(2.4,a*(1.2+2.*b));}
   else if(kind<1.5){a=(.10+.25*aM.z)*vis*uMW*(1.-.7*uMoonW);s=(1.3+aM.z*.8)*uScale;}
   else{a=b*vis*uMW*(1.-.75*uMoonW)*.6*(1.-uTele);s=aM.z*DEG2*uPx;}
   vK=kind;
@@ -1602,7 +1800,7 @@ function blocked(v) {
 const S = { M: null, eqGL: null, w2g: null, sun: [0, -1, 0], sunAlt: -30, moon: [0, -1, 0], moonAlt: -30, moonK: 0, moonSemi: 0.26, night: 1, moonW: 0, lst: 0 };
 function updateSky() {
     const jd = julian(simMs), d = jd - 2451545.0, pl = place();
-    S.lst = SP() ? 0 : lstDeg(simMs, pl.lon);
+    S.lst = SP() && !SPG() ? 0 : lstDeg(simMs, pl.lon);
     const A = eqToWorld(S.lst, pl.lat), M = m3mul(A, precession(d / 365.25));
     S.M = M; S.eqGL = m3gl(M);
     S.w2g = m3gl(m3mul(m3T(GAL_TO_EQ), m3T(M))); S.w2e = m3gl(m3T(M));
@@ -1622,7 +1820,7 @@ function updateSky() {
     { // 星の空間の地球：太陽の側へ少し離れた宇宙から振り返る。太陽の向きを黄道の北極のまわりに EARTH_PH だけ回した所にいる
         const k = [0, -Math.sin(23.439 * DEG), Math.cos(23.439 * DEG)], v = S.sunEq, c = Math.cos(EARTH_PH), s = Math.sin(EARTH_PH), kv = cross3(k, v), kd = dot3(k, v);
         const me = norm3([v[0] * c + kv[0] * s + k[0] * kd * (1 - c), v[1] * c + kv[1] * s + k[1] * kd * (1 - c), v[2] * c + kv[2] * s + k[2] * kd * (1 - c)]); // 地球から見た、私たちの向き
-        S.earthEq = [-me[0], -me[1], -me[2]]; S.earthW = m3v(A, S.earthEq); S.gmst = lstDeg(simMs, 0) * DEG;
+        S.earthEq = [-me[0], -me[1], -me[2]]; S.earthW = SPG() ? null : m3v(A, S.earthEq); S.gmst = lstDeg(simMs, 0) * DEG;
     }
 }
 
@@ -1671,14 +1869,19 @@ function meteorRates() {
     const list = SHOWERS.map((s) => { const L = showerLevel(s, simMs); return { s, L, r: L > 0 ? (s.rate - METEOR_BASE) * L * radiantK(s) : 0 }; });
     return { base: METEOR_BASE, list, total: METEOR_BASE + list.reduce((a, x) => a + x.r, 0) };
 }
-function spawnMeteor(s) {
+function meteorCol(s) { // 流れ星の色（デバッグで白・虹色に変えられる）
+    if (DBG.mColor === 'white') return [1, 1, 1];
+    if (DBG.mColor === 'rainbow') { const h = Math.random() * 6, f = (n) => { const k = (n + h) % 6; return 1 - 0.75 * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; }
+    return s ? s.col : [0.85, 0.92, 1];
+}
+function spawnMeteor(s, near) { // near：見ている方へ流す（デバッグの「今すぐ1つ流す」）
     let p0, t, R = null;
     if (s) { // 流星群：放射点から遠ざかる向きに流れる（放射点のすぐそばは短く見えるので避ける）
         R = radiantW(s);
         for (let k = 0; k < 12; k++) { p0 = hv(18 + Math.random() * 60, Math.random() * 360); if (dot3(p0, R) < Math.cos(12 * DEG)) break; }
         const c = dot3(R, p0); t = norm3([p0[0] * c - R[0], p0[1] * c - R[1], p0[2] * c - R[2]]);
     } else {
-        p0 = hv(22 + Math.random() * 55, Math.random() * 360);
+        p0 = near ? hv(clamp(P.pitch + (Math.random() - 0.3) * P.fov * 0.35, 22, 75), P.yaw + (Math.random() - 0.5) * P.fov * 0.6) : hv(22 + Math.random() * 55, Math.random() * 360);
         t = norm3(cross3(p0, norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5])));
         const down = norm3([-p0[0] * p0[1], 1 - p0[1] * p0[1], -p0[2] * p0[1]].map((x) => -x));
         t = norm3([t[0] * 0.55 + down[0] * 0.6, t[1] * 0.55 + down[1] * 0.6, t[2] * 0.55 + down[2] * 0.6]);
@@ -1687,8 +1890,9 @@ function spawnMeteor(s) {
     // 速さ：流星群ごとの速さに合わせ、放射点に近いほど短くゆっくり見える
     const vk = s ? s.v / 42 : 1, dk = R ? 0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - dot3(p0, R) ** 2)) : 1;
     const br = s ? 0.7 + Math.random() * 0.55 : 0.6 + Math.random() * 0.5;
-    meteors.push({ p0, t, age: 0, life: (0.55 + Math.random() * 0.8) / Math.sqrt(vk), w: (16 + Math.random() * 18) * DEG * vk * dk, len: (5 + Math.random() * 7) * DEG * Math.sqrt(vk) * dk, br,
-        col: s ? s.col : [0.85, 0.92, 1], train: s && br > 1 && Math.random() < s.train }); // 明るいものほど、痕が残ることがある
+    const ms = DBG.mSpeed, ml = DBG.mLen; // デバッグの倍率（速いほど早く消えるが、流れる距離は少し長くなる）
+    meteors.push({ p0, t, age: 0, life: (0.55 + Math.random() * 0.8) / Math.sqrt(vk) / Math.sqrt(ms), w: (16 + Math.random() * 18) * DEG * vk * dk * ms, len: (5 + Math.random() * 7) * DEG * Math.sqrt(vk) * dk * ml, br,
+        col: meteorCol(s), train: s && br > 1 && Math.random() < s.train * DBG.mTrain }); // 明るいものほど、痕が残ることがある
     if (Math.random() < 0.5) sfx('meteor');
 }
 // 頻度のお知らせ（パネル）と、流星群の時期に入ったときのひと言
@@ -1761,6 +1965,7 @@ function audioStart() {
 function sfx(kind, vol) {
     if (!AU || !cfg.sound) return;
     const ctx = AU.ctx, t0 = ctx.currentTime;
+    if (kind === 'penguin' && !DBG.animals) return;
     if (kind === 'penguin') { // ガッガッという、かすれた鳴き声
         const n = 3 + Math.floor(Math.random() * 4), f0 = 380 + Math.random() * 220, v = 0.05 * (vol || 1);
         for (let k = 0; k < n; k++) {
@@ -1776,6 +1981,24 @@ function sfx(kind, vol) {
         const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t0); o.frequency.linearRampToValueAtTime(95, t0 + 0.4); o.frequency.linearRampToValueAtTime(60, t0 + 1.6);
         fl.type = 'lowpass'; fl.frequency.value = 500; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.03, t0 + 0.15); g.gain.linearRampToValueAtTime(0.0001, t0 + 1.7);
         o.connect(fl); fl.connect(g); g.connect(AU.master); o.start(t0); o.stop(t0 + 1.8); return;
+    }
+    if (kind === 'ufo') { // 謎の光が現れたとき：ゆらぐ2つの高い音
+        [880, 887].forEach((f) => {
+            const o = ctx.createOscillator(), g = ctx.createGain(), lf = ctx.createOscillator(), lg = ctx.createGain();
+            o.type = 'sine'; o.frequency.value = f; lf.frequency.value = 5.5; lg.gain.value = 38; lf.connect(lg); lg.connect(o.frequency);
+            g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.018, t0 + 0.5); g.gain.linearRampToValueAtTime(0.012, t0 + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3);
+            o.connect(g); g.connect(AU.master); o.start(t0); lf.start(t0); o.stop(t0 + 3.1); lf.stop(t0 + 3.1);
+        });
+        return;
+    }
+    if (kind === 'ufoAway' || kind === 'ufoCome') { // 飛び去る：短く上がる音 ／ 近づいてくる：ゆっくり上がっていく音
+        const come = kind === 'ufoCome', d = come ? 3.6 : 0.6, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(come ? 180 : 1100, t0); o.frequency.exponentialRampToValueAtTime(come ? 1800 : 3400, t0 + d);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(come ? 0.05 : 0.025, t0 + d * (come ? 0.9 : 0.15)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + (come ? 0.6 : 0.1));
+        o.connect(g); g.connect(AU.master); o.start(t0); o.stop(t0 + d + 0.8);
+        if (come) { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = AU.nb; s.loop = true; fl.type = 'bandpass'; fl.frequency.setValueAtTime(400, t0); fl.frequency.exponentialRampToValueAtTime(5000, t0 + d); fl.Q.value = 0.8;
+            gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(0.12, t0 + d); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.4); s.connect(fl); fl.connect(gn); gn.connect(AU.master); s.start(t0); s.stop(t0 + d + 1.5); }
+        return;
     }
     if (kind === 'meteor' || kind === 'pick') {
         const notes = kind === 'pick' ? [784, 1175] : [1568 + Math.random() * 400];
@@ -1880,11 +2103,12 @@ cv.addEventListener('wheel', (e) => {
 let sel = -1, selTab = 't';
 function visibleDir(v) { return SP() || v[1] > -0.005; }
 function pick(x, y, touch) {
-    const ob = pickPenguin(x, y, touch) || pickBear(x, y, touch) || pickObjects(x, y, touch);
+    const ob = pickUfo(x, y, touch) || pickPenguin(x, y, touch) || pickBear(x, y, touch) || pickObjects(x, y, touch);
     if (ob) { openInfo(ob); sfx('pick'); return; }
     if (tele.on) { closeCard(); return; }
     let best = -1, bd = touch ? 28 : 18;
     CON.forEach((c, ci) => {
+        if (conHidden[ci]) return;
         c.l.forEach((ln) => {
             const a = m3v(S.M, c.vecs[ln[0]]), b = m3v(S.M, c.vecs[ln[1]]);
             if (!visibleDir(a) && !visibleDir(b)) return;
@@ -1903,7 +2127,7 @@ function pick(x, y, touch) {
     });
     if (best < 0) {
         bd = touch ? 70 : 50;
-        CON.forEach((c, ci) => { const v = m3v(S.M, c.cen); if (!visibleDir(v)) return; const p = skyToScreen(v); if (!p) return; const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = ci; } });
+        CON.forEach((c, ci) => { if (conHidden[ci]) return; const v = m3v(S.M, c.cen); if (!visibleDir(v)) return; const p = skyToScreen(v); if (!p) return; const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = ci; } });
     }
     if (best >= 0 && !blocked(m3v(S.M, CON[best].cen))) { openCard(best); sfx('pick'); }
     else if (best < 0) closeCard();
@@ -1916,6 +2140,7 @@ function raDecText(v) {
     return `赤経${h}時${String(mi).padStart(2, '0')}分・赤緯${dec >= 0 ? '＋' : '−'}${Math.abs(dec).toFixed(1)}°`;
 }
 function posText(obj) {
+    if (obj.kind === 'ufo') return '';
     if (obj.kind === 'penguin') return '昭和基地のまわりの海岸にいます';
     if (obj.kind === 'bear') return '散策できる範囲の外の、遠くの海氷の上にいます（望遠鏡で大きく見られます）';
     const v = dirAt(obj, simMs), alt = altOf(v), az = azOf(v);
@@ -1941,11 +2166,11 @@ function openInfo(obj) {
     const st = $('cStars'); st.textContent = '';
     (f.stars || []).forEach((k) => { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = STAR_CSS[k[2]] || '#fff'; i.style.boxShadow = `0 0 6px ${STAR_CSS[k[2]] || '#fff'}`; sp.append(i, `${k[1]}（${k[2]}）`); st.append(sp); });
     $('card').hidden = false;
-    $('cLook').textContent = SP() ? '近づく' : obj.kind === 'penguin' ? 'このペンギンを目で追う' : obj.kind === 'bear' ? (tele.on ? 'この白熊を追う' : 'この白熊を目で追う') : tele.on ? 'この天体を追尾' : (obj.kind === 'con' ? 'この星座を向く' : 'この天体を向く');
+    $('cLook').textContent = obj.kind === 'ufo' ? '目で追い続ける' : SP() ? '近づく' : obj.kind === 'penguin' ? 'このペンギンを目で追う' : obj.kind === 'bear' ? (tele.on ? 'この白熊を追う' : 'この白熊を目で追う') : tele.on ? 'この天体を追尾' : (obj.kind === 'con' ? 'この星座を向く' : 'この天体を向く');
     $('cCmp').hidden = !(SP() && (obj.kind === 'planet' || obj.kind === 'moon' || obj.kind === 'earth')); // 星の空間では、大きさくらべを開ける
-    $('cSat').hidden = !(SP() && obj.kind === 'planet' && obj.i === 3); // 木星は、衛星も入るところまで引ける
+    $('cSat').hidden = !(SP() && obj.kind === 'planet' && obj.i >= 2); // 火星から海王星までは、衛星も入るところまで引ける
     followObj = null;
-    $('cLook').disabled = !SP() && obj.kind !== 'penguin' && obj.kind !== 'bear' && altOf(dirAt(obj, simMs)) < -2;
+    $('cLook').disabled = !SP() && obj.kind !== 'penguin' && obj.kind !== 'bear' && obj.kind !== 'ufo' && altOf(dirAt(obj, simMs)) < -2;
     stopSpeech();
 }
 function openCard(ci) { openInfo({ kind: 'con', i: ci }); }
@@ -1964,11 +2189,11 @@ function aimAt(v) {
 }
 // 星の空間：天体を画面の中心へ寄せ、ちょうどよい大きさまで拡大する
 function approach(obj) {
-    const v = dirAt(obj, simMs); aimAt(v);
+    const v = obj.kind === 'sat' ? satDirAt(obj.i, SPACE_FMIN) : obj.kind === 'gal' ? galDirAt(obj.i, SPACE_FMIN) : obj.kind === 'om' ? omDirAt(obj.i, SPACE_FMIN) : dirAt(obj, simMs); aimAt(v); // 衛星は、近づき終わったときの惑星の拡大に合わせた位置へ
     let fov = 3;
     if (obj.kind === 'moon') fov = S.moonSemi * 2 * 2.6;
     else if (obj.kind === 'sun') fov = S.sunSemi * 2 * 2.6;
-    else if (obj.kind === 'gal') fov = SPACE_FMIN; // 衛星はとても小さいので、いちばん大きく
+    else if (obj.kind === 'gal' || obj.kind === 'sat' || obj.kind === 'om') fov = SPACE_FMIN; // 衛星はとても小さいので、いちばん大きく
     else if (obj.kind === 'earth') fov = EARTH_D * FOV0 / (0.518 * PLANET_MOON_X); // 惑星と同じく、拡大64倍の月くらいの大きさに
     else if (obj.kind === 'planet') fov = PLANET_NEAR_FOV; // 大きさは planetScale で合わせる
     else if (obj.kind === 'dso') fov = DSO[obj.i].a / 60 * 2.4;
@@ -1979,6 +2204,7 @@ function approach(obj) {
 }
 $('cLook').addEventListener('click', () => {
     if (!selObj) return;
+    if (selObj.kind === 'ufo') { if (UFO.st === 'in' || UFO.st === 'roam') { followObj = selObj; toast('謎の光を目で追っています……', 2600); } return; }
     if (!tele.on && (selObj.kind === 'penguin' || selObj.kind === 'bear')) { followObj = selObj; toast(`この${selObj.kind === 'bear' ? '白熊' : 'ペンギン'}を目で追っています（見回したり歩いたりすると、やめます）`, 3200); return; }
     if (SP()) approach(selObj); else if (tele.on) startTrack(selObj); else aimAt(dirAt(selObj, simMs));
 });
@@ -2005,7 +2231,16 @@ function toggleLie(force) {
 
 /* ---------------- 画面の部品 ---------------- */
 let toastT = 0;
-function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3200); }
+// スマホ：シートの開き具合で、お知らせの場所を変える（閉じている→左上の表示の下／半分→シートのすぐ上／全部→画面の下）
+function placeToast() {
+    const el = $('toast'); el.classList.remove('t-under', 't-above', 't-snack');
+    if (!started || !SHEET()) return;
+    if (rail.snap >= 2) { el.classList.add('t-snack'); return; }
+    if (rail.snap === 1 || (rail.snap === 0 && rail.teleLayout)) { el.style.setProperty('--tb', (snapPx(rail.snap) + 10) + 'px'); el.classList.add('t-above'); return; }
+    let b = 0; ['hudTop', 'dbgHud'].forEach((id) => { const x = $(id); if (x && !x.hidden) { const r = x.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } });
+    el.style.setProperty('--tt', (b ? b + 8 : 12) + 'px'); el.classList.add('t-under');
+}
+function toast(t, ms) { const el = $('toast'); el.textContent = t; placeToast(); el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3200); }
 // 初期設定に戻す（表示・空の調整・歪みの補正・音。観測地と日時は変えない）
 $('bReset').addEventListener('click', () => {
     if (!confirm('表示と空の調整を、初期設定に戻しますか？\n（観測地と日時はそのままです）')) return;
@@ -2021,7 +2256,7 @@ function setCfg(k, v) {
 function syncUI() {
     document.querySelectorAll('.tog').forEach((b) => b.setAttribute('aria-pressed', cfg[b.dataset.key] ? 'true' : 'false'));
     $('bLines').setAttribute('aria-pressed', cfg.lines ? 'true' : 'false');
-    $('bSound').setAttribute('aria-pressed', cfg.sound ? 'true' : 'false'); $('bSound').textContent = cfg.sound ? '音あり' : '音なし';
+    $('bSound').setAttribute('aria-pressed', cfg.sound ? 'true' : 'false'); $('bSound').title = cfg.sound ? '音あり（M キー）' : '音なし（M キー）';
     $('sPlace').value = cfg.place; $('sMeteor').value = cfg.meteor; $('vMeteor').textContent = cfg.meteor.toFixed(1) + '倍';
     $('sStars').value = cfg.stars; $('vStars').textContent = cfg.stars + '個';
     $('sWarp').value = String(cfg.warp); $('sMoon').value = cfg.moon; $('vMoon').textContent = cfg.moon === 1 ? '実際の大きさ' : cfg.moon.toFixed(1) + '倍';
@@ -2038,16 +2273,32 @@ $('bSet').addEventListener('click', () => openPanel(SHEET() ? rail.snap < 1 : ra
 $('pClose').addEventListener('click', () => openPanel(false));
 syncSpaceUI();
 $('sPlace').addEventListener('change', (e) => {
+    if (e.target.value === 'space' && cfg.place !== 'space' && PLACES[cfg.place]) cfg.spSite = cfg.place; // 「地上から」のときの空は、それまでいた場所
     cfg.place = e.target.value; saveCfg(); undoNightShift(); if (live) simMs = Date.now();
     const changed = applyBiome();
     if (SP() && tele.on) exitTele();
     if (SP() && P.lying) toggleLie(false);
-    if (SP()) { toast('ここは地平線のない星の空間です。真上は天の北極、真下は天の南極。2本指・ホイール・＋で、星雲や惑星まで拡大できます', 6000); P.tfov = clamp(P.tfov, fovMin(), 90); }
+    if (SP()) { toast(SPG() ? `${PLACES[cfg.spSite].n}に立ったときの向きのまま、地面を消した空です。地平線より下の星も見えます` : 'ここは地平線のない星の空間です。真上は天の北極、真下は天の南極。2本指・ホイール・＋で、星雲や惑星まで拡大できます', 6000); P.tfov = clamp(P.tfov, fovMin(), 90); }
     else toast(`${place().n}の空にしました${BIOME === 'coast' ? '。ペンギンは丘の向こうの海岸にいます' : BIOME === 'arctic' ? '。海に浮かぶ氷の上です。遠くに白熊がいます（望遠鏡でも見られます）' : changed && BIOME === 'snow' ? '。一面の雪原です' : ''}`, 4500);
     if (ensureNight()) syncUI();
     updateTimeText(); refreshCard(); syncSpaceUI();
     if (!SP()) { P.tfov = Math.max(P.tfov, 25); P.tpitch = clamp(P.tpitch, -60, 89); }
 });
+// ？？？：見る場所（宇宙から／地上から）と、どこの空
+(function () {
+    const s = $('sSpSite');
+    document.querySelectorAll('#sPlace optgroup').forEach((g) => { if (g !== secretGrp) s.append(g.cloneNode(true)); }); // ？？？以外の観測地
+    s.value = cfg.spSite;
+    document.querySelectorAll('#spRow button').forEach((b) => b.addEventListener('click', () => {
+        if (cfg.spView === b.dataset.sv) return;
+        cfg.spView = b.dataset.sv; saveCfg();
+        if (selObj && selObj.kind === 'earth' && SPG()) closeCard(); // 地上からでは、宇宙に浮かぶ地球は見えない
+        if (!$('goto').hidden) buildGoto();
+        updateTimeText(); refreshCard(); syncSpaceUI();
+        toast(SPG() ? `${PLACES[cfg.spSite].n}に立ったときの向きのまま、地面を消した空です。地平線より下の星も見えます` : '宇宙から見る空にもどりました。真上は天の北極、真下は天の南極です', 4800);
+    }));
+    s.addEventListener('change', () => { cfg.spSite = s.value; saveCfg(); updateTimeText(); refreshCard(); toast(`${PLACES[cfg.spSite].n}の空にしました（地面を消した空）`, 2600); });
+})();
 $('sMeteor').addEventListener('input', (e) => { cfg.meteor = +e.target.value; saveCfg(); syncUI(); });
 $('sStars').addEventListener('input', (e) => { cfg.stars = +e.target.value; saveCfg(); syncUI(); });
 $('sWarp').addEventListener('change', (e) => { cfg.warp = +e.target.value; saveCfg(); syncUI(); });
@@ -2069,7 +2320,7 @@ $('sDate').addEventListener('change', (e) => {
 });
 $('tNow').addEventListener('click', () => { shiftBase = null; simMs = Date.now(); speed = 1; live = true; ensureNight(); syncUI(); updateTimeText(); refreshCard(); });
 $('tTonight').addEventListener('click', () => { shiftBase = null; simMs = tonightMs(true); speed = 1; live = false; if (!ensureNight()) toast('今夜21時の空にしました'); syncUI(); updateTimeText(); refreshCard(); });
-function refreshCard() { if (selObj && S.M) { $('cPos').textContent = posText(selObj); $('cLook').disabled = !SP() && selObj.kind !== 'penguin' && selObj.kind !== 'bear' && altOf(dirAt(selObj, simMs)) < -2; } }
+function refreshCard() { if (selObj && S.M) { $('cPos').textContent = posText(selObj); $('cLook').disabled = !SP() && selObj.kind !== 'penguin' && selObj.kind !== 'bear' && selObj.kind !== 'ufo' && altOf(dirAt(selObj, simMs)) < -2; } }
 function updateTimeText() {
     { // 1行で出す。入りきらないときは、入るまで文字を小さくする
         const el = $('sTime'), s = fmtTime(simMs) + (live ? '：現在' : ''), w = el.clientWidth;
@@ -2090,6 +2341,46 @@ syncUI();
     else { $('startWhen').textContent = `${place().n}の、いまの夜空（${fmtTime(now)}）`; }
     if (ensureNight(true)) { const p = tzParts(simMs, place().tz); $('startWhen').textContent = `${place().n}はいま白夜で星が見えないため、冬（${p.month}月）の夜空から始めます`; }
 })();
+/* ---------------- 星とともに、365日のひとこと ----------------
+   3月1日を001として1日ずつ進む（春92・夏92・秋91・冬90の数が、3〜5月・6〜8月・9〜11月・12〜2月の日数とそろう）。
+   うるう年の2月29日は、2月28日と同じ365番。日付は使っている端末の日付 */
+const PHRASES = ["夜明け前の空にも、星は静かに瞬いています。始まりは、まだ見えないところから育つもの。","新しい季節の一番星を探すように、今日は小さな楽しみをひとつ見つけてみましょう。","春の星座が少しずつ西へ傾くように、景色はゆっくり変わります。急がなくても、季節は進んでいます。","まっさらな空に最初の星を見つけたら、それだけで夜が少し特別になる。小さな始まりを祝って。","まだ形にならない願いも、星の光のように長い道のりを旅しています。信じて育てていきましょう。","芽を出したばかりの希望は、誰かに見せなくても大丈夫。あなたの中で大切に育てればいいのです。","春の夜空は、冬の星と夏の星のあいだをつないでいます。変わり目にいる今も、ちゃんと道の途中です。","最初の一歩は小さくていい。星座も、ひとつひとつの光を結ぶところから始まります。","昨日まで見えなかった星に気づく夜があります。新しい自分も、そんなふうに見つかるのかもしれません。","何かを始めるのに、完璧な空模様はいりません。雲の切れ間から見える一つの星を頼りに。","春風に夜空が揺れるような日も、あなたの願いまで揺らがなくていい。大切なものを胸に置いて。","まだ遠い目標も、見上げるたびに少し近く感じられます。今日の一歩を、未来への目印にしましょう。","新しいページを開く日は、少し心細くて当たり前。星も暗い空があるからこそ見つかります。","春の星は控えめでも、確かな光を届けます。目立たない始まりにも、十分な価値があります。","変わることは、今までを否定することではありません。星座が季節ごとに移るように、次の景色へ。","まだ自信がなくても、好奇心が小さく光っているなら進めます。その光を消さないで。","新しい道の先が見えない夜は、足元を照らす星をひとつ探せばいい。遠くまで見通せなくても大丈夫。","春の空に星が戻るように、心にも楽しみが戻ってくる日があります。小さな兆しを見逃さずに。","始めたばかりのことは、比べるより育てる時間。あなたのペースで根を張らせていきましょう。","今日の決心が小さくても、その光は明日のあなたを導きます。始まりに大きさは関係ありません。","星にはそれぞれの軌道があります。誰かと同じ速さで進まなくても、あなたの道は続いています。","一番明るい星にならなくていい。あなたのいる場所を、あなたらしい光で照らせば十分です。","空の星を数える速さは人それぞれ。歩みの速さも同じです。自分のリズムを大切に。","遠くの星ばかり見て疲れたら、今夜は目の前の一つを見つめて。近くの喜びにも光があります。","誰かの満ちた夜と、自分の欠けた夜を比べなくていい。月にも星にも、それぞれの満ち方があります。","休んでいるように見える夜にも、星は空にあり続けます。立ち止まる時間も、あなたの歩みの一部です。","人より遅く見える道にも、あなたにしか見つけられない景色があります。焦らず進みましょう。","星座の形は、結ぶ線によって見え方が変わります。自分の歩みも、他人の物差しだけで決めないで。","今日は一歩進めなくても、昨日の自分を責めなくていい。空は、止まった夜にも広がっています。","小さな光には小さな光の役目があります。大きさではなく、そこにあることを大切に。","あなたの季節が来る時期は、誰かの暦とは違います。咲く時を、自分に許してあげましょう。","遠回りの道にも星は見えます。最短距離だけが、よい旅とは限りません。","今の自分にできる歩幅で十分。星も一晩で空を渡るのではなく、長い時間をかけて巡ります。","誰かの輝きに気づけるあなたの目は素敵です。その光を、自分を責める理由にしないで。","何も成し遂げていないような日にも、心は静かに育っています。見えない成長を信じて。","自分の星を探す夜は、ほかの星を消さなくていい。誰かの光とあなたの光は、ともに空にあれます。","一歩の幅を決めるのは、周りの期待ではなく今日のあなた。無理のない歩みを選びましょう。","空の広さに比べれば、進み方の違いはほんの小さなこと。自分の道を大切に歩いて。","星が見えない夜があっても、空から消えたわけではありません。見えない時間も、光はそこにあります。","迷いは、心が大切なものを探しているしるし。答えを急がず、今夜は星を眺めるだけでも。","雲が星を隠す夜は、空を見上げるのをやめてもいい。晴れたとき、また見つければいいのです。","勇気は大きな決断だけではありません。気になっていた扉を、少しだけ開けることから始まります。","暗い道で星をひとつ見つけたら、その光まで歩いてみる。次の一歩は、歩きながら見つかります。","不安があるまま進んでもいい。星明かりも、夜のすべてを照らすわけではありません。","答えが見つからない日は、問いを抱えたまま眠ってもいい。夜空は急いで結論を出しません。","雲の向こうに星があると知っているように、今は見えない可能性も、すぐに諦めなくていい。","小さな決断をひとつ重ねるたび、心に自分だけの星図が描かれていきます。","迷いながら選んだ道にも、あなたの意思が宿っています。選び直すことだってできます。","怖さが消えてからでなくても大丈夫。星のない夜に灯りを持って出るように、一歩を踏み出して。","うまくいかなかったことは、あなたの可能性の終わりではありません。夜空は一つの雲で閉じません。","心が曇る日は、無理に晴れたふりをしなくていい。雲の形も、夜の景色のひとつです。","今すぐ道を決められなくても大丈夫。星を見上げる時間が、心の向きを整えてくれることがあります。","小さな一歩は、誰にも気づかれなくていい。あなた自身が気づいていれば、それは確かな前進です。","流れ星を待つように、希望を待つ夜もあります。願いを忘れずにいることも、ひとつの勇気です。","失敗のあとに見上げる空は、昨日と同じ広さです。あなたの未来まで小さくなったわけではありません。","一度決めた道を変えてもいい。星を頼りに進む旅に、引き返すことも地図の一部です。","星は離れていても、同じ夜空をつくっています。離れた誰かとも、心のどこかでつながっているかもしれません。","誰かの言葉が夜道の灯りになることがあります。受け取った優しさを、今日は自分にも向けて。","星座は一つの光だけでは描けません。違う個性が集まるからこそ、生まれる形があります。","同じ空を見上げる人がいると思うだけで、夜は少しやわらかくなります。つながりを感じて。","あなたの何気ない一言が、誰かの夜を照らすこともあります。優しさは小さくても届きます。","出会いは流れ星のように突然訪れることも。心を少し開いて、思いがけない光を迎えましょう。","誰かと違う星を見ていても、同じ空の下にいます。違いを急いで埋めなくて大丈夫。","ひとりで見上げる星も、誰かと分かち合う星も美しい。心地よい距離でつながっていきましょう。","大切な人を思い出した夜は、その気持ちをそっと抱いて。距離があっても、想いは消えません。","誰かの光を見つけたら、素直に伝えてみましょう。褒め言葉は、夜空に増える星のようです。","一緒に歩く人が変わっても、あなたの旅が失われるわけではありません。出会いは道を豊かにします。","支え合うことは、同じ強さになることではありません。弱い日には、互いの灯りを借りればいい。","遠く離れた星の光が今届くように、昔もらった言葉が今日のあなたを支えることがあります。","誰かの話をゆっくり聞く夜に、星が一つ増えたような温かさが生まれます。","あなたを照らす人がいるように、あなたも誰かの道しるべになっています。気づかなくても。","一人で抱えきれない夜は、誰かに光を分けてもらっていい。頼ることもつながりの形です。","同じ星を見ても感じ方は違う。その違いを面白がれる関係を、大切に育てていきましょう。","言葉にできない気持ちも、そばにいることで伝わることがあります。静かな寄り添いも光です。","小さな光が集まって、夜空に天の川を描きます。今日できた小さな一歩を、どうか大切に。","春の夜に見つけた星を、明日の目印に。希望は遠くに置かず、今日の暮らしにひとつ灯して。","まだ遠い夢も、見上げ続けることで少しずつ輪郭を持ちはじめます。願いを手放さないで。","星の光はすぐには届かなくても、長い旅を続けています。あなたの努力にも、届く日があります。","何気ない日々の中に、未来へつながる光が隠れています。いつもの景色を少し違う目で見てみて。","今日のうれしかったことを一つ思い出して眠りましょう。その小さな光が、明日の心を温めます。","願いは大きくなくていい。心が少し軽くなる方向へ進むことも、立派な希望です。","夜空の星は互いに競いません。それぞれの光を重ねるように、自分のよさを育てていきましょう。","曇り空の向こうにも夜空は続いています。今日の重たさが、あなたの世界のすべてではありません。","ひとつの星を見つけるだけで、夜の印象は変わります。今日の中の小さな救いを探してみて。","できたことを数える夜にしましょう。小さな達成も、心に星を灯す大切な出来事です。","希望はいつも大きな声でやって来るとは限りません。静かな『もう少しやってみよう』を聞いて。","春の空に新しい星座を探すように、これからの自分に似合う楽しみを見つけていきましょう。","昨日の自分より少し優しくなれたなら、それも確かな成長です。目立たない光を誇って。","夜が長く感じるときも、空の向こうでは朝へ向かう時間が進んでいます。今は休みながら待ちましょう。","夢に届く道は一つではありません。星を結び直すように、方法を変えながら進んでいけます。","明日が少し楽しみになる予定をひとつ。小さな期待が、心に次の星をともします。","春の星空が夏へ受け渡されるように、今日の努力は未来のあなたへつながっています。","夏の星は、短い夜にも鮮やかに輝きます。限られた時間だからこそ、心が動くことを大切に。","夜空に大きく広がる天の川のように、あなたの可能性も思うより広いのかもしれません。","今日の元気が少しでも残っているなら、好きなことに使ってみて。心の光を育てる時間です。","星の光を見つけるには、目を慣らす時間が必要です。自分のよさに気づくにも、少し時間をかけて。","夏の夜風が頬をなでるように、気持ちをゆるめる瞬間を。元気は力を抜くことから戻る日もあります。","空いっぱいの星を一度に見なくていい。今夜、心に響く一つを見つけられたら十分です。","眩しい日差しのあとには、星を眺める静かな夜が来ます。がんばった自分に休む時間を贈りましょう。","心が弾むものに出会ったら、そのときめきを大切に。好奇心は人生を照らす小さな太陽です。","夏の大三角は三つの星で夜空を彩ります。あなたの中の三つの強みも、組み合わさって輝きます。","何かに夢中になる時間は、心の星明かり。役に立つかどうかより、好きという気持ちを大切に。","高く上がる花火のように、心が華やぐ瞬間を味わって。美しい時間は、長さだけでは測れません。","今日は少し大胆に、いつもと違う道を選んでみる。見慣れない空に、新しい星が見つかるかもしれません。","星を見上げる首を伸ばすように、視線を少し遠くへ。今だけではない未来の景色を思い描いて。","忙しさの中にも、夜空を見上げる数分を。心に風を通せば、また歩き出す力が戻ってきます。","明るい星が一つ見えた夜は、それだけでうれしい。今日の小さな喜びを、遠慮なく受け取って。","自分の中の熱を、誰かと比べて小さくしないで。あなたが夢中になれるものには意味があります。","夏の星座は堂々と空に広がります。あなたも今日は、自分の願いを少し大きく描いてみましょう。","笑い声の残る夜は、星まで近く感じます。心が明るくなる時間を、暮らしの中に増やして。","流れ星は一瞬でも、見上げた時間は心に残ります。胸が躍ることに出会ったら、その気持ちを信じて。","夜空へ手を伸ばすように、少し高い目標を掲げてみましょう。届くかどうかは、歩き始めてから考えて。","挑戦の前に不安がよぎるのは自然なこと。暗い空に目が慣れるように、少しずつ自信を育てればいい。","星座の線は、あとから人が結んだもの。あなたの挑戦にも、後になって見えてくる意味があります。","できるかどうかを考え続けるより、まず小さく試してみる。星を探す夜は、空を見上げることから。","失敗は願いを見失う理由にはなりません。流れ星を見逃しても、夜空は次の出会いを用意しています。","新しいことに踏み出す日は、心が揺れて当然。揺れながらでも前を向けた自分を認めましょう。","遠い星に届かなくても、歩いた道には景色が残ります。挑戦の価値は結果だけではありません。","誰かの期待を満たすためだけでなく、自分が見たい景色のために挑戦してみましょう。","一度でうまくいかなくても、軌道を調整すればいい。星の動きを観測するように、やり方を見直して。","怖さの向こうに、まだ知らない自分が待っています。小さな一歩で、その扉をたたいてみて。","目標が大きすぎる夜は、次にすることを一つだけ決めましょう。遠い星へも、一歩ずつ近づけます。","勇気はいつも胸を張る姿ではありません。震える手で続けることにも、確かな強さがあります。","周りの声が大きいときほど、自分の心の小さな光を確かめて。進む理由を自分の中に持っていて。","やり直しは失点ではなく、進み方を知る機会。星図を書き換えて、もう一度歩きましょう。","一歩踏み出した自分に、まず拍手を。結果が出る前にも、祝っていい瞬間があります。","目指す星が変わっても、旅の時間は無駄になりません。変化した願いも、あなたの本音の一部です。","挑戦できる日も、できない日もある。今日の自分に合う一歩を選ぶことが、長く続ける秘訣です。","星が見えないほど疲れた夜は、空を見上げなくてもいい。眠ることも、明日への大切な準備です。","夜空はいつも輝いているように見えても、見えない星もあります。元気に見えない日があっていい。","夏の夜に涼しい風を待つように、心にも休む余白をつくりましょう。急がない時間が力を戻します。","頑張り続けなくても、あなたの価値は変わりません。星は休みの日を報告しなくても、空にあります。","今日は何も進まなかったと思う夜も、体と心は明日のために整っています。休息を責めないで。","強い光を浴び続けると、星のかすかな輝きは見えにくくなります。静かな場所で心を休ませて。","疲れたら、目標から少し離れても大丈夫。星を眺める距離を変えると、見え方も変わります。","ひと晩で元気にならなくてもいい。夜が少しずつ明けるように、回復にも自分の時間があります。","頑張れない自分を責めるより、何に疲れたのかを聞いてみて。心の声にも耳を澄ませましょう。","予定を一つ減らしたら、空を見上げる時間が生まれるかもしれません。余白は心の味方です。","何もしない時間は、空白ではありません。星を待つ夜のように、静けさそのものが豊かさになります。","明るく振る舞えない日には、無理に笑わなくていい。月のない夜にも、夜空はそこにあります。","休むことを後回しにしないで。あなたの心身は、夢を追うための大切な居場所です。","疲れた夜には、遠くの星より温かい飲み物を。今必要な小さな優しさを、自分に渡しましょう。","頑張る日と休む日を繰り返しながら、季節は巡ります。どちらの日も、あなたの人生です。","今夜は星を数える代わりに、ゆっくり息を数えて。心が静まるまで、自分を急かさないで。","立ち止まる時間は、道をあきらめた証拠ではありません。次に進むための呼吸を整えています。","眠る前に一つ、自分をねぎらう言葉を。今日を生きたあなたに、やさしい夜を。","流れ星を探す子どものように、理由のないワクワクを大事にしましょう。心が弾むことに意味があります。","知らない星の名前を覚えるように、新しいことを一つ知るだけで世界は少し広がります。","いつもの帰り道で空を見上げてみて。見慣れた街にも、まだ気づいていない光があります。","遠い宇宙を想像する夜は、日々の悩みから少し自由になれます。想像力に翼をあげましょう。","正解を探すだけでなく、面白がることも忘れずに。星空は、眺めるだけでも十分楽しいのです。","予定外の寄り道が、忘れられない景色につながることがあります。今日は少しだけ冒険を。","小さな発見を誰かに話したくなったら、それは心が動いた証拠。喜びを言葉にしてみましょう。","星の名前を知らなくても、美しいと感じる心があればいい。楽しむために資格はいりません。","大人になっても、夜空に願いをかけていい。夢を見る心に年齢制限はありません。","いつもと違う音楽、道、景色をひとつ選んで。日常に小さな流れ星を呼び込みましょう。","好奇心は、心の中で燃える小さな灯火。消えかけたら、新しい景色に触れてみて。","星を見つけたときの『あった』という喜びを忘れずに。小さな発見が一日を明るくします。","遠くへ行けない日も、想像の翼で宇宙を旅できます。心の世界はいつでも広げられます。","何の役に立つか分からない好きなことを、ひとつ残しておきましょう。人生に遊びの光を。","思いがけない出会いは、予定表の外に隠れているもの。少し余白を残して出かけてみて。","夜空を見上げて『きれいだな』と思えたなら、それだけで今日に一つの宝物ができました。","流れ星を見逃しても、空を見上げた時間は残ります。結果より、心が動いた瞬間を大切に。","小さな不思議に気づける心を、どうか守って。世界には、まだ知らない光がたくさんあります。","いつもと違う角度から空を見ると、星の並びも変わって見えます。考え方も、ときには柔らかく。","誰かと見上げた星空は、星の数以上の思い出になります。何気ない時間を分かち合いましょう。","あなたの笑顔が誰かの夏の夜を明るくすることがあります。気負わず、自然な温かさを届けて。","一人では気づかなかった星を、誰かが教えてくれる夜があります。人との違いは世界を広げます。","感謝を伝えるなら、今夜のうちに。短い言葉でも、相手の心に小さな灯りがともります。","誰かの夢を応援することは、その人の空に星を一つ見つけること。素直な拍手を送りましょう。","離れて暮らす人も、同じ月や星を見ているかもしれません。空を通じて、心を寄せてみて。","話を聞いてもらえた夜の安心を、覚えておきましょう。次はあなたが誰かの聞き手になれるかもしれません。","人の輝きは、あなたの光を奪いません。誰かを祝福できる心も、あなたの大切な明るさです。","同じ景色を見ても感想は違う。その違いを楽しめる相手と、ゆっくり関係を育てていきましょう。","心細い夜は、遠慮せず『少し話したい』と伝えていい。助けを求める声も、大切な光です。","優しさを受け取ったら、ありがとうを返してみて。光は分け合うほど、心の中で広がります。","誰かと比べるためではなく、一緒に喜ぶために空を見上げる。そんな関係を大切に。","いつも支えてくれる人に、今日はあなたから小さな星を贈るような言葉を。","近くにいなくても、思い出す人がいる。それは、あなたの夜を照らしてきた大切な光です。","気持ちがすれ違う日も、関係のすべてが曇ったわけではありません。晴れるまで少し距離を置いても。","誰かの弱さを知ったとき、そっと寄り添える人でありたい。強さは、優しさの中にもあります。","一緒に笑った時間は、夜空の星のように記憶に残ります。今日の楽しい瞬間を心にしまって。","あなたを大切に思う人の存在を、忙しさの中で見失わないで。つながりは心の道しるべです。","人の光を見つけるように、自分の中の優しさも見つけて。あなたもこの空をつくる一人です。","秋の夜空に星が冴えるように、積み重ねた日々の意味が見えてくることがあります。自分の歩みを認めて。","大きな成果だけが実りではありません。続けたこと、耐えたこと、学んだこともあなたの収穫です。","今年ここまで歩いてきた自分に、ありがとうを。夜空を彩る星のように、小さな努力が重なっています。","誰にも見えないところで育てた思いが、いつか実を結ぶことがあります。今日も丁寧に育てていきましょう。","豊かな夜空は、星の一つひとつでできています。暮らしの小さな幸せを数えてみて。","うまくいったことだけでなく、乗り越えたことにも目を向けて。あなたは思う以上に歩いてきました。","実りの季節に、心にも感謝を収穫しましょう。そばにあるものの温かさを、あらためて感じて。","当たり前に見える毎日も、星の光のように遠くから届いた贈り物かもしれません。","誰かの助けで今日を迎えたなら、そのつながりを大切に。感謝は心をあたためる灯りです。","小さな成功を『これくらい』と片づけないで。あなたが重ねた時間には、ちゃんと価値があります。","秋の夜長に、一年のうれしかったことを三つ思い出して。心の星座が少し明るく見えてきます。","実ったものを分け合うように、あなたが得た知恵や優しさを誰かに手渡してみましょう。","ここまで来られた理由は、一つではないはず。支えてくれた人や偶然にも、そっと感謝を。","成果が目に見えない時期にも、根は深く伸びています。見えない努力を自分だけは知っていて。","今ある幸せに気づくことは、夢をあきらめることではありません。満たされながら、次を望んでいい。","長く続けてきたことに、静かな誇りを持って。星の光のように、積み重ねは時を超えて残ります。","今日の食卓や帰り道に、小さな豊かさを見つけて。幸せは遠い場所だけにあるのではありません。","できなかったことより、できたことを一つ多く数える夜に。自分への評価を少し優しくしましょう。","秋の星を見上げるように、少し離れて自分の一年を眺めてみましょう。近くでは見えない形があります。","過ぎた時間は戻らなくても、そこから受け取ったものはこれからを照らします。経験を味方に。","失敗を思い返す夜は、その出来事から学んだことも一緒に見つめて。痛みだけを残さなくていい。","あのときの自分には、あのときの精いっぱいがありました。今の視点だけで過去を責めないで。","星座は季節ごとに姿を変えます。以前の自分と違っていても、それは自然な成長です。","立ち止まって振り返ると、遠回りだと思った道にも大切な出会いがあったと気づくかもしれません。","心に残る言葉を一つ選び、これからの道しるべに。過去の経験は未来へ持っていける光です。","できなかった理由を責めるより、次にできる工夫を探してみましょう。振り返りは自分を裁くためではありません。","思い描いた通りでなくても、歩いた道には意味があります。今の自分から見える景色を大切に。","昔の夢が変わっていたら、それも大切な発見です。心の星図は、何度描き直してもかまいません。","気づかないうちに身についた力を、今日は一つ見つけてみて。成長は静かに進むこともあります。","後悔が浮かぶ夜は、次に同じ場面が来たらどうしたいかを考えて。過去を未来の知恵に変えて。","誰かの評価だけで、自分の一年を決めないで。あなた自身が知っている努力にも耳を傾けましょう。","星を観測するように、自分の気持ちをそのまま眺めてみる。良し悪しを決めず、気づくことから。","昔より少し柔らかくなれたなら、それも立派な変化です。強くなることだけが成長ではありません。","あの日の涙が、今の優しさにつながっているかもしれません。経験の意味は、後から育つことがあります。","一年の途中で目標を変えてもいい。振り返ることは、これからの方角を整える時間です。","よく頑張った日も、うまくできなかった日も、同じあなたの時間。どちらも大切に抱いて。","葉が枝を離れるように、役目を終えたものを手放してもいい。空いた場所に、新しい光が入ります。","終わりは、すべてが失われることではありません。季節が巡るように、形を変えて続くものもあります。","もう合わなくなった考え方を、無理に抱え続けなくていい。自分に合う星図へ描き替えましょう。","手放すことは忘れることではありません。大切だった時間を認めて、次の景色へ向かうことです。","秋の空が澄んでいくように、心の荷物を一つ下ろしてみましょう。全部を持って歩かなくていい。","変化が怖いのは、守りたいものがあるから。大切なものを胸に、少しずつ新しい季節へ。","役目を終えた星座の線をほどくように、古い思い込みを見直してもいい。空そのものは広いままです。","誰かの期待に応え続けて疲れたら、自分の願いを確かめて。あなたの人生の空はあなたのものです。","過ぎ去った季節を惜しむ気持ちも大切に。別れを感じる心は、それだけ愛した証です。","変わることに迷ったら、今の自分を楽にする選択を考えてみて。無理を続けることだけが誠実さではありません。","もう戻らない時間を責めるより、残された夜を大切に。これからの景色は、まだ描けます。","一つの扉を閉じるとき、空まで閉じるわけではありません。別の場所から見える星もあります。","誰かと同じ夢を見続けなくてもいい。別々の空を歩くことが、互いを大切にする形かもしれません。","心に残る痛みを、今日すべて解こうとしなくていい。少しずつ手をゆるめていきましょう。","古い自分を否定せず、今の自分に合う選択を。過去の星も、今夜の空の一部です。","変わらないものを守るために、変えるものがあってもいい。大切な光を見失わないように。","何かを終えた自分に、空白を許して。次の願いが芽生えるまで、静かな時間を過ごしましょう。","手放したあとに寂しさが残っても、それは間違いの証拠ではありません。心が慣れる時間を待って。","秋の夜空は、星と星のあいだの暗さまで美しく見せます。何もないように見える時間にも意味があります。","静かな夜にだけ聞こえる心の声があります。忙しさを少し止めて、自分の本音を迎えましょう。","夜が長くなる季節は、考えごとにもゆっくり向き合える季節。急いで答えを出さなくていい。","星の間に広がる暗闇は、光を引き立てる余白です。あなたの暮らしにも、何もしない余白を。","人と会わない夜があっても、あなたの価値は変わりません。一人の時間を心の居場所にして。","秋風が木々を揺らす音を聞くように、今日は静かなものに心を預けてみましょう。","言葉にできない気持ちは、無理に説明しなくてもいい。夜空の広さに、そっと置いてみて。","静けさは寂しさだけではありません。自分の輪郭を取り戻すための、やさしい場所にもなります。","星を見つけるには暗さも必要です。今の静かな時間が、あなたの大切な光を見せてくれるかもしれません。","考えすぎて眠れない夜は、答えを明日に預けて。夜空も、朝までにすべてを語りません。","遠くの星を眺めるだけで、悩みとの距離が少し変わることがあります。視線を広い空へ向けて。","自分のためだけに灯す時間をつくりましょう。誰かに見せない静かな喜びも、大切な宝物です。","秋の夜長に、好きな本や音楽と過ごす。心を満たす小さな習慣が、日々を支えてくれます。","すぐに返信しない夜があってもいい。自分の心に戻る時間を、遠慮なく確保しましょう。","静かな時間に浮かぶ寂しさも、追い払わずに眺めてみて。感情は、気づいてもらうと少し和らぎます。","夜空の深さを見つめるように、自分の内側にもゆっくり目を向けて。急がない対話を大切に。","今日は少し早く灯りを落として、長い夜を味方に。休むことから明日の力が生まれます。","静かな夜にも、星はそれぞれの場所で輝いています。あなたも今いる場所で、あなたらしくいて。","冬の星座が昇るころ、空は次の季節を迎える準備をします。あなたも少しずつ整えていけばいい。","明日のために今日できることは、小さくてかまいません。机を整える、早く眠る、それも前進です。","目標を見直す夜にしましょう。今の自分に合う願いへ、星図を描き直してもいいのです。","これまでの経験を荷物ではなく道具として持っていく。過去は、これからを照らす知恵になります。","未来の自分に手紙を書くように、明日の楽しみを一つ決めて眠りましょう。","焦って準備を終えなくてもいい。星が季節を渡すように、整える時間にも順番があります。","できることを一つ決めたら、あとは夜に預けて。明日は明日の光で始めればいい。","今の自分に必要なものと、もう必要でないものを分けてみる。身軽な心で次の季節へ。","今日の小さな習慣が、未来の自分を助けます。目立たない準備も、星のように確かです。","少し先の景色を思い浮かべて、心が温かくなる方へ一歩。希望は、準備の中にも宿ります。","明日が不確かでも、今夜できることはあります。自分をいたわり、眠り、朝を迎えること。","新しい季節を迎える前に、ここまでの自分をねぎらって。よく歩いてきたことを忘れないで。","夜空の星を頼りに旅支度をするように、心の中に大切な言葉を一つ持っていきましょう。","未来を決めきれないままでも、準備は始められます。まずは今日の暮らしを整えて。","今日できたことを明日へつなぐ。小さな積み重ねが、遠い星へ向かう道になります。","次の季節に持っていきたいものを、一つ選んでみて。好きな気持ち、学び、誰かへの感謝。","準備が整うまで待たなくてもいい。歩きながら見えてくる星もあります。","今夜の静けさを明日への力に変えて。あなたの次の一歩は、もう心の中で始まっています。","一年の終わりが近づいても、物語は続いています。今日を閉じることは、明日を迎える支度です。","冬の星がくっきり見えるのは、空気が澄んでいるから。静かな時間も、次へ向かう心を整えてくれます。","寒い夜は、星を探す前に温かくして。自分をいたわることを、何より先にしていいのです。","冬の夜空は深く静かです。何も急がない時間の中で、心に必要なものが見えてくることがあります。","今日は頑張るより、温める日。体を休め、心をゆるめることも大切な一歩です。","雪が音を包む夜のように、周りの声から少し離れてみましょう。静けさがあなたを守ることもあります。","星が凍える空に見えても、その光は温度を競いません。強く見せなくても、あなたはあなたのままでいい。","休みたい夜も、ちゃんと光はそこにあります。何もできない日にも、あなたの価値は変わりません。","長い夜には、短い休息を何度重ねてもいい。回復は一度に終わらなくて大丈夫です。","温かな明かりのそばで、今日の自分をねぎらいましょう。星空の下にも、帰れる場所があります。","静かな夜に、呼吸をゆっくり整えて。今ここにいることだけで、十分な夜もあります。","心が凍えそうなときは、無理に前を向かなくていい。まず温まり、力が戻るのを待ちましょう。","何も進まない冬の日にも、季節は次へ向かっています。あなたの内側にも、見えない準備があります。","夜の長さを味方にして、いつもより早く休んでみる。眠りは明日への静かな贈り物です。","星を見上げる余裕がない日は、窓辺の灯りを眺めるだけでも。美しさは身近な場所にもあります。","心の中の予定を少し減らして、余白をつくりましょう。静けさは空っぽではなく、回復の場所です。","今日は何もしなかった、ではなく、今日は休んだ。そんなふうに一日を呼び直してみて。","冬の空に浮かぶ星のように、静かにそこにいるだけでも十分な存在です。自分を急かさないで。","眠れない夜は、眠ろうと頑張りすぎず、体を楽にして。夜が明けるまで、自分に優しく。","ひとりの夜に星を見上げると、同じ空を見ている誰かを思い出すことがあります。あなたは孤立していません。","寂しさを感じる夜は、心がつながりを求めているのかもしれません。誰かに声をかけてもいいのです。","遠い星の光が長い時間を越えて届くように、昔もらった優しさが今のあなたを温めることがあります。","冬の窓に灯る明かりを見ると、帰る場所の温かさを思います。あなたにも安らげる場所がありますように。","誰かと過ごさない夜があっても、寂しさを恥じなくていい。心の声を大切に聞いてあげましょう。","同じ空の下にいる人を思い浮かべて。距離があっても、気にかける気持ちは消えません。","言葉が見つからないときは、『元気？』の一言から。小さな連絡が、心の窓を開くことがあります。","誰かに頼ることは、弱さではありません。寒い夜に火を分けてもらうように、支えを受け取って。","そばにいる人の温かさに気づいたら、そっと伝えてみましょう。ぬくもりは言葉にすると深まります。","一人で過ごす時間も、誰かと過ごす時間も、どちらも大切。今の心が求める方を選んでいい。","あなたの存在を思い出している人が、どこかにいるかもしれません。今夜は自分を大切に扱って。","心細さを抱えたままでも、夜は越えられます。今夜できる小さな安心を一つ見つけましょう。","誰かの弱音を受け止めるように、自分の弱音にも居場所をつくって。優しさは自分にも向けていい。","温かい飲み物、やわらかな毛布、好きな音楽。小さなぬくもりを集めて、今夜を過ごしましょう。","会えない人を思う夜は、その人と過ごした時間を大切に抱いて。思い出も心を照らす光です。","誰かと同じ気持ちになれなくても、寄り添うことはできます。違いを抱えたまま、そばにいていい。","自分を気にかける人が思い浮かばない夜にも、あなた自身があなたの味方でいてください。","小さな親切を受け取ったら、疑わずに温かさを感じて。優しさを受け取ることも大切な力です。","冬の星が澄んで見える夜のように、苦しい時間のあとで自分の強さに気づくことがあります。","傷ついた心を急いで元に戻さなくていい。癒える速さは人それぞれ、あなたの時間で大丈夫です。","何度も立ち止まりながらここまで来た。それだけで、あなたには確かな粘り強さがあります。","星は雲に隠れても、光を失ったわけではありません。今は輝けないと感じても、自分を見捨てないで。","昨日より少しだけ心が軽いなら、それを回復のしるしとして受け取って。小さな変化を喜びましょう。","強さとは、何も感じないことではありません。感じながら、自分を守る選択をすることでもあります。","うまく笑えない日が続いても、あなたの未来が閉じたわけではありません。今は休みながら進めばいい。","過ぎた嵐のあとに星が見えるように、つらい経験のあとにも新しい景色が開くことがあります。","自分を責める声が大きい夜は、信頼する人に話してみて。別の視点が心の空を広げてくれます。","できなかったことより、今日を越えたことを認めて。小さな生存の積み重ねも、立派な強さです。","涙が出る夜は、心が少しずつ動いているのかもしれません。無理に止めず、やさしく受け止めて。","回復はまっすぐな道ではありません。晴れたり曇ったりしながら、それでも少しずつ進んでいきます。","今は遠くの目標が見えなくても、今日を穏やかに終えることを目標にしていい。","自分を守るために距離を取ることも、前へ進むための勇気です。心の安全を大切に。","過去の自分に『よく耐えたね』と声をかけて。あの夜を越えたあなたを、今夜のあなたが抱きしめて。","一度失った自信も、小さな約束を守ることで戻ってきます。今日は自分との約束を一つだけ。","冬の木々が春を急がないように、心にも回復の季節があります。自分の時を信じて。","立ち直ることを急がず、まず自分をいたわる。やさしさは、再び歩くための土台になります。","朝日が昇ると星は見えなくなるけれど、次の夜にはまた迎えてくれます。何度でも、やり直していい。","冬の空に一つ星を見つけたら、今日の希望も一つ見つけてみましょう。小さくてかまいません。","長い夜にも終わりは訪れます。今は見えなくても、朝へ向かう時間は静かに進んでいます。","希望は遠くの大きな光だけではありません。明日飲みたいもの、会いたい人、その一つから始まります。","星の光が暗闇を消し去るのではなく、そこに道をつくるように。小さな希望を頼りに進めばいい。","今日うまくいかなかったことが、明日のすべてを決めるわけではありません。夜ごとに空は新しく見えます。","未来を信じきれない夜は、明日の自分に小さな楽しみを残して。希望は約束の形でも育ちます。","一番暗い時間にも、星は空にあります。今の気持ちだけで、これからを決めつけないで。","願いがすぐに叶わなくても、願った自分を大切に。心が向いた方向には、意味があります。","小さな灯りを消さずにいれば、次に進む道を見つけられる日が来ます。今日はその光を守って。","明るい未来を想像できないときは、穏やかな明日を願うだけでいい。希望の形は自由です。","雪の下で春を待つ種のように、あなたの中にもまだ見えない可能性が眠っています。","今夜の空に星が一つしかなくても、空の広さは変わりません。可能性を一つに決めなくていい。","これから出会う景色は、まだ一つも失われていません。未来には、知らない喜びが待っています。","願いを口にするのが怖いときは、心の中でそっと唱えて。小さな希望にも居場所をつくりましょう。","明日が少し違う日になる可能性を、ほんの少しだけ残して眠りましょう。それで十分な夜もあります。","冬の星空は、春の訪れを急かしません。希望を持ちながら、今の季節も大切に過ごして。","あなたの物語は、今日のページで終わりません。次の一行を書く力を、今夜はゆっくり蓄えて。","夜明け前の星は、朝が来ることを知っているように静かです。あなたも焦らず、次の一日を迎えて。","一年の終わりも、新しい始まりの入り口です。ここまでの歩みを抱いて、次の空を見上げましょう。","昨日の自分にできなかったことを、今日の自分が少し試してみる。それだけで新しい一日になります。","星が季節ごとに巡るように、人生にも始まり直す時があります。遅すぎることはありません。","新しい朝を迎える前に、今夜の自分をねぎらいましょう。ここまで歩いてきたことが何よりの証です。","これからの道に必要なのは、完璧な地図ではなく、進みながら見つける一つの光かもしれません。","朝の光に星が隠れても、星の価値がなくなるわけではありません。役割や見え方が変わるだけです。","今日の終わりに、明日大切にしたいことを一つ決めて。小さな意図が、新しい一日の道しるべになります。","何度でも始められることを忘れないで。夜空が毎晩違う表情を見せるように、あなたにも新しい日が来ます。","過去を消さずに、未来へ進んでいい。星の光のように、これまでの経験もあなたの一部です。","新しい目標を決める前に、どんな気持ちで日々を過ごしたいか考えてみましょう。心の方角を大切に。","明日への希望が小さくても、その光に目を向けて。歩き出す力は、静かな願いから生まれます。","いつか振り返ったとき、今日の小さな決意が大切な始まりだったと思えるかもしれません。","星を見上げた夜の気持ちを、明日の暮らしに一つ持っていきましょう。美しいと思う心を忘れずに。","新しい年も、新しい月も、今日の続きから始まります。無理に生まれ変わらず、一歩ずつでいい。","あなたの光は、誰かと同じである必要はありません。これからも自分らしい明るさを育てていきましょう。","長い夜を越えたあなたへ。次の朝には、少し違う風が吹くかもしれません。窓を開けて迎えて。","空に星が見えない朝にも、星のある宇宙は続いています。見えない希望を抱いて、今日を始めましょう。"];
+const PHRASE_SECS = [[1, "春", "はじまりの光"], [21, "春", "自分の歩幅で"], [39, "春", "迷いの夜と小さな勇気"], [57, "春", "出会いとつながり"], [75, "春", "希望を育てる"], [93, "夏", "光とエネルギー"], [111, "夏", "挑戦する勇気"], [129, "夏", "休むことも大切に"], [147, "夏", "好奇心と遊び心"], [166, "夏", "人との光を分かち合う"], [185, "秋", "実りと感謝"], [203, "秋", "振り返りと気づき"], [221, "秋", "手放すこと、変わること"], [239, "秋", "深まる夜と静けさ"], [257, "秋", "明日への準備"], [276, "冬", "静けさと休息"], [294, "冬", "孤独とぬくもり"], [312, "冬", "強さと回復"], [330, "冬", "希望を灯す"], [348, "冬", "新しい夜明けへ"]]; // [始まりの番号, 季節, 小見出し]
+const MLEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MORDER = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
+function phraseNo(d) { // 日付 → 番号（1〜365）
+    const m = d.getMonth() + 1, day = d.getDate();
+    if (m === 2 && day === 29) return 365;
+    let n = 0; for (const mm of MORDER) { if (mm === m) return n + day; n += MLEN[mm - 1]; }
+    return 1;
+}
+function phraseDate(n) { // 番号 → 「12月16日」
+    for (const mm of MORDER) { const L = MLEN[mm - 1]; if (n <= L) return `${mm}月${n}日`; n -= L; }
+    return '2月28日';
+}
+function phraseInfo(n) {
+    let s = PHRASE_SECS[0]; for (const x of PHRASE_SECS) if (x[0] <= n) s = x;
+    return { n, text: PHRASES[n - 1], date: phraseDate(n), season: s[1], theme: s[2] };
+}
+function fillPhrase(metaEl, textEl, n, today) { // 「。」ごとに改行して入れる
+    const p = phraseInfo(n);
+    metaEl.textContent = `${today ? '今日' : p.date}のひとこと · ${p.season}「${p.theme}」`;
+    textEl.replaceChildren(...p.text.match(/[^。！？]+[。！？]?/g).map((s) => { const e = document.createElement('span'); e.textContent = s; return e; }));
+    return p;
+}
+const quote = { today: phraseNo(new Date()), cur: 0 };
+function showQuote(n, first) {
+    const meta = $('qMeta'), text = $('qText'), today = n === quote.today;
+    const put = () => { const p = fillPhrase(meta, text, n, today); meta.insertAdjacentHTML('beforeend', '<span class="again" aria-hidden="true">↻</span>'); $('quote').setAttribute('aria-label', `${today ? '今日' : p.date}のひとこと。${p.text}　押すと、別の日の言葉に変わります`); };
+    quote.cur = n;
+    if (first || REDUCE) { put(); return; }
+    const q = $('quote'), out = q.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = () => { put(); out.cancel(); q.animate([{ opacity: 0, filter: 'blur(3px)', transform: 'translateY(4px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
+}
+showQuote(quote.today, true);
+$('quote').addEventListener('click', () => { // 別の日の言葉（今と同じ番号にはしない）
+    let n; do { n = 1 + Math.floor(Math.random() * 365); } while (n === quote.cur);
+    showQuote(n);
+});
 $('go').addEventListener('click', () => {
     started = true; $('start').hidden = true; $('panel').hidden = false; $('mapctl').hidden = false; $('hudTop').hidden = false; $('low').hidden = false; setSnap(rail.snap); railClass(); resize();
     if (MOBILE) $('hint').textContent = '左の親指で歩く（前へ倒しきると走る）· 右側をなぞって見回す · 2本指で拡大 · 星座をタップで解説';
@@ -2103,9 +2394,12 @@ $('go').addEventListener('click', () => {
 const SHEET_MQ = matchMedia('(max-width:820px),(max-height:500px) and (pointer:coarse)');
 const SHEET = () => SHEET_MQ.matches;
 const UI_KEY = 'StarryNightWalkPanel:v1:ui';
+const secOpen = { psSky: false, psReset: false }; // 開け閉めできる見出しの状態（最初は閉じておき、開いたら次からも開いたまま）
+try { const u = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); if (u && u.open) for (const k in secOpen) if (typeof u.open[k] === 'boolean') secOpen[k] = u.open[k]; } catch (e) { }
+for (const k in secOpen) { const d = $(k); d.open = secOpen[k]; d.addEventListener('toggle', () => { secOpen[k] = d.open; saveUI(); }); }
 const rail = { folded: true, snap: -1, teleLayout: false, teleOn: false };
 function railClass() { document.body.classList.toggle('rail-open', started && !SHEET() && !rail.folded); }
-function saveUI() { try { localStorage.setItem(UI_KEY, JSON.stringify({ folded: rail.folded })); } catch (e) { } }
+function saveUI() { try { localStorage.setItem(UI_KEY, JSON.stringify({ folded: rail.folded, open: secOpen })); } catch (e) { } }
 // PCで景色を描き始める位置（パネルの右端＋すき間）
 function railVX() {
     if (!started || SHEET() || rail.folded || !rail.teleOn) return 0; // ふだんは景色をパネルの後ろまで描く（パネルは透けて見える）
@@ -2128,6 +2422,7 @@ function setSnap(n) {
     $('bSet').setAttribute('aria-expanded', SHEET() ? (rail.snap >= 1 ? 'true' : 'false') : (rail.folded ? 'false' : 'true'));
     const el = $('panel');
     el.dataset.snap = String(rail.snap);
+    if ($('toast').classList.contains('on')) placeToast();
     if (SHEET()) el.style.height = snapPx(rail.snap) + 'px'; else el.style.height = '';
 }
 (function () { // つまみを上下にドラッグ。軽くタップすると 見出し⇄半分
@@ -2183,6 +2478,9 @@ function railTele(on) {
 // 0.4秒ごと：シートの見出しと方位の針
 function syncSpaceUI() {
     const on = SP();
+    $('spRow').hidden = !on; $('spSiteRow').hidden = !SPG();
+    document.querySelectorAll('#spRow button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sv === cfg.spView ? 'true' : 'false'));
+    if ($('sSpSite').value !== cfg.spSite) $('sSpSite').value = cfg.spSite;
     document.body.classList.toggle('space', on);
     $('bFind').hidden = !on; document.querySelector('#teleSec .snote').hidden = !on;
     document.querySelector('#teleSec .lab').textContent = on ? '天体を探す' : '望遠鏡';
@@ -2235,7 +2533,7 @@ function setGyro(on) {
     gyro.on = on; gyro.got = false; gyro.comp = null;
     if (gyro.ev) { removeEventListener(gyro.ev, onOrient); gyro.ev = null; }
     if (on) { gyro.ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; addEventListener(gyro.ev, onOrient); }
-    $('bGyro').setAttribute('aria-pressed', on ? 'true' : 'false'); $('bGyro').textContent = on ? '傾き：オン' : '傾けて見回す';
+    $('bGyro').setAttribute('aria-pressed', on ? 'true' : 'false'); $('bGyro').title = on ? '傾けて見回す：オン' : '傾けて見回す';
 }
 if (MOBILE && 'DeviceOrientationEvent' in window) $('bGyro').hidden = false;
 $('bGyro').addEventListener('click', async () => {
@@ -2360,7 +2658,7 @@ function galilean(ms) {
 const TEL = { x: DECK.x + 0.2, z: DECK.z - 2.2 }; // 星見台の望遠鏡の位置（objects の望遠鏡と同じ）
 const POWERS = [{ n: '低倍率', x: 20, tf: 2.5 }, { n: '中倍率', x: 80, tf: 0.62 }, { n: '高倍率', x: 500, tf: 0.1 }]; // 実視界（度）
 const tele = { on: false, pow: 1, vivid: false, track: null, slew: false, saved: null, near: false, hinted: false, cap: null };
-let PS = [], GAL = [];
+let PS = [], GAL = [], SAT = [], OM = [];
 const DSO_TYPE = { galaxy: ['銀河', 0], open: ['散開星団', 1], globular: ['球状星団', 2], nebula: ['散光星雲', 3], planetary: ['惑星状星雲', 4], dark: ['暗黒星雲', 5] };
 DSO.forEach((d) => {
     d.v = radecVec(d.ra, d.dec);
@@ -2394,18 +2692,24 @@ function dirAt(obj, ms) {
         case 'moon': return now ? S.moon : moonDirAt(ms, mt.A);
         case 'earth': return S.earthW || [0, -1, 0];
         case 'gal': return galDir(obj.i);
+        case 'sat': return satDir(obj.i);
+        case 'om': return omDir(obj.i);
         case 'sun': { if (now) return S.sun; const su = sunEquatorial(julian(ms)); return m3v(mt.A, [Math.cos(su.dec) * Math.cos(su.ra), Math.cos(su.dec) * Math.sin(su.ra), Math.sin(su.dec)]); }
         case 'bear': return BEARS[obj.i] ? bearDir(BEARS[obj.i]) : [0, 0, -1];
+        case 'ufo': return hv(UFO.alt, UFO.az);
         case 'penguin': { const p = PENG[obj.i]; return p ? norm3([p.x - cam.eye[0], H(p.x, p.z) + 0.4 - cam.eye[1], p.z - cam.eye[2]]) : [0, 0, -1]; }
     }
     return [0, 1, 0];
 }
 function nameOf(obj) {
+    if (obj.kind === 'ufo') return '謎の光';
     if (obj.kind === 'con') return CON[obj.i].n;
     if (obj.kind === 'moon') return '月';
     if (obj.kind === 'sun') return '太陽';
     if (obj.kind === 'earth') return '地球';
     if (obj.kind === 'gal') return GAL_INFO[obj.i].n;
+    if (obj.kind === 'sat') return SAT_INFO[obj.i].n;
+    if (obj.kind === 'om') return OM_INFO[obj.i].n;
     if (obj.kind === 'penguin') return 'アデリーペンギン';
     if (obj.kind === 'bear') return BEARS[obj.i] && BEARS[obj.i].mom >= 0 ? 'ホッキョクグマ（子ぐま）' : 'ホッキョクグマ';
     if (obj.kind === 'planet') return PLANETS[obj.i].n;
@@ -2413,6 +2717,7 @@ function nameOf(obj) {
     const d = DSO[obj.i]; return d.c === d.n || d.n.indexOf(d.c) === 0 ? d.n : `${d.c} ${d.n}`;
 }
 function infoOf(obj) {
+    if (obj.kind === 'ufo') return { name: '謎の光', en: '', view: '', tabs: { t: '？？？' } };
     if (obj.kind === 'con') { const c = CON[obj.i]; return { name: c.n, en: c.e, view: c.v, tabs: { t: c.t, m: c.m, f: c.f }, stars: c.k }; }
     if (obj.kind === 'bear') { const b = BEARS[obj.i], d = b ? Math.round(Math.hypot(b.x - cam.eye[0], b.z - cam.eye[2])) : 0; return { name: nameOf(obj), en: 'Polar bear', view: `ここから約${d}m · ${b && b.lie > 0.5 ? '寝そべっています' : b && b.st === 'sniff' ? 'においをかいでいます' : '歩いています'}`, tabs: { t: BEAR_TEXT } }; }
     if (obj.kind === 'penguin') return { name: 'アデリーペンギン', en: 'Adélie penguin', view: '体長 約70cm · 南極大陸の沿岸', tabs: { t: PENG_TEXT } };
@@ -2422,6 +2727,8 @@ function infoOf(obj) {
         const ll = `${lat >= 0 ? '北緯' : '南緯'}${Math.abs(Math.round(lat))}°・${lon >= 0 ? '東経' : '西経'}${Math.abs(Math.round(lon))}°`;
         return { name: '地球', en: 'Earth', view: `直径 12,742km · 光っている部分 ${Math.round((1 + Math.cos(EARTH_PH)) / 2 * 100)}% · 正面は${ll}のあたり`, tabs: { t: EARTH_TEXT } };
     }
+    if (obj.kind === 'om') { const g = OM_INFO[obj.i], pn = OM_PLANET[g.p]; return { name: g.n, en: g.e, view: `${pn}の衛星 · 直径 ${g.km.toLocaleString('ja-JP')}km · ${omDays(g.day)}で${pn}を1周${g.p === 6 ? '（逆向き）' : ''} · 約${g.mag}等`, tabs: { t: g.t } }; }
+    if (obj.kind === 'sat') { const g = SAT_INFO[obj.i]; return { name: g.n, en: g.e, view: `土星の衛星 · 直径 ${g.km.toLocaleString('ja-JP')}km · ${satDays(g.day)}で土星を1周 · ${obj.i === 6 ? '約10〜12' : '約' + g.mag}等`, tabs: { t: g.t } }; }
     if (obj.kind === 'gal') { const g = GAL_INFO[obj.i]; return { name: g.n, en: g.e, view: `木星の衛星 · 直径 ${g.km.toLocaleString('ja-JP')}km · 約${g.day}日で木星を1周`, tabs: { t: '1610年にガリレオ・ガリレイが見つけた、木星の4つの大きな衛星（ガリレオ衛星）のひとつです。' + g.t } }; }
     if (obj.kind === 'sun') return { name: '太陽', en: 'Sun', view: `恒星 · 見かけの大きさ ${(S.sunSemi * 120).toFixed(1)}′ · 地球から約${(S.sunR * 1.496).toFixed(2)}億km`, tabs: { t: SUN_TEXT } };
     if (obj.kind === 'planet') {
@@ -2441,6 +2748,8 @@ function updatePlanets() {
     PS = planetState(simMs);
     PS.forEach((s) => { s.w = m3v(S.M, s.dir); s.sunW = m3v(S.M, s.toSun); if (s.pole) s.poleW = m3v(S.M, s.pole); });
     GAL = DEEP() || (SP() && P.fov < 40) ? galilean(simMs) : [];
+    SAT = PS[4] && (DEEP() || (SP() && P.fov < 40)) ? saturnMoons(simMs, PS[4]) : [];
+    OM = DEEP() || (SP() && P.fov < 40) ? otherMoons(simMs) : [];
 }
 // 空の一点での「西」「北」の向き（世界座標）
 function skyBasis(eq, M) {
@@ -2451,6 +2760,7 @@ function skyBasis(eq, M) {
 const pxPerRad = () => cam.px;                              // 描く画像での 1ラジアンあたりの画素（中心）
 const cssPerRad = () => cam.px / (DPR * WARP.pxs);          // 画面（CSS px）での 1ラジアンあたり
 function planetVis(s) {
+    if (!DBG.planets) return 0; // デバッグ：惑星を隠す（描画・名前・選ぶ・木星の衛星がすべてこれを見る）
     const b = clamp((5 - s.mag) / 6.5, 0, 1);
     return clamp((-S.sunAlt - 1 - (1 - b) * 12) / 5, 0, 1) * (SP() ? 1 : ss(-0.01, 0.04, s.w[1]));
 }
@@ -2769,6 +3079,31 @@ function drawPlanetGlows() {
         screenGlow(p.nx, p.ny, (1.6 + b * 3.2) * (tele.on ? 0.8 : 1), [c[0], c[1], c[2], 0.95 * vis * k]);
         screenGlow(p.nx, p.ny, 4 + b * 10, [c[0], c[1], c[2], 0.22 * vis * k]);
     });
+    OM.forEach((m, i) => { // 火星・天王星・海王星の衛星（望遠鏡では見える明るさだけ。どれも暗いので、実際には星の空間でだけ見える）
+        if (!m) return; m.sx = undefined; m.w = null;
+        const g = OM_INFO[i], s = PS[g.p], vis = planetVis(s); if (vis <= 0 || m.behind) return;
+        if (!SP() && (g.mag > SAT_LIM || (m.z < 0 && m.sepR < 1.05))) return;
+        const sc = planetScale(s), d = omDirOf(i, m, sc); if (behindEarth(d)) return;
+        const p = skyToScreen(d); if (!p) return;
+        const R = s.semi * sc * DEG; // 惑星の見かけの半径（ラジアン）
+        m.w = d; m.sx = p.x; m.sy = p.y; m.rpx = g.r * R * cssPerRad(); m.sep = m.sepR * R * cssPerRad(); m.vis = vis;
+        if (m.rpx < 1.5) { const c = g.col, k = clamp((16.5 - g.mag) / 5, 0.4, 1); screenGlow(p.nx, p.ny, (SP() ? 3.4 : 2.4) * (0.7 + 0.3 * k), [c[0], c[1], c[2], 0.95 * vis * k]); }
+    });
+    if (SAT.length) { // 土星の衛星：望遠鏡では見える明るさ（SAT_LIM 等まで）だけ、星の空間ではすべて
+        const s = PS[4], vis = planetVis(s);
+        if (vis > 0) {
+            const R = s.semi * planetScale(s) * DEG;
+            SAT.forEach((m, i) => {
+                m.sx = undefined; m.w = null; m.mag = satMag(i, m); if (m.behind) return; // 土星のうしろに隠れている
+                if (!SP() && (m.mag > SAT_LIM || (m.z < 0 && Math.hypot(m.x, m.y / 0.9) < 1.05))) return; // 望遠鏡：暗すぎる・土星の明るい円盤の前にいる
+                const d = satDirOf(s, m.x, m.y, R); if (behindEarth(d)) return;
+                const p = skyToScreen(d); if (!p) return;
+                const inf = SAT_INFO[i];
+                m.w = d; m.sx = p.x; m.sy = p.y; m.rpx = inf.r * R * cssPerRad(); m.sep = Math.hypot(m.x, m.y) * R * cssPerRad(); m.vis = vis;
+                if (m.rpx < 1.5) { const c = inf.col, k = clamp((13.4 - m.mag) / 5, 0.35, 1); screenGlow(p.nx, p.ny, (SP() ? 3.4 : 2.4) * (0.7 + 0.3 * k), [c[0], c[1], c[2], 0.95 * vis * k]); }
+            });
+        }
+    }
     if (GAL.length) {
         const s = PS[3], vis = planetVis(s); if (vis <= 0) return;
         const R = s.semi * planetScale(s) * DEG; // 木星を大きく見せるときは、衛星の位置と大きさも同じ割合で広げる
@@ -2804,6 +3139,218 @@ function galDirOf(s, x, R) {
     const B = skyBasis(s.dir, S.M), pa = Math.atan2(dot3(s.poleW, B.west), dot3(s.poleW, B.north)), e0 = Math.cos(pa), e1 = -Math.sin(pa), off = x * R;
     return norm3([s.w[0] + (B.west[0] * e0 + B.north[0] * e1) * off, s.w[1] + (B.west[1] * e0 + B.north[1] * e1) * off, s.w[2] + (B.west[2] * e0 + B.north[2] * e1) * off]);
 }
+/* ---------------- 土星の衛星（主な7つ） ----------------
+   位置：Meeus『Astronomical Algorithms』46章（Dourneau の理論）。Sonia Keys・commenthol の astronomia（saturnmoons.js、
+   MIT ライセンス：Copyright (c) 2013 Sonia Keys, (c) 2016 commenthol）の計算を移植した。ハイペリオンは省く。
+   戻り値：土星の赤道半径を単位に、x：土星の赤道に沿って西が＋、y：土星の北極の向きが＋、z：地球から見て土星より奥が＋ */
+function saturnMoons(ms, s) {
+    const d = DEG, sin = Math.sin, cos = Math.cos, atan2 = Math.atan2;
+    const Dl = s.D, jde = julian(ms) + 69 / 86400 - 0.0057755183 * Dl; // 光が地球へ届くまでの時間だけ前の位置
+    // 土星の地心黄経・黄緯（B1950）：赤道座標（J2000）→ 黄道座標 → 歳差で B1950 へ（黄経を50年分 0.6985° 戻す。黄緯の変化はごく小さいので省く）
+    const eps = 23.4392911 * d, v = s.dir;
+    const l0 = atan2(v[1] * cos(eps) + v[2] * sin(eps), v[0]) - 0.6985 * d, b0 = Math.asin(clamp(-v[1] * sin(eps) + v[2] * cos(eps), -1, 1));
+    const t1 = jde - 2411093, t2 = t1 / 365.25, t3 = (jde - 2433282.423) / 365.25 + 1950, t4 = jde - 2411368, t5 = t4 / 365.25,
+        t6 = jde - 2415020, t7 = t6 / 36525, t10 = jde - 2409786, t11 = t10 / 36525;
+    const W0 = 5.095 * d * (t3 - 1866.39), W1 = (74.4 + 32.39 * t2) * d, W2 = (134.3 + 92.62 * t2) * d, W3 = (42 - 0.5118 * t5) * d, W4 = (276.59 + 0.5118 * t5) * d,
+        W5 = (267.2635 + 1222.1136 * t7) * d, W6 = (175.4762 + 1221.5515 * t7) * d, W7 = (2.4891 + 0.002435 * t7) * d, W8 = (113.35 - 0.2597 * t7) * d;
+    const s1 = sin(28.0817 * d), c1 = cos(28.0817 * d), s2 = sin(168.8112 * d), c2 = cos(168.8112 * d), e1 = 0.05589 - 0.000346 * t7;
+    const subr = (lp, p, e, a, Om, i) => { // 軌道要素 → [黄経, 距離, 傾き, 昇交点]
+        const M = lp - p, e2 = e * e, e3 = e2 * e, e4 = e3 * e, e5 = e4 * e;
+        const C = (2 * e - 0.25 * e3 + 0.0520833333 * e5) * sin(M) + (1.25 * e2 - 0.458333333 * e4) * sin(2 * M) + (1.083333333 * e3 - 0.671875 * e5) * sin(3 * M) + 1.072917 * e4 * sin(4 * M) + 1.142708 * e5 * sin(5 * M);
+        const r = a * (1 - e2) / (1 + e * cos(M + C)), g = Om - 168.8112 * d;
+        const a1 = sin(i) * sin(g), a2 = c1 * sin(i) * cos(g) - s1 * cos(i), u = atan2(a1, a2);
+        const psi = atan2(s1 * sin(g), c1 * sin(i) - s1 * cos(i) * cos(g));
+        return [lp + C + u - g - psi, r, Math.asin(Math.min(1, Math.hypot(a1, a2))), 168.8112 * d + u];
+    };
+    const el = [];
+    { // ミマス
+        const L = (127.64 + 381.994497 * t1) * d - 43.57 * d * sin(W0) - 0.72 * d * sin(3 * W0) - 0.02144 * d * sin(5 * W0), p = (106.1 + 365.549 * t2) * d, M = L - p;
+        const C = 2.18287 * d * sin(M) + 0.025988 * d * sin(2 * M) + 0.00043 * d * sin(3 * M);
+        el.push([L + C, 3.06879 / (1 + 0.01905 * cos(M + C)), 1.563 * d, (54.5 - 365.072 * t2) * d]);
+    }
+    { // エンケラドゥス
+        const L = (200.317 + 262.7319002 * t1) * d + 0.25667 * d * sin(W1) + 0.20883 * d * sin(W2), p = (309.107 + 123.44121 * t2) * d, M = L - p;
+        const C = 0.55577 * d * sin(M) + 0.00168 * d * sin(2 * M);
+        el.push([L + C, 3.94118 / (1 + 0.00485 * cos(M + C)), 0.0262 * d, (348 - 151.95 * t2) * d]);
+    }
+    // テティス
+    el.push([(285.306 + 190.69791226 * t1) * d + 2.063 * d * sin(W0) + 0.03409 * d * sin(3 * W0) + 0.001015 * d * sin(5 * W0), 4.880998, 1.0976 * d, (111.33 - 72.2441 * t2) * d]);
+    { // ディオネ
+        const L = (254.712 + 131.53493193 * t1) * d - 0.0215 * d * sin(W1) - 0.01733 * d * sin(W2), p = (174.8 + 30.82 * t2) * d, M = L - p;
+        const C = 0.24717 * d * sin(M) + 0.00033 * d * sin(2 * M);
+        el.push([L + C, 6.24871 / (1 + 0.002157 * cos(M + C)), 0.0139 * d, (232 - 30.27 * t2) * d]);
+    }
+    { // レア
+        const pp = (342.7 + 10.057 * t2) * d, a1 = 0.000265 * sin(pp) + 0.001 * sin(W4), a2 = 0.000265 * cos(pp) + 0.001 * cos(W4);
+        const N = (345 - 10.057 * t2) * d, lp = (359.244 + 79.6900472 * t1) * d + 0.086754 * d * sin(N);
+        const i = 28.0362 * d + 0.346898 * d * cos(N) + 0.0193 * d * cos(W3), Om = 168.8034 * d + 0.736936 * d * sin(N) + 0.041 * d * sin(W3);
+        el.push(subr(lp, atan2(a1, a2), Math.hypot(a1, a2), 8.725924, Om, i));
+    }
+    { // タイタン
+        const L = (261.1582 + 22.57697855 * t4) * d + 0.074025 * d * sin(W3), ip = 27.45141 * d + 0.295999 * d * cos(W3), Op = 168.66925 * d + 0.628808 * d * sin(W3);
+        const si = sin(ip), ci = cos(ip), sO = sin(Op - W8), cO = cos(Op - W8), sW7 = sin(W7), cW7 = cos(W7);
+        const a1 = sW7 * sO, a2 = cW7 * si - sW7 * ci * cO, g0 = 102.8623 * d, psi = atan2(a1, a2), ss2 = a1 * a1 + a2 * a2;
+        let g = W4 - Op - psi, vp = 0;
+        for (let k = 0; k < 3; k++) { vp = W4 + 0.37515 * d * (sin(2 * g) - sin(2 * g0)); g = vp - Op - psi; }
+        const ep = 0.029092 + 0.00019048 * (cos(2 * g) - cos(2 * g0)), qq = 2 * (W5 - vp), th = atan2(si * sO, cW7 * si * cO - sW7 * ci) + W8;
+        const e = ep + 0.002778797 * ep * cos(qq), p = vp + 0.159215 * d * sin(qq), u = 2 * W5 - 2 * th + psi;
+        const h = 0.9375 * ep * ep * sin(qq) + 0.1875 * ss2 * sin(2 * (W5 - th));
+        const lp = L - 0.254744 * d * (e1 * sin(W6) + 0.75 * e1 * e1 * sin(2 * W6) + h), sq = Math.sqrt(ss2);
+        el.push(subr(lp, p, e, 20.216193, Op + 0.031843 * d * sq * sin(u) / si, ip + 0.031843 * d * sq * cos(u)));
+    }
+    { // イアペトゥス（タイタンの影響を含む）
+        const L = (261.1582 + 22.57697855 * t4) * d, vpp = (91.796 + 0.562 * t7) * d, psi = (4.367 - 0.195 * t7) * d, th = (146.819 - 3.198 * t7) * d,
+            ph = (60.47 + 1.521 * t7) * d, PH = (205.055 - 2.091 * t7) * d, ep = 0.028298 + 0.001156 * t11, v0 = (352.91 + 11.71 * t11) * d, mu = (76.3852 + 4.53795125 * t10) * d;
+        const ip = (18.4602 + t11 * (-0.9518 + t11 * (-0.072 + t11 * 0.0054))) * d, Op = (143.198 + t11 * (-3.919 + t11 * (0.116 + t11 * 0.008))) * d;
+        const l = mu - v0, g = v0 - Op - psi, g1 = v0 - Op - ph, ls = W5 - vpp, gs = vpp - th, lT = L - W4, gT = W4 - PH;
+        const u1 = 2 * (l + g - ls - gs), u2 = l + g1 - lT - gT, u3 = l + 2 * (g - ls - gs), u4 = lT + gT - g1, u5 = 2 * (ls + gs);
+        const a = 58.935028 + 0.004638 * cos(u1) + 0.058222 * cos(u2);
+        const e = ep - 0.0014097 * cos(g1 - gT) + 0.0003733 * cos(u5 - 2 * g) + 0.000118 * cos(u3) + 0.0002408 * cos(l) + 0.0002849 * cos(l + u2) + 0.000619 * cos(u4);
+        const w = 0.08077 * d * sin(g1 - gT) + 0.02139 * d * sin(u5 - 2 * g) - 0.00676 * d * sin(u3) + 0.0138 * d * sin(l) + 0.01632 * d * sin(l + u2) + 0.03547 * d * sin(u4);
+        const lp = mu - 0.04299 * d * sin(u2) - 0.00789 * d * sin(u1) - 0.06312 * d * sin(ls) - 0.00295 * d * sin(2 * ls) - 0.02231 * d * sin(u5) + 0.0065 * d * sin(u5 + psi);
+        const i = ip + 0.04204 * d * cos(u5 + psi) + 0.00235 * d * cos(l + g1 + lT + gT + ph) + 0.0036 * d * cos(u2 + ph);
+        const wp = 0.04204 * d * sin(u5 + psi) + 0.00235 * d * sin(l + g1 + lT + gT + ph) + 0.00358 * d * sin(u2 + ph);
+        el.push(subr(lp, v0 + w / ep, e, a, Op + wp / sin(ip), i));
+    }
+    // 土星の赤道面 → 黄道（B1950）→ 地球から見た向きへ回す。架空の衛星（土星の北極）が y 軸に来るように D だけ回す
+    const rot = (X, Y, Z) => {
+        const a = X, b = c1 * Y - s1 * Z, c = s1 * Y + c1 * Z, a2 = c2 * a - s2 * b, b2 = s2 * a + c2 * b;
+        const A = a2 * sin(l0) - b2 * cos(l0), bb = a2 * cos(l0) + b2 * sin(l0);
+        return [A, bb * cos(b0) + c * sin(b0), c * cos(b0) - bb * sin(b0)];
+    };
+    const P0 = rot(0, 0, 1), D = atan2(P0[0], P0[2]), sD = sin(D), cD = cos(D);
+    const K = [20947, 23715, 26382, 29876, 35313, 53800, 91820];
+    return el.map(([lam, r, gam, Om], j) => {
+        const u = lam - Om, w = Om - 168.8112 * d;
+        const [A, B, C] = rot(r * (cos(u) * cos(w) - sin(u) * cos(gam) * sin(w)), r * (sin(u) * cos(w) * cos(gam) + cos(u) * sin(w)), r * sin(u) * sin(gam));
+        let x = A * cD - C * sD; const y = A * sD + C * cD, z = B;
+        x += Math.abs(z) / K[j] * Math.sqrt(Math.max(0, 1 - (x / r) ** 2)); // 光の届く時間の差と、遠近の補正
+        const W = Dl / (Dl + z / 2475);
+        return { n: SAT_INFO[j].n, x: x * W, y: y * W, z, behind: z > 0 && Math.hypot(x * W, y * W / 0.9) < 1 }; // 土星本体（扁平率約0.1）のうしろ
+    });
+}
+// 主な7つの衛星：土星の赤道半径（60,268km）に対する半径・色・明るさ（等級）・解説
+const SAT_R = 60268;
+const SAT_INFO = [
+    { n: 'ミマス', e: 'Mimas', km: 396, col: [0.86, 0.86, 0.84], mag: 12.9, day: 0.94, t: '1789年にハーシェルが見つけた、7つの主な衛星の中でいちばん内側を回る衛星です。直径の約3分の1もある巨大なクレーター「ハーシェル」があり、大きな目玉のような姿をしています。' },
+    { n: 'エンケラドゥス', e: 'Enceladus', km: 504, col: [0.98, 0.99, 1], mag: 11.8, day: 1.37, t: '1789年にハーシェルが見つけた小さな衛星です。表面は新しい氷でおおわれ、太陽系でいちばん白く光を反射する天体のひとつです。南極の割れ目から氷の粒を噴き出していて、氷の下には液体の水の海があると考えられています。' },
+    { n: 'テティス', e: 'Tethys', km: 1062, col: [0.94, 0.94, 0.92], mag: 10.2, day: 1.89, t: '1684年にカッシーニが見つけた、ほとんど氷でできた衛星です。直径の5分の2ほどもある巨大なクレーター「オデュッセウス」と、長さ2,000km以上の大きな谷「イタカ谷」があります。' },
+    { n: 'ディオネ', e: 'Dione', km: 1123, col: [0.88, 0.87, 0.85], mag: 10.4, day: 2.74, t: '1684年にカッシーニが見つけた衛星です。表面には、氷の崖が白い筋のように何本も走っています。同じ軌道の前と後ろを、ヘレネとポリデュケスという小さな衛星が回っています。' },
+    { n: 'レア', e: 'Rhea', km: 1527, col: [0.86, 0.84, 0.8], mag: 9.7, day: 4.52, t: '1672年にカッシーニが見つけた、土星で2番目に大きな衛星です。氷と岩でできていて、表面は古いクレーターでびっしりおおわれています。ごく薄い、酸素をふくむ大気が見つかっています。' },
+    { n: 'タイタン', e: 'Titan', km: 5150, col: [0.95, 0.72, 0.4], mag: 8.4, day: 15.9, t: '1655年にホイヘンスが見つけた、土星でいちばん大きな衛星で、惑星の水星よりも大きいほどです。太陽系の衛星でただひとつ厚い大気をもち、地表の気圧は地球の約1.5倍あります。地表にはメタンやエタンの湖や海が広がっています。2005年に探査機ホイヘンスが着陸し、2028年にはドローン型の探査機「ドラゴンフライ」の打ち上げが予定されています。' },
+    { n: 'イアペトゥス', e: 'Iapetus', km: 1469, col: [0.82, 0.78, 0.7], mag: 11.0, day: 79.3, t: '1671年にカッシーニが見つけた衛星です。土星を回る向きの前側は黒っぽく、後ろ側は白い、「ふたつの顔」をもっています。そのためカッシーニは、この衛星が土星の西側にいるときにしか見えないことに気づきました。赤道には、高さ10kmを超える山脈が走っています。' }
+];
+SAT_INFO.forEach((g) => { g.r = g.km / 2 / SAT_R; });
+const SAT_LIM = 11; // 望遠鏡で見える明るさの限り（等級）。タイタン・レア・テティス・ディオネと、明るい側を向けたイアペトゥス
+// いまの明るさ（等級）。イアペトゥスは、白い後ろ側を地球へ向ける「土星の西側」で明るく（約10.1等）、東側で暗い（約11.9等）
+function satMag(i, m) { return i === 6 ? 11.0 - 0.9 * clamp(m.x / 59, -1, 1) : SAT_INFO[i].mag; }
+// 土星の中心から、赤道に沿って x・北極の向きに y（土星の赤道半径の何倍か）だけ離れた向き。R は土星の見かけの半径（ラジアン）
+function satDirOf(s, x, y, R) {
+    const B = skyBasis(s.dir, S.M), pa = Math.atan2(dot3(s.poleW, B.west), dot3(s.poleW, B.north));
+    const k0 = (Math.cos(pa) * x + Math.sin(pa) * y) * R, k1 = (-Math.sin(pa) * x + Math.cos(pa) * y) * R, w = B.west, n = B.north;
+    return norm3([s.w[0] + w[0] * k0 + n[0] * k1, s.w[1] + w[1] * k0 + n[1] * k1, s.w[2] + w[2] * k0 + n[2] * k1]);
+}
+function satDir(i) { const m = SAT[i], s = PS[4]; if (m && m.w) return m.w; const g = saturnMoons(simMs, s)[i]; return satDirOf(s, g.x, g.y, s.semi * planetScale(s) * DEG); }
+function satDirAt(i, fov) { const s = PS[4], g = saturnMoons(simMs, s)[i]; return satDirOf(s, g.x, g.y, s.semi * planetScale(s, fov) * DEG); }
+function satDays(dd) { return dd < 1 ? `約${Math.round(dd * 24)}時間` : `約${dd < 10 ? dd.toFixed(1).replace(/\.0$/, '') : Math.round(dd)}日`; }
+function viewSaturnSystem() { // タイタンまでの6つが収まるところまで引く
+    const s = PS[4]; if (!s) return;
+    const g = saturnMoons(simMs, s).slice(0, 6), mx = Math.max(...g.map((m) => Math.max(Math.abs(m.x), Math.abs(m.y) * 1.6))) + 3, tgt = 0.82 * Math.min(1, cssW / cssH);
+    let lo = SPACE_FMIN, hi = 60;
+    for (let k = 0; k < 40; k++) { const F = (lo + hi) / 2, span = 2 * mx * s.semi * planetScale(s, F); if (span / F > tgt) lo = F; else hi = F; }
+    aimAt(s.w); P.tfov = clamp(hi, fovMin(), FOV0);
+    if (SHEET()) setSnap(0);
+    toast('土星と、タイタンまでの6つの衛星です。土星が傾いているので、衛星はだ円をえがいて回ります。いちばん外側のイアペトゥスは、さらに3倍ほど遠くを回っています', 5200);
+}
+/* ---------------- 火星・天王星・海王星の衛星 ----------------
+   位置：平均軌道要素（ゆっくり向きを変えていく楕円）から計算する。
+   ・フォボス・ダイモス・トリトン：JPL の暦（MAR080・NEP050）を楕円で近似した値。数値は Bill Gray さんの天文計算ライブラリ
+     （Project Pluto の rocks.cpp）に収められたものを使い、計算は ICRF（地球の赤道を基準にした天球の座標）で行う。
+   ・天王星の5つの衛星：JPL の平均赤道要素（URA182、2000年1月1日12時）。基準は、衛星が順行に回る向きの天王星の極。
+   確かめた結果：2000年のフォボス・ダイモスの位置（Mars Express の観測にもとづく暦）と 1.1°・0.05° 以内。
+   天王星は、2007年8月15日と12月8日に観測された「ウンブリエルがチタニアを隠す食」を、同じ日に再現する。 */
+const AU_KM = 149597870.7;
+const OM_PR = { 2: 3396.2, 5: 25559, 6: 24764 }; // 惑星の赤道半径（km）
+// 等分点要素（h=e·sinϖ, k=e·cosϖ, p=tan(i/2)·sinΩ, q=tan(i/2)·cosΩ、速さは度/秒）→ 計算用の形
+function omRock(r) {
+    const S = 86400;
+    return { ep: r.ep, a: r.a, e: Math.hypot(r.h, r.k), w0: Math.atan2(r.h, r.k) / DEG, L0: r.L0, i: 2 * Math.atan(Math.hypot(r.p, r.q)) / DEG, O0: Math.atan2(r.p, r.q) / DEG,
+        n: r.n * S, wr: r.wr * S, Or: r.Or * S, ra: r.ra, dec: r.dec };
+}
+// JPL の平均要素（P は恒星に対する周期、Pw・Pn は近点・昇交点の回る周期（年））→ 計算用の形
+function omJPL(j, pole) {
+    const Or = j.Pn ? -360 / (j.Pn * 365.25) : 0, wr = (j.Pw ? 360 / (j.Pw * 365.25) : 0) + Or;
+    return { ep: 2451545.0, a: j.a, e: j.e, w0: j.node + j.w, L0: j.node + j.w + j.M, i: j.i, O0: j.node, n: 360 / j.P, wr, Or, ra: pole[0], dec: pole[1] };
+}
+const URA_POLE = [77.311, 15.175];
+const OM_INFO = [
+    { p: 2, n: 'フォボス', e: 'Phobos', km: 22.5, mag: 11.4, day: 0.319, col: [0.56, 0.51, 0.46],
+        t: '1877年にアサフ・ホールが見つけた、火星の2つの衛星のうち内側の大きいほうです。じゃがいものような形で、長さは約27kmしかありません。火星の自転より速く、1日に3回火星を回ります。少しずつ火星に近づいていて、5000万年ほどのうちに火星に落ちるか、砕けて環になると考えられています。名前はギリシャ神話の軍神アレスの息子の名で、「恐れ」を意味します。',
+        o: omRock({ ep: 2433282.5, a: 9.376164153345777E+03, h: -5.689907327111091E-04, k: 1.508976478046249E-02, L0: 8.889912565234037E+01, p: -4.374861644190954E-03, q: -8.303312581096576E-03, wr: 5.037011787882128E-06, n: 1.306533283449532E-02, Or: -5.043841563630776E-06, ra: 3.176707407767539E+02, dec: 5.289299367003886E+01 }) },
+    { p: 2, n: 'ダイモス', e: 'Deimos', km: 12.4, mag: 12.4, day: 1.262, col: [0.66, 0.61, 0.55],
+        t: '1877年にアサフ・ホールが、フォボスより6日早く見つけた、火星の外側を回る小さな衛星です。直径は約12kmで、表面は細かいちりにおおわれ、なめらかに見えます。約30時間で火星を1周します。名前はフォボスの兄弟の名で、「恐怖」を意味します。',
+        o: omRock({ ep: 2433282.5, a: 2.345766038183417E+04, h: -2.390285567613731E-04, k: 6.518182753851608E-05, L0: 2.505824379527014E+02, p: 6.477849519349295E-03, q: 1.419810985499536E-02, wr: 2.076162603566793E-07, n: 3.300484710930912E-03, Or: -2.091750616728367E-07, ra: 3.166569791010836E+02, dec: 5.352937471037383E+01 }) },
+    { p: 5, n: 'ミランダ', e: 'Miranda', km: 472, mag: 15.8, day: 1.413, col: [0.8, 0.8, 0.8],
+        t: '1948年にカイパーが見つけた、天王星の5つの大きな衛星の中でいちばん内側を回る小さな衛星です。表面は、ちがう地形をつぎはぎしたような不思議な姿をしています。高さ約20kmともいわれる「ヴェローナ断崖」は、太陽系でいちばん高い崖かもしれません。',
+        o: omJPL({ a: 129846, e: 0.001, w: 154.8, M: 73.0, i: 4.4, node: 100.9, P: 1.413479, Pw: 8.939, Pn: 17.787 }, URA_POLE) },
+    { p: 5, n: 'アリエル', e: 'Ariel', km: 1158, mag: 13.7, day: 2.52, col: [0.9, 0.9, 0.9],
+        t: '1851年にラッセルが見つけた衛星です。天王星の大きな衛星の中で表面がいちばん明るく、深い谷がいく筋も走っています。名前は、シェイクスピアの『テンペスト』などに登場する空気の精からとられています。',
+        o: omJPL({ a: 190929, e: 0.001, w: 9.6, M: 193.5, i: 0.0, node: 0.0, P: 2.520379, Pw: 28.901, Pn: 0 }, URA_POLE) },
+    { p: 5, n: 'ウンブリエル', e: 'Umbriel', km: 1169, mag: 14.5, day: 4.144, col: [0.55, 0.55, 0.57],
+        t: '1851年にラッセルが見つけた衛星で、天王星の大きな衛星の中でいちばん暗い表面をもっています。古いクレーターにおおわれ、クレーターの底に明るい輪「ヴンダ」が見えます。名前は、ポープの詩『髪の毛盗み』に出てくる、ゆううつの精からとられています。',
+        o: omJPL({ a: 265986, e: 0.004, w: 183.4, M: 253.0, i: 0.1, node: 174.8, P: 4.144177, Pw: 64.126, Pn: 129.945 }, URA_POLE) },
+    { p: 5, n: 'チタニア', e: 'Titania', km: 1578, mag: 13.5, day: 8.706, col: [0.78, 0.75, 0.72],
+        t: '1787年に、天王星を見つけたハーシェルが見つけた、天王星でいちばん大きな衛星です。長さ1,500kmにもおよぶ大きな谷があります。名前は、シェイクスピアの『夏の夜の夢』に出てくる妖精の女王からとられています。',
+        o: omJPL({ a: 436298, e: 0.002, w: 184.0, M: 68.1, i: 0.1, node: 29.5, P: 8.705869, Pw: 579.928, Pn: 1644.649 }, URA_POLE) },
+    { p: 5, n: 'オベロン', e: 'Oberon', km: 1523, mag: 13.7, day: 13.46, col: [0.72, 0.67, 0.62],
+        t: '1787年にハーシェルがチタニアと同じ日に見つけた、天王星で2番目に大きな衛星です。5つの大きな衛星のうちいちばん外側を回り、表面はクレーターでびっしりおおわれています。名前は、『夏の夜の夢』に出てくる妖精の王からとられています。',
+        o: omJPL({ a: 583511, e: 0.002, w: 132.2, M: 143.6, i: 0.1, node: 76.8, P: 13.463237, Pw: 158.604, Pn: 192.798 }, URA_POLE) },
+    { p: 6, n: 'トリトン', e: 'Triton', km: 2707, mag: 13.5, day: 5.877, col: [0.95, 0.88, 0.84],
+        t: '1846年に、海王星が見つかってからわずか17日後にラッセルが見つけた、海王星でいちばん大きな衛星です。大きな衛星の中でただひとつ、惑星の自転と逆向きに回っています。もとはカイパーベルトの天体で、海王星の重力にとらえられたと考えられています。1989年には探査機ボイジャー2号が、表面から噴き出す間欠泉を見つけました。表面の温度は約−235℃です。',
+        o: omRock({ ep: 2447763.5, a: 3.547591460000000E+05, h: 2.183485420000000E-06, k: -1.543648510000000E-05, L0: -7.672436890000000E+01, p: -2.818138250000000E-02, q: 2.030103396000000E-01, wr: 1.211953824000000E-08, n: -7.089961076000000E-04, Or: 1.657793254000000E-08, ra: 2.989472940000000E+02, dec: 4.331890600000000E+01 }) }
+];
+OM_INFO.forEach((g) => { g.r = g.km / 2 / OM_PR[g.p]; });
+const OM_PLANET = { 2: '火星', 5: '天王星', 6: '海王星' };
+// 惑星から見た衛星の位置（ICRF、km）
+function omOrbit(o, jd) {
+    const t = jd - o.ep, L = (o.L0 + o.n * t) * DEG, pw = (o.w0 + o.wr * t) * DEG, Om = (o.O0 + o.Or * t) * DEG, ci = Math.cos(o.i * DEG), si = Math.sin(o.i * DEG), e = o.e;
+    const M = L - pw; let E = M; for (let k = 0; k < 5; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); // ケプラーの方程式
+    const xo = o.a * (Math.cos(E) - e), yo = o.a * Math.sqrt(1 - e * e) * Math.sin(E), w = pw - Om;
+    const cO = Math.cos(Om), sO = Math.sin(Om), cw = Math.cos(w), sw = Math.sin(w);
+    const X = xo * (cO * cw - sO * sw * ci) - yo * (cO * sw + sO * cw * ci), Y = xo * (sO * cw + cO * sw * ci) - yo * (sO * sw - cO * cw * ci), Z = (xo * sw + yo * cw) * si;
+    if (!o.B) { const a = o.ra * DEG, d = o.dec * DEG, z = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)], x = [-Math.sin(a), Math.cos(a), 0]; o.B = [x, [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z]; } // 基準面の向き（昇交点・その90°先・極）
+    const B = o.B; return [0, 1, 2].map((k) => X * B[0][k] + Y * B[1][k] + Z * B[2][k]);
+}
+// いまの衛星：視線に垂直なずれ（km、赤道座標）と、奥行き（地球から見て惑星より奥が＋）
+function otherMoons(ms) {
+    return OM_INFO.map((g) => {
+        const s = PS[g.p]; if (!s) return null;
+        const r = omOrbit(g.o, julian(ms) + 69 / 86400 - 0.0057755183 * s.D), d = s.dir, k = r[0] * d[0] + r[1] * d[1] + r[2] * d[2];
+        const off = [r[0] - k * d[0], r[1] - k * d[1], r[2] - k * d[2]], R = OM_PR[g.p];
+        return { n: g.n, off, z: k, sepR: Math.hypot(off[0], off[1], off[2]) / R, behind: k > 0 && Math.hypot(off[0], off[1], off[2]) < R };
+    });
+}
+// 惑星の拡大（planetScale）に合わせた、空での向き
+function omDirOf(i, m, scale) {
+    const s = PS[OM_INFO[i].p], k = scale / (s.D * AU_KM), v = norm3([s.dir[0] + m.off[0] * k, s.dir[1] + m.off[1] * k, s.dir[2] + m.off[2] * k]);
+    return m3v(S.M, v);
+}
+function omDir(i) { const m = OM[i]; if (m && m.w) return m.w; return omDirAt(i); }
+function omDirAt(i, fov) { const s = PS[OM_INFO[i].p], m = otherMoons(simMs)[i]; return omDirOf(i, m, planetScale(s, fov)); }
+function omDays(dd) { return dd < 1.3 ? `約${Math.round(dd * 24)}時間` : satDays(dd); }
+// 惑星と衛星が収まるところまで引く（火星・天王星・海王星）
+function viewMoonSystem(pi) {
+    const s = PS[pi]; if (!s) return;
+    const ms = otherMoons(simMs).filter((m, i) => m && OM_INFO[i].p === pi), mx = Math.max(...ms.map((m) => m.sepR), 1) + 2, tgt = 0.82 * Math.min(1, cssW / cssH);
+    let lo = SPACE_FMIN, hi = 60;
+    for (let k = 0; k < 40; k++) { const F = (lo + hi) / 2, span = 2 * mx * s.semi * planetScale(s, F); if (span / F > tgt) lo = F; else hi = F; }
+    aimAt(s.w); P.tfov = clamp(hi, fovMin(), FOV0);
+    if (SHEET()) setSnap(0);
+    toast(pi === 2 ? '火星と、2つの小さな衛星フォボスとダイモスです。フォボスは8時間足らずで火星を1周します'
+        : pi === 5 ? '天王星と5つの大きな衛星です。天王星は横倒しで自転していて、衛星もその赤道に沿って回ります。時期によって、衛星の通り道が丸く見えたり、細長く見えたりします'
+            : '海王星と衛星トリトンです。トリトンは、海王星の自転と逆向きに回っています', 5200);
+}
+function galDirAt(i, fov) { const s = PS[3], g = galilean(simMs)[i]; return galDirOf(s, g.x, s.semi * planetScale(s, fov) * DEG); }
 function galDir(i) { const m = GAL[i], s = PS[3]; if (m && m.w) return m.w; const g = galilean(simMs)[i]; return galDirOf(s, g.x, s.semi * planetScale(s) * DEG); }
 // 衛星の影：太陽からの光が衛星にさえぎられて、木星に落ちる点。地球から見える側に落ちるときだけ返す
 // 座標は木星の中心を原点に、西・北・地球の向き（木星の半径を1）
@@ -2883,6 +3430,7 @@ void main(){
 }`);
 const dsoAdd = makeBatch(3, 600), dsoDark = makeBatch(3, 60);
 function drawDSO() {
+    if (!DBG.dso) return;
     const vis = clamp((-S.sunAlt - 12) / 6, 0, 1) * (1 - 0.6 * S.moonW);
     if (vis <= 0) return;
     DSO.forEach((d, i) => {
@@ -2979,9 +3527,10 @@ function drawTeleOverlay(c) {
     const g = c.createRadialGradient(cx, cy, R * 0.86, cx, cy, R);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.92)');
     c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R + 1, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(138,180,248,.18)'; c.lineWidth = 1.2; c.beginPath(); c.arc(cx, cy, R + 2, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(81,184,218,.18)'; c.lineWidth = 1.2; c.beginPath(); c.arc(cx, cy, R + 2, 0, Math.PI * 2); c.stroke();
     // ガリレオ衛星の名前（高倍率のとき）
     c.font = '11px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'top';
+    if (SAT.length && tele.pow === 2) SAT.forEach((m) => { if (m.sx !== undefined && Math.hypot(m.sx - cx, m.sy - cy) < R * 0.9) { c.fillStyle = 'rgba(222,231,250,.6)'; c.fillText(m.n, m.sx, m.sy + 8); } });
     if (GAL.length && tele.pow === 2) GAL.forEach((m) => { if (!m.behind && m.sx !== undefined && Math.hypot(m.sx - cx, m.sy - cy) < R * 0.9) { c.fillStyle = 'rgba(222,231,250,.6)'; c.fillText(m.n, m.sx, m.sy + 8); } });
     // 視野の中の天体の名前
     const ob = teleCaption(), key = ob ? ob.kind + ':' + (ob.i === undefined ? '' : ob.i) : '';
@@ -3019,7 +3568,7 @@ function buildGoto() {
             bt.append(s1, s2); bt.addEventListener('click', () => { startTrack({ kind: 'bear', i }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(bt);
         });
     }
-    if (SP()) { sec('太陽'); item({ kind: 'sun' }, '太陽', '恒星'); sec('地球'); item({ kind: 'earth' }, '地球', '私たちの惑星'); }
+    if (SP()) { sec('太陽'); item({ kind: 'sun' }, '太陽', '恒星'); if (!SPG()) { sec('地球'); item({ kind: 'earth' }, '地球', '私たちの惑星'); } }
     sec('月'); item({ kind: 'moon' }, '月', `月齢${S.moonAge.toFixed(1)}`);
     sec('惑星');
     if (SP()) {
@@ -3034,6 +3583,18 @@ function buildGoto() {
         const s1 = document.createElement('span'); s1.textContent = '木星と衛星を見る'; const s2 = document.createElement('small'); s2.textContent = '4つの衛星が収まるところまで引く';
         b.append(s1, s2); b.addEventListener('click', () => { viewJupiterSystem(); openInfo({ kind: 'planet', i: 3 }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(b);
         GAL_INFO.forEach((g, i) => item({ kind: 'gal', i }, g.n, `約${g.day}日で1周`));
+        sec('土星の衛星');
+        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'gitem';
+        const t1 = document.createElement('span'); t1.textContent = '土星と衛星を見る'; const t2 = document.createElement('small'); t2.textContent = 'タイタンまでの6つが収まるところまで引く';
+        b2.append(t1, t2); b2.addEventListener('click', () => { viewSaturnSystem(); openInfo({ kind: 'planet', i: 4 }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(b2);
+        SAT_INFO.map((g, i) => ({ g, i })).sort((a, b) => b.g.km - a.g.km).forEach(({ g, i }) => item({ kind: 'sat', i }, g.n, `${satDays(g.day)}で1周`));
+        [[2, '火星の衛星', '2つの衛星が収まるところまで引く'], [5, '天王星の衛星', '5つの衛星が収まるところまで引く'], [6, '海王星の衛星', 'トリトンが収まるところまで引く']].forEach(([pi, title, sub]) => {
+            sec(title);
+            const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'gitem';
+            const u1 = document.createElement('span'); u1.textContent = `${OM_PLANET[pi]}と衛星を見る`; const u2 = document.createElement('small'); u2.textContent = sub;
+            bb.append(u1, u2); bb.addEventListener('click', () => { viewMoonSystem(pi); openInfo({ kind: 'planet', i: pi }); if (MOBILE || cssW < 900) openGoto(false); }); L.append(bb);
+            OM_INFO.forEach((g, i) => { if (g.p === pi) item({ kind: 'om', i }, g.n, `${omDays(g.day)}で1周`); });
+        });
     }
     sec('星雲・星団・銀河');
     DSO.map((d, i) => ({ d, i, alt: altOf(m3v(S.M, d.v)) })).filter((x) => !x.d.big).sort((a, b) => (b.alt > 0) - (a.alt > 0) || b.alt - a.alt)
@@ -3114,7 +3675,7 @@ function drawCmp() {
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, H);
     const font = getComputedStyle(document.body).fontFamily, cy = (H - LAB) / 2 + 6;
     let x = PAD + Math.max(0, (cw - need(s)) / 2);
-    c.strokeStyle = 'rgba(138,180,248,.14)'; c.lineWidth = 1; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, cy); c.lineTo(cw, cy); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = 'rgba(81,184,218,.14)'; c.lineWidth = 1; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(0, cy); c.lineTo(cw, cy); c.stroke(); c.setLineDash([]);
     CMP_BODIES.forEach((b) => {
         const r = b.km * s / 2, w = Math.max(SLOT, b.km * s * cmpW(b)), cx = x + w / 2;
         c.save(); c.translate(cx, cy); cmpBody(c, b, Math.max(r, 0.8)); c.restore();
@@ -3132,7 +3693,7 @@ function openCmp(on) {
     if (on) { stopSpeech(); requestAnimationFrame(drawCmp); $('cmpScroll').scrollLeft = 0; $('cmpClose').focus(); }
 }
 $('cCmp').addEventListener('click', () => openCmp(true));
-$('cSat').addEventListener('click', viewJupiterSystem);
+$('cSat').addEventListener('click', () => { const i = selObj && selObj.kind === 'planet' ? selObj.i : 3; if (i === 3) viewJupiterSystem(); else if (i === 4) viewSaturnSystem(); else viewMoonSystem(i); });
 $('cmpClose').addEventListener('click', () => openCmp(false));
 addEventListener('resize', () => { if (!$('cmp').hidden) drawCmp(); });
 { // マウスでも横へ動かせるように（ホイール・ドラッグ）
@@ -3165,10 +3726,12 @@ function pickObjects(x, y, touch) {
     const pad = touch ? 24 : 14;
     if (SP()) consider({ kind: 'sun' }, S.sun, S.sunSemi * DEG * moonScale() * cssPerRad() + pad);
     if (SP() && S.earthW) consider({ kind: 'earth' }, S.earthW, EARTH_D / 2 * DEG * cssPerRad() + pad);
-    if (SP() || S.moonAlt > -1) consider({ kind: 'moon' }, S.moon, S.moonSemi * DEG * moonScale() * cssPerRad() + pad);
+    if (DBG.moon && (SP() || S.moonAlt > -1)) consider({ kind: 'moon' }, S.moon, S.moonSemi * DEG * moonScale() * cssPerRad() + pad);
     if (SP()) GAL.forEach((m, i) => { if (m.sx !== undefined && m.sep >= 16) consider({ kind: 'gal', i }, m.w, Math.max(pad * 0.7, m.rpx + 6)); }); // 木星から離れて見えるときだけ
+    if (SP()) OM.forEach((m, i) => { if (m && m.sx !== undefined && m.sep >= 16) consider({ kind: 'om', i }, m.w, Math.max(pad * 0.7, m.rpx + 6)); });
+    if (SP()) SAT.forEach((m, i) => { if (m.sx !== undefined && m.sep >= 26) consider({ kind: 'sat', i }, m.w, Math.max(pad * 0.7, m.rpx + 6)); }); // 土星（環）から離れて見えるときだけ
     PS.forEach((s, i) => { if (planetVis(s) > 0.1) consider({ kind: 'planet', i }, s.w, Math.max(pad, s.semi * planetScale(s) * DEG * cssPerRad() * (s.p.id === 'saturn' ? 2.3 : 1.1))); });
-    DSO.forEach((d, i) => { if (d.big || (!DEEP() && d.m > (SP() ? 6 + 6 * spaceK() : 5))) return; consider({ kind: 'dso', i }, m3v(S.M, d.v), d.a / 2 / 60 * DEG * cssPerRad() + pad * 0.6); });
+    if (DBG.dso) DSO.forEach((d, i) => { if (d.big || (!DEEP() && d.m > (SP() ? 6 + 6 * spaceK() : 5))) return; consider({ kind: 'dso', i }, m3v(S.M, d.v), d.a / 2 / 60 * DEG * cssPerRad() + pad * 0.6); });
     if (tele.on || SP()) NAMED.forEach((s, i) => consider({ kind: 'star', i }, m3v(S.M, s.v), pad));
     return best && (best.kind === 'earth' || !blocked(dirAt(best, simMs))) ? best : null;
 }
@@ -3369,12 +3932,13 @@ function updatePenguins(dt) {
     if (squawkT < 0) { squawkT = 2.5 + Math.random() * 6; if (nearest < 60) sfx('penguin', clamp(1 - nearest / 60, 0.05, 1)); }
 }
 function drawPenguins() {
-    if (BIOME !== 'coast' || !PENG.length) return;
+    if (BIOME !== 'coast' || !PENG.length || !DBG.animals) return;
     gl.useProgram(progPeng.p); setLightUniforms(progPeng); gl.uniformMatrix4fv(progPeng.u.uVP, false, cam.VP);
     gl.bindVertexArray(penGeo.vao); gl.bindBuffer(gl.ARRAY_BUFFER, penGeo.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, penGeo.inst, 0, PENG.length * 12);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, penGeo.verts, PENG.length);
 }
 function pickPenguin(x, y, touch) {
+    if (!DBG.animals) return null;
     if (BIOME !== 'coast' || tele.on) return null;
     let best = null, bd = 1e9;
     PENG.forEach((p, i) => {
@@ -3547,13 +4111,14 @@ function updateBears(dt) {
     });
 }
 function drawBears() {
-    if (BIOME !== 'arctic' || !BEARS.length) return;
+    if (BIOME !== 'arctic' || !BEARS.length || !DBG.animals) return;
     gl.useProgram(progBear.p); setLightUniforms(progBear); gl.uniformMatrix4fv(progBear.u.uVP, false, cam.VP);
     gl.bindVertexArray(bearGeo.vao); gl.bindBuffer(gl.ARRAY_BUFFER, bearGeo.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bearGeo.inst, 0, BEARS.length * 12);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, bearGeo.verts, BEARS.length);
 }
 const bearDir = (b) => norm3([b.x - cam.eye[0], H(b.x, b.z) + 0.8 * b.sc - cam.eye[1], b.z - cam.eye[2]]);
 function pickBear(x, y, touch) {
+    if (!DBG.animals) return null;
     if (BIOME !== 'arctic') return null;
     let best = null, bd = 1e9;
     BEARS.forEach((b, i) => {
@@ -3590,6 +4155,7 @@ function frame(now) {
     // 時刻
     if (live) simMs = Date.now(); else simMs += dt * 1000 * speed;
     updateSky(); updateLighting(); updatePlanets(); teleFrame(); updatePenguins(dt); updateBears(dt);
+    ufoUpdate(dt, Math.min(rawDt, 0.5));
 
     // 歩く
     let f = 0, s = 0;
@@ -3605,8 +4171,8 @@ function frame(now) {
     let m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; m = 1; }
     if (m > 0.05 && P.lying && !tele.on) toggleLie(false);
     if (m > 0.05) followObj = null;
-    if (followObj) { const ok = followObj.kind === 'penguin' ? BIOME === 'coast' && PENG[followObj.i] : BIOME === 'arctic' && BEARS[followObj.i]; if (ok) aimAt(dirAt(followObj, simMs)); else followObj = null; }
-    const yr = P.yaw * DEG, sp = (keys.ShiftLeft || keys.ShiftRight || joy.run ? 6.2 : 2.6) * (P.lying || tele.on || SP() ? 0 : 1); // 星の空間では歩かない
+    if (followObj) { const ok = followObj.kind === 'ufo' ? UFO.st === 'in' || UFO.st === 'roam' : followObj.kind === 'penguin' ? BIOME === 'coast' && PENG[followObj.i] : BIOME === 'arctic' && BEARS[followObj.i]; if (ok) aimAt(dirAt(followObj, simMs)); else followObj = null; }
+    const yr = P.yaw * DEG, sp = (keys.ShiftLeft || keys.ShiftRight || joy.run ? 6.2 : 2.6) * DBG.walk * (P.lying || tele.on || SP() ? 0 : 1); // 星の空間では歩かない
     const wx = (Math.sin(yr) * f + Math.cos(yr) * s) * sp, wz = (-Math.cos(yr) * f + Math.sin(yr) * s) * sp, kk = 1 - Math.exp(-(m > 0.05 ? 8 : 10) * dt);
     P.vx += (wx - P.vx) * kk; P.vz += (wz - P.vz) * kk;
     const tryMove = (nx, nz) => {
@@ -3688,13 +4254,13 @@ function frame(now) {
     const st = progStar.u;
     gl.uniformMatrix4fv(st.uVPs, false, cam.VPs); gl.uniformMatrix3fv(st.uEq, false, S.eqGL); gl.uniform1f(st.uT, T);
     gl.uniform1f(st.uNight, S.night); gl.uniform1f(st.uSunA, S.sunAlt); gl.uniform1f(st.uMoonW, S.moonW); gl.uniform1f(st.uPx, cam.px); gl.uniform1f(st.uScale, tele.on ? DPR : DPR * WARP.pxs * Math.min(SP() ? 2.2 : 99, (FOV0 / P.fov) ** 0.35)); gl.uniform1f(st.uTele, tele.on ? 1 : 0); gl.uniform1f(st.uSpace, SP() ? 1 : 0);
-    gl.uniform1f(st.uMW, cfg.milky ? 1 : 0); gl.uniform1f(st.uMax, MAXPT); gl.uniform1f(st.uTw, REDUCE ? 0 : 1);
+    gl.uniform1f(st.uMW, cfg.milky ? 1 : 0); gl.uniform1f(st.uMax, MAXPT); gl.uniform1f(st.uTw, REDUCE ? 0 : DBG.twinkle); gl.uniform1f(st.uBr, DBG.starBr);
     gl.bindVertexArray(stars.vao.v);
     gl.drawArrays(gl.POINTS, 0, starCountReal + Math.min(cfg.stars, starCountDust));
     if (cfg.milky) gl.drawArrays(gl.POINTS, stars.grainStart, stars.total - stars.grainStart);
     drawSun(); // 太陽（月より奥）
     // 月
-    if (SP() || S.moonAlt > -3) {
+    if (DBG.moon && (SP() || S.moonAlt > -3)) {
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.useProgram(progMoon.p); const mu = progMoon.u, mv = S.moon;
         const MB = skyBasis(S.moonEq, S.A), r = MB.west, up = MB.north; // 北が上・西が右（海の配置を合わせるため）
@@ -3709,9 +4275,11 @@ function frame(now) {
     drawDSO(); drawPlanetDiscs(); drawPlanetGlows();
     // 流れ星
     gl.blendFunc(gl.ONE, gl.ONE);
-    if (started && S.night > 0.2 && cfg.meteor > 0 && !SP() && dt < 0.5) {
+    if (dbgBurst > 0) dbgBurst -= dt;
+    if (started && S.night > 0.2 && (cfg.meteor > 0 || dbgBurst > 0) && DBG.meteors && !SP() && dt < 0.5) {
         const r = meteorRates(), k = cfg.meteor * S.night / 60; // 1秒あたり
         const tries = [[null, r.base * k]].concat(r.list.filter((x) => x.r > 0).map((x) => [x.s, x.r * k]));
+        if (dbgBurst > 0) tries.push([null, 6]); // デバッグの流星雨：1秒に6個
         for (const [s, lam] of tries) { let n = lam * dt; while (n > 0 && meteors.length < 30) { if (Math.random() < Math.min(1, n)) spawnMeteor(s); n -= 1; } }
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
@@ -3720,11 +4288,11 @@ function frame(now) {
             if (mt.train) { const a = mt.w * mt.life; trains.push({ a: along(mt, Math.max(0, a - mt.len * 0.9)), b: along(mt, a * 0.97), age: 0, life: 2 + Math.random() * 2.5 }); }
             meteors.splice(i, 1); continue;
         }
-        const k = mt.age / mt.life, fade = Math.sin(Math.PI * Math.min(1, k * 1.15)) * mt.br * S.night, c = mt.col;
+        const k = mt.age / mt.life, fade = Math.sin(Math.PI * Math.min(1, k * 1.15)) * mt.br * S.night * DBG.mBright, c = mt.col, mw = DBG.mWidth;
         const a = mt.w * mt.age, head = along(mt, a), tail = along(mt, Math.max(0, a - mt.len * Math.min(1, k * 3 + 0.2))), mid = along(mt, Math.max(0, a - mt.len * 0.25));
-        skyLine(mid, head, 1.6, [c[0], c[1], c[2], 0.75 * fade], [1, 1, 1, 1 * fade]);
-        skyLine(tail, mid, 1.2, [c[0] * 0.7, c[1] * 0.8, c[2], 0], [c[0], c[1], c[2], 0.75 * fade]);
-        const hp = skyToScreen(head); if (hp && head[1] > 0) screenGlow(hp.nx, hp.ny, 9, [c[0], c[1], c[2], 0.7 * fade]);
+        skyLine(mid, head, 1.6 * mw, [c[0], c[1], c[2], 0.75 * fade], [1, 1, 1, 1 * fade]);
+        skyLine(tail, mid, 1.2 * mw, [c[0] * 0.7, c[1] * 0.8, c[2], 0], [c[0], c[1], c[2], 0.75 * fade]);
+        const hp = skyToScreen(head); if (hp && head[1] > 0) screenGlow(hp.nx, hp.ny, 9 * mw, [c[0], c[1], c[2], 0.7 * fade]);
     }
     for (let i = trains.length - 1; i >= 0; i--) {
         const tr = trains[i]; tr.age += dt; if (tr.age > tr.life) { trains.splice(i, 1); continue; }
@@ -3735,7 +4303,7 @@ function frame(now) {
     if (!tele.on && (cfg.lines || sel >= 0)) {
         const fadeN = Math.max(0.25, S.night);
         CON.forEach((c, ci) => {
-            const isSel = ci === sel; if (!cfg.lines && !isSel) return;
+            const isSel = ci === sel; if (conHidden[ci] || (!cfg.lines && !isSel)) return;
             const col = isSel ? [1, 0.84, 0.58, 0.95 * fadeN] : [0.58, 0.74, 1, 0.42 * fadeN];
             c.l.forEach((ln) => {
                 const a = m3v(S.M, c.vecs[ln[0]]), b = m3v(S.M, c.vecs[ln[1]]);
@@ -3745,6 +4313,10 @@ function frame(now) {
             });
             if (isSel) c.vecs.forEach((v) => { const w = m3v(S.M, v), p = skyToScreen(w); if (p && (SP() || w[1] > 0)) screenGlow(p.nx, p.ny, 7, [1, 0.85, 0.6, 0.35]); });
         });
+    }
+    drawUfo();
+    if (SPG()) { // 地平線：方位ごとに少しずつ明るさを変えた、細い光の輪
+        for (let az = 0; az < 360; az += 3) { const a = 0.5 + 0.15 * Math.cos(az * DEG * 4); skyLine(hv(0, az), hv(0, az + 3), 1.6, [1, 0.84, 0.6, a], [1, 0.84, 0.6, a]); }
     }
     gl.useProgram(progFlat.p); flushBatch(flat, gl.TRIANGLES);
     drawEarth(); // 星の空間の地球はいちばん手前（星座線や光のにじみも隠す）
@@ -3757,7 +4329,7 @@ function frame(now) {
     }
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const fc = L.fog, ml = 0.6 + 0.8 * S.moonW;
-    if (!SP()) mists.forEach((q) => { const ox = REDUCE ? 0 : Math.sin(T * q.v + q.p) * 4; sprite(q.x + ox, Math.max(H(q.x, q.z), SEA) + q.oy, q.z, q.w, q.h, [fc[0] * 1.5 * ml + 0.02, fc[1] * 1.5 * ml + 0.025, fc[2] * 1.4 * ml + 0.035, 0.14], false); });
+    if (!SP() && DBG.mist) mists.forEach((q) => { const ox = REDUCE ? 0 : Math.sin(T * q.v + q.p) * 4; sprite(q.x + ox, Math.max(H(q.x, q.z), SEA) + q.oy, q.z, q.w, q.h, [fc[0] * 1.5 * ml + 0.02, fc[1] * 1.5 * ml + 0.025, fc[2] * 1.4 * ml + 0.035, 0.14], false); });
     flushBatch(spr, gl.TRIANGLES);
     gl.disable(gl.BLEND); gl.depthMask(true);
     if (WARP.on) {
@@ -3771,8 +4343,329 @@ function frame(now) {
     gl.bindVertexArray(null);
 
     drawOverlay(dt);
-    hudT -= dt; if (hudT <= 0 && started) { hudT = 0.4; updateTimeText(); meteorNote(); if (tele.on) { const pw = POWERS[tele.pow]; $('teleInfo').textContent = `望遠鏡 · ${pw.n}（約${pw.x}倍・見える範囲${pw.tf}°）· ${dirName(P.yaw)} 高度${Math.round(P.pitch)}°`; } $('hudFace').textContent = SP() ? `見ている所：${raDecText(cam.F)}${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov < 10 ? (FOV0 / P.fov).toFixed(1) : Math.round(FOV0 / P.fov)) + '倍' : ''}` : `向き：${dirName(P.yaw)} · 見上げ${Math.round(P.pitch)}°${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov).toFixed(1) + '倍' : ''}`; railTick(); if (selObj && Math.floor(T) % 5 === 0) refreshCard(); }
+    dbgFrame(rawDt);
+    hudT -= dt; if (hudT <= 0 && started) { hudT = 0.4; updateTimeText(); meteorNote(); if (tele.on) { const pw = POWERS[tele.pow]; $('teleInfo').textContent = `望遠鏡 · ${pw.n}（約${pw.x}倍・見える範囲${pw.tf}°）· ${dirName(P.yaw)} 高度${Math.round(P.pitch)}°`; } $('hudFace').textContent = SPG() ? `向き：${dirName(P.yaw)} · ${P.pitch >= 0 ? '見上げ' : '見下ろし'}${Math.abs(Math.round(P.pitch))}°${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov < 10 ? (FOV0 / P.fov).toFixed(1) : Math.round(FOV0 / P.fov)) + '倍' : ''}` : SP() ? `見ている所：${raDecText(cam.F)}${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov < 10 ? (FOV0 / P.fov).toFixed(1) : Math.round(FOV0 / P.fov)) + '倍' : ''}` : `向き：${dirName(P.yaw)} · 見上げ${Math.round(P.pitch)}°${P.fov < FOV0 - 10 ? ' · 拡大' + (FOV0 / P.fov).toFixed(1) + '倍' : ''}`; railTick(); if (selObj && Math.floor(T) % 5 === 0) refreshCard(); }
     requestAnimationFrame(frame);
+}
+
+/* ---------------- 謎の光（同じところを5分見つめていると現れる） ----------------
+   現れる → ジグザグに飛び回る → 選ぶと「謎の光」「？？？」→「目で追い続ける」
+   追い続けると、こちらへ向かってきてホワイトアウトし、観測地「？？？」へ。
+   放っておくと、高速で飛び去って消える。
+   アドレスの末尾に #ufo をつけると、5分ではなく10秒で現れる（試すとき用） */
+const UFO_TEST = /^#ufo$/i.test(location.hash);
+const ufoStill = () => UFO_TEST ? 10 : DBG.ufoWait; // 何秒見つめていると現れるか（ふだんは5分。デバッグで変えられる）
+const UFO_IGNORE = 16;  // 追わずに放っておくと、何秒で飛び去るか
+const UFO_FOLLOW = 12;  // 何秒追い続けると、こちらへ向かってくるか
+const UFO = { st: 'off', t: 0, still: 0, ref: null, az: 0, alt: 0, home: null, R: 8, seg: null, ang: 0, ignore: 0, follow: 0, trail: [], hue: 0, alpha: 0, size: 1, drift: [0, 0], vel: [0, 0] };
+function ufoSpawn() {
+    const fv = clamp(P.fov, 20, 90), side = Math.random() < 0.5 ? -1 : 1;
+    UFO.alt = clamp(P.pitch + fv * (0.06 + Math.random() * 0.12), 12, 60);
+    UFO.az = P.yaw + side * fv * (0.16 + Math.random() * 0.12) / Math.cos(UFO.alt * DEG);
+    for (let k = 0; k < 30 && blocked(hv(UFO.alt, UFO.az)); k++) UFO.alt += 2; // 丘のかげなら、見えるところまで上げる
+    UFO.home = { az: UFO.az, alt: UFO.alt }; UFO.R = clamp(fv * 0.15, 4, 11);
+    UFO.st = 'in'; UFO.t = 0; UFO.ignore = 0; UFO.follow = 0; UFO.seg = null; UFO.trail.length = 0; UFO.hue = Math.random() * 6.28; UFO.size = 1; UFO.ang = Math.random() * 6.28;
+    sfx('ufo');
+}
+// 次の行き先：前の向きから大きく折れ曲がる（ジグザグ）。動き回る範囲の外へは出ない
+function ufoNextSeg() {
+    const h = UFO.home, cs = Math.cos(h.alt * DEG), cx = (UFO.az - h.az) * cs, cy = UFO.alt - h.alt, len = UFO.R * (0.5 + Math.random() * 0.6);
+    let ang = UFO.ang + (Math.random() < 0.5 ? 1 : -1) * (1.9 + Math.random() * 0.9);
+    let tx = cx + Math.cos(ang) * len, ty = cy + Math.sin(ang) * len;
+    if (Math.hypot(tx, ty) > UFO.R) { ang = Math.atan2(-cy, -cx) + (Math.random() - 0.5) * 1.4; tx = cx + Math.cos(ang) * len; ty = cy + Math.sin(ang) * len; }
+    const d = Math.hypot(tx, ty); if (d > UFO.R) { tx *= UFO.R / d; ty *= UFO.R / d; }
+    UFO.ang = Math.atan2(ty - cy, tx - cx);
+    UFO.seg = { a0: UFO.az, h0: UFO.alt, a1: h.az + tx / cs, h1: h.alt + ty, t: 0, dur: 0.22 + Math.random() * 0.4, wait: Math.random() < 0.3 ? 0.4 + Math.random() * 0.9 : 0.05 + Math.random() * 0.15 };
+}
+function ufoEnd() { if (selObj && selObj.kind === 'ufo') closeCard(); if (followObj && followObj.kind === 'ufo') followObj = null; UFO.st = 'off'; UFO.still = 0; UFO.ref = null; UFO.trail.length = 0; }
+function ufoLeave() {
+    if (selObj && selObj.kind === 'ufo') closeCard();
+    UFO.st = 'leave'; UFO.t = 0; const a = Math.random() * 6.28; UFO.vel = [Math.cos(a), Math.abs(Math.sin(a)) * 0.8 + 0.2]; sfx('ufoAway');
+}
+function ufoArrive() {
+    unlockSecret(); closeCard(); followObj = null;
+    const s = $('sPlace'); s.value = 'space'; s.dispatchEvent(new Event('change'));
+    toast('光に包まれて……気がつくと、地平線のない星の空間にいました。観測地の一覧に「？？？」が加わっています', 7000);
+}
+function ufoUpdate(dt, realDt) {
+    const W = $('ufoWhite');
+    if (UFO.st === 'off') {
+        // 立ち止まって、同じところを見つめている時間を数える（スマホの傾きの小さなゆれは気にしない）
+        const can = started && !SP() && !tele.on && !document.hidden && $('cmp').hidden;
+        const dir = hv(P.tpitch, P.tyaw), r = UFO.ref;
+        if (!can || !r || dot3(dir, r.d) < Math.cos(4 * DEG) || Math.hypot(P.x - r.x, P.z - r.z) > 0.4 || Math.abs(Math.log(P.tfov / r.f)) > 0.15) { UFO.ref = { d: dir, x: P.x, z: P.z, f: P.tfov }; UFO.still = 0; return; }
+        UFO.still += realDt;
+        if (UFO.still >= ufoStill()) ufoSpawn();
+        return;
+    }
+    UFO.t += dt; UFO.hue += dt * 1.3;
+    if (UFO.st === 'in' || UFO.st === 'roam') {
+        if (SP() || tele.on) { ufoLeave(); return; }
+        if (UFO.st === 'in') { UFO.alpha = Math.min(1, UFO.t / 1.4); if (UFO.t > 1.4) UFO.st = 'roam'; }
+        const chasing = followObj && followObj.kind === 'ufo';
+        if (chasing) {
+            UFO.follow += dt; UFO.ignore = 0;
+            if (!UFO.drift[0]) UFO.drift = [(Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 2), (Math.random() - 0.5) * 2];
+            const h = UFO.home; h.az += UFO.drift[0] * dt / Math.cos(h.alt * DEG); h.alt += UFO.drift[1] * dt; // 追いかけると、少しずつ逃げていく
+            if (h.alt < 14 || h.alt > 55) { UFO.drift[1] = -UFO.drift[1]; h.alt = clamp(h.alt, 14, 55); }
+            if (UFO.follow >= UFO_FOLLOW) { UFO.st = 'come'; UFO.t = 0; UFO.c0 = { az: UFO.az, alt: UFO.alt }; if (selObj && selObj.kind === 'ufo') { $('card').hidden = true; selObj = null; } sfx('ufoCome'); return; }
+        } else { UFO.ignore += dt; UFO.drift = [0, 0]; if (UFO.ignore >= UFO_IGNORE) { ufoLeave(); return; } }
+        if (!UFO.seg) ufoNextSeg();
+        const g = UFO.seg; g.t += dt;
+        const u = Math.min(1, g.t / g.dur), e = 1 - (1 - u) ** 3; // さっと動いて、ぴたっと止まる
+        UFO.az = g.a0 + (g.a1 - g.a0) * e; UFO.alt = g.h0 + (g.h1 - g.h0) * e;
+        if (g.t >= g.dur + g.wait) UFO.seg = null;
+    } else if (UFO.st === 'leave') { // 加速しながら飛び去る
+        const sp = 25 + 420 * UFO.t * UFO.t;
+        UFO.az += UFO.vel[0] * sp * dt / Math.cos(UFO.alt * DEG); UFO.alt = Math.min(85, UFO.alt + UFO.vel[1] * sp * dt);
+        UFO.alpha = Math.max(0, 1 - UFO.t / 0.9);
+        if (UFO.t > 0.9) ufoEnd();
+    } else if (UFO.st === 'come') { // こちらへ向かってくる：小さくふるえながら、どんどん大きく明るく
+        const D = 3.4, k = Math.min(1, UFO.t / D);
+        UFO.az = UFO.c0.az + Math.sin(T * 31) * 0.25 * (1 - k); UFO.alt = UFO.c0.alt + Math.cos(T * 27) * 0.2 * (1 - k);
+        UFO.size = Math.exp(k * k * 4.4); UFO.alpha = 1;
+        aimAt(hv(UFO.alt, UFO.az));
+        W.style.opacity = ss(0.55, 1, k).toFixed(3); W.style.pointerEvents = 'auto';
+        if (UFO.t >= D) { UFO.st = 'white'; UFO.t = 0; W.style.opacity = '1'; }
+    } else if (UFO.st === 'white') { // 真っ白のあいだに、観測地を移す
+        if (UFO.t > 0.7 && !UFO.moved) { UFO.moved = true; ufoArrive(); }
+        if (UFO.t > 1.3) { UFO.st = 'fade'; UFO.t = 0; UFO.moved = false; }
+    } else if (UFO.st === 'fade') {
+        const o = 1 - ss(0, 2.8, UFO.t); W.style.opacity = o.toFixed(3);
+        if (UFO.t > 2.8) { W.style.opacity = '0'; W.style.pointerEvents = 'none'; ufoEnd(); }
+    }
+    if (UFO.st !== 'off') { UFO.trail.push(hv(UFO.alt, UFO.az)); if (UFO.trail.length > (UFO.st === 'leave' ? 10 : 16)) UFO.trail.shift(); }
+}
+function ufoCol(k) { const h = UFO.hue; return [0.62 + 0.38 * Math.sin(h), 0.7 + 0.3 * Math.sin(h + 2.1), 0.72 + 0.28 * Math.sin(h + 4.2), k]; }
+function drawUfo() {
+    if (!(UFO.st === 'in' || UFO.st === 'roam' || UFO.st === 'leave' || UFO.st === 'come')) return;
+    const a = UFO.alpha; if (a < 0.01) return;
+    const tr = UFO.trail, n = tr.length;
+    if (UFO.st !== 'come') for (let i = 1; i < n; i++) { const c = ufoCol(0); skyLine(tr[i - 1], tr[i], 1 + 2.2 * i / n, [c[0], c[1], c[2], 0.5 * a * (i - 1) / n], [c[0], c[1], c[2], 0.5 * a * i / n]); }
+    const p = skyToScreen(hv(UFO.alt, UFO.az)); if (!p) return;
+    const s = UFO.size, pulse = 0.8 + 0.2 * Math.sin(T * 11), c = ufoCol(0.5 * a * pulse);
+    screenGlow(p.nx, p.ny, 46 * s, [c[0], c[1], c[2], c[3] * 0.45]); // 外側のにじみ
+    screenGlow(p.nx, p.ny, 22 * s, c);
+    screenGlow(p.nx, p.ny, 10 * s, [1, 1, 1, 0.85 * a]);
+    screenGlow(p.nx, p.ny, 4 * s, [1, 1, 1, a]);
+}
+function pickUfo(x, y, touch) {
+    if (!(UFO.st === 'in' || UFO.st === 'roam')) return null;
+    const p = skyToScreen(hv(UFO.alt, UFO.az)); if (!p) return null;
+    return Math.hypot(x - p.x, y - p.y) < (touch ? 40 : 28) ? { kind: 'ufo' } : null;
+}
+
+/* ---------------- デバッグモード（パネルのロゴを16回押すと出る） ----------------
+   13回目から「あと3回」と数え、16回目で有効になる（押す間隔が2秒あくと数え直し）。
+   設定は StarryNightWalk:v1:debug に別に保存し、「デバッグモードを終了」で消す。
+   ふだんの設定（cfg）には手を入れない。数値は DBG_SPEC の範囲の中でしか動かない */
+const NAMED_ALL = []; // 名前のある星すべて（「星の名前を全部出す」用）
+{ const seen = new Set(); CON.forEach((c) => (c.k || []).forEach((k) => { // 「α星」のような名前は「○○座α星」にする
+    const v = c.vecs[k[0]], name = /^[α-ωΑ-Ω]/.test(k[1]) ? c.n + k[1] : k[1];
+    if (v && !seen.has(name)) { seen.add(name); NAMED_ALL.push({ v, name }); } })); }
+DBG.conOff = DBG.conOff.filter((e) => CON.some((c) => c.e === e)); // 知らない星座名は捨てる
+function applyConOff() { const off = new Set(DBG.conOff); conHidden = CON.map((c) => off.has(c.e)); if (sel >= 0 && conHidden[sel]) closeCard(); }
+applyConOff();
+let dbgBurst = 0, dbgHudT = 0;
+const dbgTap = { n: 0, t: 0 }, dbgFps = { n: 0, t: 0, v: 0 };
+const mk = (tag, props, kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'data') Object.assign(e.dataset, props.data); else e[k] = props[k]; } (kids || []).forEach((c) => e.append(c)); return e; };
+const kata2hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const xFmt = (v) => v.toFixed(1) + '倍';
+const DBG_UI = { // スライダーの見出しと、値の見せ方
+    ufoWait: ['現れるまでの時間', (v) => v >= 60 ? `${Math.floor(v / 60)}分${v % 60 ? (v % 60) + '秒' : ''}` : v + '秒'],
+    mSpeed: ['速さ', xFmt], mLen: ['長さ', xFmt], mWidth: ['太さ', xFmt], mBright: ['明るさ', xFmt],
+    mTrain: ['痕の残りやすさ', (v) => v === 0 ? '残さない' : xFmt(v)],
+    starBr: ['星の明るさ', xFmt], twinkle: ['瞬きの強さ', (v) => v === 0 ? 'なし' : xFmt(v)], walk: ['歩く速さ', xFmt]
+};
+const DBG_TOG = { moon: '月', planets: '惑星', dso: '星雲・星団', meteors: '流れ星', mist: '霧', animals: 'ペンギン・白熊', allNames: '星の名前を全部出す', hud: '確認用の表示を出す' };
+const UFO_ST = { in: '現れた', roam: '飛び回っている', leave: '飛び去っている', come: '近づいてくる', white: 'ホワイトアウト', fade: '到着' };
+
+function dbgSlider(k) {
+    const s = DBG_SPEC[k], inp = mk('input', { type: 'range', id: 'd_' + k, min: s.min, max: s.max, step: s.step });
+    inp.addEventListener('input', () => { DBG[k] = dbgClean(Object.assign({}, DBG, { [k]: +inp.value }))[k]; saveDbg(); dbgSync(); });
+    return mk('div', { className: 'rng' }, [mk('label', { htmlFor: 'd_' + k, textContent: DBG_UI[k][0] }), mk('output', { id: 'o_' + k, htmlFor: 'd_' + k }), inp]);
+}
+function dbgTog(k) { const b = mk('button', { type: 'button', className: 'dtg', textContent: DBG_TOG[k], data: { dk: k } }); b.addEventListener('click', () => dbgSet(k, !DBG[k])); return b; }
+function dbgBtn(text, fn, cls) { const b = mk('button', { type: 'button', className: 'ghost ' + (cls || ''), textContent: text }); b.addEventListener('click', fn); return b; }
+function dbgSeg(name, items, fn) { // items: [値, 文字]
+    const g = mk('div', { className: 'seg', role: 'group', ariaLabel: name });
+    items.forEach(([v, s]) => { const b = mk('button', { type: 'button', textContent: s, data: { v: String(v) } }); b.addEventListener('click', () => fn(v)); g.append(b); });
+    return g;
+}
+function dbgSec(title, kids, sub) {
+    const sm = mk('summary', {}, [mk('span', { textContent: title })]); if (sub) sm.append(mk('small', { id: sub }));
+    return mk('details', { className: 'dsec' }, [sm, mk('div', { className: 'dbody' }, kids)]);
+}
+const note = (t) => mk('p', { className: 'dnote', textContent: t });
+function needWalk(fn) { return () => { if (!started) return; fn(); }; }
+
+function dbgSet(k, v) { DBG[k] = v; saveDbg(); dbgApply(k); dbgSync(); }
+function dbgApply(k) { // 隠したものを選んでいたら、解説を閉じる・目で追うのをやめる
+    const sk = selObj && selObj.kind;
+    if (k === 'animals' && !DBG.animals) { if (followObj && followObj.kind !== 'ufo') followObj = null; if (sk === 'penguin' || sk === 'bear') closeCard(); }
+    if ((k === 'moon' && !DBG.moon && sk === 'moon') || (k === 'planets' && !DBG.planets && (sk === 'planet' || sk === 'gal' || sk === 'sat' || sk === 'om')) || (k === 'dso' && !DBG.dso && sk === 'dso')) closeCard();
+    if (k === 'hud') $('dbgHud').hidden = !(DBG.on && DBG.hud);
+    if (k === 'conOff') applyConOff();
+}
+function dbgSpeedOpt(on) { // 「時間の進み」に「1秒で1日」を足す（デバッグ中だけ）
+    const s = $('sSpeed'); let o = s.querySelector('option[value="86400"]');
+    if (on && !o) s.append(mk('option', { value: '86400', textContent: '1秒で1日' }));
+    if (!on && o) { if (speed === 86400) speed = 3600; o.remove(); }
+    s.value = String(speed);
+}
+function setSpeed(v) { speed = v; live = speed === 1 && Math.abs(simMs - Date.now()) < 60000; $('sSpeed').value = String(speed); updateTimeText(); dbgSync(); }
+
+// ---- 部品を作る ----
+(function buildDbg() {
+    const sec = $('dbgSec');
+    const secret = mk('button', { type: 'button', className: 'dtg', id: 'dSecret', textContent: '「？？？」を観測地の一覧に出す' });
+    secret.addEventListener('click', () => {
+        if (secretOpen) {
+            if (SP()) { toast('「？？？」にいる間は、一覧から隠せません', 2600); return; }
+            lockSecret(); toast('「？？？」を一覧から隠しました。謎の光を追いかけると、また見つかります', 3400);
+        } else { unlockSecret(); toast('「？？？」を観測地の一覧に出しました', 2200); }
+        dbgSync();
+    });
+    const A = dbgSec('秘密と謎の光', [secret,
+        dbgBtn('謎の光を今すぐ呼ぶ', needWalk(() => {
+            if (SP()) toast('「？？？」では、謎の光は現れません', 2400);
+            else if (tele.on) toast('望遠鏡をのぞいている間は現れません', 2400);
+            else if (UFO.st !== 'off') toast('謎の光は、もう現れています', 2000);
+            else { ufoSpawn(); if (SHEET()) setSnap(0); }
+        }), 'wide'),
+        dbgSlider('ufoWait'),
+        note('同じところを見つめてから、謎の光が現れるまでの時間です。アドレスに #ufo をつけて開いたときは、10秒のままです。')]);
+    const B = dbgSec('表示', [mk('div', { className: 'togs' }, ['moon', 'planets', 'dso', 'meteors', 'mist', 'animals', 'allNames'].map(dbgTog)),
+        note('隠した天体や動物は、選んで解説を出すこともできなくなります。')]);
+    const C = dbgSec('流れ星', [
+        dbgSlider('mSpeed'), dbgSlider('mLen'), dbgSlider('mWidth'), dbgSlider('mBright'), dbgSlider('mTrain'),
+        mk('div', { className: 'frow', style: 'padding:4px 0;min-height:0' }, [mk('span', { className: 'k', textContent: '色' }),
+            dbgSeg('流れ星の色', [['normal', 'いつも'], ['white', '白'], ['rainbow', '虹色']], (v) => dbgSet('mColor', v))]),
+        mk('div', { className: 'dgrid2' }, [
+            dbgBtn('今すぐ1つ流す', needWalk(() => {
+                if (SP()) { toast('「？？？」では流れません', 2200); return; }
+                if (!DBG.meteors) { toast('「表示」で流れ星がオフになっています', 2400); return; }
+                spawnMeteor(null, true); if (S.night < 0.2) toast('いまは空が明るいので見えません。「今夜21時」がおすすめです', 3000); if (SHEET()) setSnap(0);
+            })),
+            dbgBtn('流星雨（20秒）', needWalk(() => {
+                if (SP()) { toast('「？？？」では流れません', 2200); return; }
+                if (!DBG.meteors) { toast('「表示」で流れ星がオフになっています', 2400); return; }
+                dbgBurst = 20; toast(S.night < 0.2 ? '流星雨を始めましたが、いまは空が明るいので見えません' : '🌠 流星雨：20秒間、たくさん流れます', 2800); if (SHEET()) setSnap(0);
+            }))]),
+        note('速さ・長さ・色・痕は、次に流れる流れ星から変わります。痕は流星群の明るい流れ星にだけ残ります。昼間と「？？？」では流れません。')]);
+    const D = dbgSec('時間と空', [
+        mk('div', { className: 'frow', style: 'padding:4px 0;min-height:0;grid-template-columns:1fr' }, [mk('span', { className: 'k', textContent: '時間の進み' }),
+            dbgSeg('時間の進み', [[1, 'ふつう'], [3600, '1秒で1時間'], [86400, '1秒で1日']], setSpeed)]),
+        dbgSlider('starBr'), dbgSlider('twinkle'), dbgSlider('walk'),
+        note('「1秒で1日」にすると、星が速く回り、月が日ごとに満ち欠けしていきます。設定の「時間の進み」からも選べます。' + (REDUCE ? 'この端末は「視差効果を減らす」設定のため、瞬きは止まっています。' : ''))]);
+    // 星座（88）
+    const list = mk('div', { className: 'dcons' });
+    CON.forEach((c, ci) => { const b = mk('button', { type: 'button', className: 'dtg', textContent: c.n, title: c.e, data: { ci: String(ci) } }); b.addEventListener('click', () => {
+        const off = new Set(DBG.conOff); if (off.has(c.e)) off.delete(c.e); else off.add(c.e); dbgSet('conOff', [...off]); }); list.append(b); });
+    const find = mk('input', { type: 'search', id: 'dbgFind', placeholder: '星座の名前で探す（例：オリオン）', autocomplete: 'off', enterKeyHint: 'search', ariaLabel: '星座の名前で探す' });
+    const clr = mk('button', { type: 'button', className: 'dclr', textContent: '×', ariaLabel: '探す文字を消す', hidden: true });
+    const doFind = () => { clr.hidden = !find.value; const q = kata2hira(find.value.trim().toLowerCase()); list.querySelectorAll('.dtg').forEach((b) => { const c = CON[+b.dataset.ci]; b.hidden = !!q && !kata2hira(c.n).includes(q) && !c.e.toLowerCase().includes(q); }); };
+    find.addEventListener('input', doFind); clr.addEventListener('click', () => { find.value = ''; doFind(); find.focus(); });
+    const E = dbgSec('星座（88）', [
+        mk('div', { className: 'dgrid2' }, [dbgBtn('すべて表示', () => dbgSet('conOff', [])), dbgBtn('すべて隠す', () => dbgSet('conOff', CON.map((c) => c.e)))]),
+        mk('div', { className: 'dfind' }, [find, clr]), list, note('隠した星座は、線と名前が消え、選べなくなります。星そのものは見えたままです。')], 'dConN');
+    const F = dbgSec('確認用の表示', [dbgTog('hud'),
+        note('画面の左上に、なめらかさ（1秒あたりのコマ数）・描画の解像度・向き・位置・謎の光が現れるまでの秒数などを出します。')]);
+    const foot = mk('div', { className: 'dfoot' }, [
+        dbgBtn('デバッグの設定をすべて戻す', () => {
+            if (!confirm('デバッグの設定を、すべて初期値に戻しますか？\n（「？？？」を一覧に出しているかどうかは、そのままです）')) return;
+            dbgReset(true); toast('デバッグの設定を初期値に戻しました', 2000);
+        }, 'wide dwarn'),
+        dbgBtn('デバッグモードを終了', () => {
+            if (!confirm('デバッグモードを終了しますか？\nデバッグの設定は、すべて元に戻ります。')) return;
+            dbgReset(false); toast('デバッグモードを終了しました', 2000);
+        }, 'wide')]);
+    // 今日のひとこと：番号を動かして365日分を確かめる（保存しない。スタート画面の言葉は変わらない）
+    const qn = mk('input', { type: 'range', id: 'd_qn', min: 1, max: 365, step: 1 });
+    const qo = mk('output', { id: 'o_qn', htmlFor: 'd_qn' }), qm = mk('p', { className: 'dnote', id: 'dqMeta' }), qt = mk('p', { className: 'dqText', id: 'dqText' });
+    const setQ = (n) => { n = clamp(Math.round(n), 1, 365); qn.value = n; qn.style.setProperty('--p', ((n - 1) / 364 * 100) + '%'); const p = fillPhrase(qm, qt, n, n === quote.today); qo.textContent = `No.${String(n).padStart(3, '0')}（${p.date}）`; };
+    qn.addEventListener('input', () => setQ(+qn.value));
+    const G = dbgSec('今日のひとこと', [
+        mk('div', { className: 'rng' }, [mk('label', { htmlFor: 'd_qn', textContent: '番号' }), qo, qn]),
+        mk('div', { className: 'dqbox' }, [qm, qt]),
+        mk('div', { className: 'dgrid2' }, [dbgBtn('‹ 前の日', () => setQ(+qn.value === 1 ? 365 : +qn.value - 1)), dbgBtn('次の日 ›', () => setQ(+qn.value === 365 ? 1 : +qn.value + 1))]),
+        dbgBtn('今日の言葉に戻す', () => setQ(quote.today), 'wide'),
+        note('3月1日が001番です。うるう年の2月29日は365番を出します。ここで番号を変えても、スタート画面の言葉は変わりません。')]);
+    setQ(quote.today);
+    const parts = [A, B, C, D, G, E, F];
+    parts.forEach((d) => d.addEventListener('toggle', () => { if (d.open && !d._closing) parts.forEach((o) => { if (o !== d && o.open && !o._closing) animDetails(o, false); }); })); // 開くのは1つだけ（ほかは、なめらかに閉じる）
+    sec.append(mk('span', { className: 'lab ic-debug', textContent: 'デバッグ（開発者向け）' }), ...parts, foot);
+    $('sSpeed').addEventListener('change', dbgSync);
+    ['tNow', 'tTonight'].forEach((id) => $(id).addEventListener('click', dbgSync));
+})();
+function dbgReset(keepOn) {
+    DBG = dbgClean(null); DBG.on = keepOn; dbgBurst = 0;
+    ['animals', 'moon', 'planets', 'dso', 'hud', 'conOff'].forEach(dbgApply);
+    saveDbgNow(); dbgShow();
+}
+function dbgSync() { // パネルの表示を、いまの値にそろえる
+    if (!DBG.on) return;
+    document.querySelectorAll('#dbgSec .dtg[data-dk]').forEach((b) => b.setAttribute('aria-pressed', DBG[b.dataset.dk] ? 'true' : 'false'));
+    for (const k in DBG_UI) { const i = $('d_' + k); i.value = DBG[k]; i.style.setProperty('--p', ((DBG[k] - DBG_SPEC[k].min) / (DBG_SPEC[k].max - DBG_SPEC[k].min) * 100) + '%'); $('o_' + k).textContent = DBG_UI[k][1](DBG[k]); }
+    document.querySelectorAll('#dbgSec .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => {
+        const on = g.getAttribute('aria-label') === '流れ星の色' ? b.dataset.v === DBG.mColor : +b.dataset.v === speed; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }));
+    const sc = $('dSecret'); sc.setAttribute('aria-pressed', secretOpen ? 'true' : 'false');
+    const off = new Set(DBG.conOff);
+    document.querySelectorAll('#dbgSec .dcons .dtg').forEach((b) => b.setAttribute('aria-pressed', off.has(CON[+b.dataset.ci].e) ? 'false' : 'true'));
+    $('dConN').textContent = `表示 ${CON.length - off.size} / ${CON.length}`;
+}
+function dbgShow() { $('dbgSec').hidden = !DBG.on; dbgSpeedOpt(DBG.on); $('dbgHud').hidden = !(DBG.on && DBG.hud); dbgSync(); }
+dbgShow();
+/* アコーディオン（details）を、なめらかに開け閉めする
+   高さを「いまの高さ → 開いた／閉じた高さ」へ動かす。動いている途中で押し直すと、その高さから折り返す。
+   閉じるときは、動き終わってから open を外す（中身が途中で消えないように）。動きを減らす設定では、すぐ切り替える */
+function animDetails(d, open) {
+    const sm = d.querySelector(':scope > summary');
+    if (REDUCE || !sm || !d.getClientRects().length) { d.open = open; return; } // 見えていないときは、そのまま切り替える
+    const from = d.getBoundingClientRect().height;
+    if (d._anim) { d._anim.cancel(); d._anim = null; }
+    d._closing = !open; d.classList.toggle('closing', !open);
+    if (open) d.open = true;
+    const to = open ? d.getBoundingClientRect().height : sm.getBoundingClientRect().height + (d.offsetHeight - d.clientHeight);
+    d.style.overflow = 'hidden';
+    const a = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: open ? 320 : 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (open) d.querySelectorAll(':scope > :not(summary)').forEach((c) => c.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' }));
+    d._anim = a;
+    a.onfinish = () => {
+        if (d._anim !== a) return;
+        d._anim = null; d.style.overflow = '';
+        if (!open) { d.open = false; d._closing = false; d.classList.remove('closing'); }
+    };
+}
+document.querySelectorAll('#panel details').forEach((d) => {
+    const sm = d.querySelector(':scope > summary'); if (!sm) return;
+    sm.addEventListener('click', (e) => { e.preventDefault(); animDetails(d, !!d._closing || !d.open); });
+});
+// ロゴを16回押す（13回目から残りの回数を出す）
+document.querySelector('.brand .mark').addEventListener('click', () => {
+    const go = () => { const s = $('dbgSec'); if (SHEET() && rail.snap < 2) setSnap(2); setTimeout(() => s.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'start' }), 60); };
+    if (DBG.on) { toast('デバッグモードは有効です（パネルのいちばん下）', 2200); go(); return; }
+    const now = performance.now(); dbgTap.n = now - dbgTap.t > 2000 ? 1 : dbgTap.n + 1; dbgTap.t = now;
+    const left = 16 - dbgTap.n;
+    if (left > 0 && left <= 3) toast(`あと${left}回`, 1200);
+    if (left <= 0) { dbgTap.n = 0; DBG.on = true; saveDbgNow(); dbgShow(); toast('デバッグモードが有効になりました', 3000); go(); }
+});
+// 確認用の表示（毎コマ呼ばれる。中身は0.25秒ごとに書きかえる）
+function dbgFrame(rawDt) {
+    if (!DBG.on || !DBG.hud) return;
+    dbgFps.n++; dbgFps.t += rawDt; if (dbgFps.t >= 0.5) { dbgFps.v = dbgFps.n / dbgFps.t; dbgFps.n = 0; dbgFps.t = 0; }
+    dbgHudT -= rawDt; if (dbgHudT > 0) return; dbgHudT = 0.25;
+    const h = $('dbgHud'), top = $('hudTop'), r = top.hidden ? null : top.getBoundingClientRect();
+    h.style.top = (r && r.height ? r.bottom + 8 : 14) + 'px';
+    const yaw = ((P.yaw % 360) + 360) % 360, spd = speed === 0 ? '止めている' : speed === 1 ? '実際の速さ' : speed === 86400 ? '1秒で1日' : `${speed}倍`;
+    const uf = UFO.st !== 'off' ? `謎の光：${UFO_ST[UFO.st] || UFO.st}` : !started || SP() || tele.on ? '謎の光：ここでは現れない' : `謎の光まで：あと${Math.max(0, Math.ceil(ufoStill() - UFO.still))}秒`;
+    h.textContent = [
+        `${Math.round(dbgFps.v)} fps · 解像度 ${DPR.toFixed(2)}倍（${cv.width}×${cv.height}）`,
+        `向き ${dirName(yaw)} ${Math.round(yaw)}° · 高度 ${P.pitch.toFixed(1)}° · 視野 ${P.fov.toFixed(1)}°`,
+        SP() ? '位置 ―（？？？）' : `位置 x ${P.x.toFixed(1)} · z ${P.z.toFixed(1)} · 地面の高さ ${P.fy.toFixed(1)}m`,
+        `${place().n} · 時間 ${spd} · 太陽の高度 ${S.sunAlt.toFixed(1)}°`,
+        `流れ星 ${meteors.length}個${dbgBurst > 0 ? `（流星雨 あと${Math.ceil(dbgBurst)}秒）` : ''}`,
+        uf].join('\n');
 }
 
 /* ---------------- 文字（星座名・星の名前・方位） ---------------- */
@@ -3797,6 +4690,20 @@ function drawOverlay(dt) {
         g.addColorStop(0, cc(1.05, m.vis)); g.addColorStop(0.75, cc(0.8, m.vis)); g.addColorStop(1, cc(0.45, m.vis));
         c.fillStyle = g; c.beginPath(); c.arc(m.sx, m.sy, r, 0, Math.PI * 2); c.fill();
     });
+    if (SP()) OM.forEach((m, i) => { // 火星・天王星・海王星の衛星の円盤（大きく見えるとき）
+        if (!m || m.sx === undefined || m.rpx < 1.5) return;
+        const r = m.rpx, col = OM_INFO[i].col, cc = (k, a) => `rgba(${Math.round(col[0] * 255 * k)},${Math.round(col[1] * 255 * k)},${Math.round(col[2] * 255 * k)},${a})`;
+        const g = c.createRadialGradient(m.sx - r * 0.3, m.sy - r * 0.3, r * 0.1, m.sx, m.sy, r);
+        g.addColorStop(0, cc(1.05, m.vis)); g.addColorStop(0.75, cc(0.8, m.vis)); g.addColorStop(1, cc(0.45, m.vis));
+        c.fillStyle = g; c.beginPath(); c.arc(m.sx, m.sy, r, 0, Math.PI * 2); c.fill();
+    });
+    if (SP()) SAT.forEach((m, i) => { // 土星の衛星の円盤（大きく見えるとき）
+        if (m.sx === undefined || m.rpx < 1.5) return;
+        const r = m.rpx, col = SAT_INFO[i].col, cc = (k, a) => `rgba(${Math.round(col[0] * 255 * k)},${Math.round(col[1] * 255 * k)},${Math.round(col[2] * 255 * k)},${a})`;
+        const g = c.createRadialGradient(m.sx - r * 0.3, m.sy - r * 0.3, r * 0.1, m.sx, m.sy, r);
+        g.addColorStop(0, cc(1.05, m.vis)); g.addColorStop(0.75, cc(0.8, m.vis)); g.addColorStop(1, cc(0.45, m.vis));
+        c.fillStyle = g; c.beginPath(); c.arc(m.sx, m.sy, r, 0, Math.PI * 2); c.fill();
+    });
     labelT -= dt;
     const recheck = labelT <= 0; if (recheck) labelT = 0.35;
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -3804,7 +4711,7 @@ function drawOverlay(dt) {
     if (cfg.names || sel >= 0) {
         c.font = '12px ' + FONT;
         CON.forEach((con, ci) => {
-            const isSel = ci === sel; if (!cfg.names && !isSel) return;
+            const isSel = ci === sel; if (conHidden[ci] || (!cfg.names && !isSel)) return;
             const v = m3v(S.M, con.cen); if (!SP() && v[1] < 0.02) return;
             const p = skyToScreen(v); if (!p || p.x < -60 || p.x > cssW + 60 || p.y < -20 || p.y > cssH + 20) return;
             if (recheck) labelCache[ci] = blocked(v);
@@ -3816,7 +4723,7 @@ function drawOverlay(dt) {
     }
     if (cfg.starNames) {
         c.font = '11px ' + FONT; c.textAlign = 'left';
-        NAMED.forEach((s) => {
+        (DBG.allNames ? NAMED_ALL : NAMED).forEach((s) => {
             const v = m3v(S.M, s.v); if (!SP() && v[1] < 0.03) return;
             const p = skyToScreen(v); if (!p || p.x < -40 || p.x > cssW + 40 || p.y < -20 || p.y > cssH + 20) return;
             if (blocked(v)) return;
@@ -3832,15 +4739,29 @@ function drawOverlay(dt) {
             for (let k = 0; k < 4 && boxes.some((q) => x < q[0] + q[2] && q[0] < x + w && Math.abs(y - q[1]) < 13); k++) y += 13;
             boxes.push([x, y, w]); c.fillStyle = 'rgba(222,231,250,.75)'; c.fillText(n, x, y);
         }); }
+        if (SP()) { const boxes = []; OM.forEach((m, i) => { // 火星・天王星・海王星の衛星の名前（惑星から離れて見えるものだけ）
+            if (!m || m.sx === undefined || m.sep < 16) return; const r = Math.max(m.rpx, 2.5), n = OM_INFO[i].n, w = c.measureText(n).width, x = m.sx + r + 4; let y = m.sy + r + 6;
+            for (let k = 0; k < 4 && boxes.some((q) => x < q[0] + q[2] && q[0] < x + w && Math.abs(y - q[1]) < 13); k++) y += 13;
+            boxes.push([x, y, w]); c.fillStyle = 'rgba(222,231,250,.75)'; c.fillText(n, x, y);
+        }); }
+        if (SP()) { const boxes = []; SAT.forEach((m, i) => { // 土星の衛星の名前（土星から離れて見えるものだけ）
+            if (m.sx === undefined || m.sep < 26) return; const r = Math.max(m.rpx, 2.5), n = SAT_INFO[i].n, w = c.measureText(n).width, x = m.sx + r + 4; let y = m.sy + r + 6;
+            for (let k = 0; k < 4 && boxes.some((q) => x < q[0] + q[2] && q[0] < x + w && Math.abs(y - q[1]) < 13); k++) y += 13;
+            boxes.push([x, y, w]); c.fillStyle = 'rgba(222,231,250,.75)'; c.fillText(n, x, y);
+        }); }
         PS.forEach((s) => { const vis = planetVis(s); if (vis < 0.15 || s.mag > 3) return; const p = skyToScreen(s.w); if (!p || p.x < -40 || p.x > cssW + 40 || p.y < -20 || p.y > cssH + 20 || blocked(s.w)) return; const off = s.semi * planetScale(s) * DEG * cssPerRad() * (s.p.id === 'saturn' ? 1.6 : 0.7); c.fillStyle = `rgba(255,214,150,${0.8 * vis})`; c.fillText(s.p.n, p.x + 8 + off, p.y - 8 - off); });
     }
     if (cfg.guides && SP()) {
         c.textAlign = 'center'; c.font = '600 12.5px ' + FONT;
-        [['天の北極', [0, 1, 0]], ['天の南極', [0, -1, 0]]].forEach((d) => { const p = skyToScreen(d[1]); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) { c.fillStyle = 'rgba(255,213,154,.8)'; c.fillText('＋ ' + d[0], p.x, p.y); } });
+        [['天の北極', m3v(S.M, [0, 0, 1])], ['天の南極', m3v(S.M, [0, 0, -1])]].forEach((d) => { const p = skyToScreen(d[1]); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) { c.fillStyle = 'rgba(255,213,154,.8)'; c.fillText('＋ ' + d[0], p.x, p.y); } });
         c.font = '11px ' + FONT; c.fillStyle = 'rgba(222,231,250,.4)';
-        for (let h = 0; h < 24; h += 3) { const a = h * 15 * DEG, w = m3v(S.M, [Math.cos(a), Math.sin(a), 0]), p = blocked(w) ? null : skyToScreen(w); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) c.fillText(`赤経${h}時`, p.x, p.y); }
+        for (let h = 0; h < 24 && !SPG(); h += 3) { const a = h * 15 * DEG, w = m3v(S.M, [Math.cos(a), Math.sin(a), 0]), p = blocked(w) ? null : skyToScreen(w); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) c.fillText(`赤経${h}時`, p.x, p.y); }
     }
-    if (cfg.guides && !SP()) {
+    if (SPG()) { // 地上から：天頂と天底
+        c.textAlign = 'center'; c.font = '600 12px ' + FONT; c.fillStyle = 'rgba(222,231,250,.55)';
+        [['天頂（真上）', [0, 1, 0]], ['天底（真下）', [0, -1, 0]]].forEach((d) => { const p = skyToScreen(d[1]); if (p && p.x > 0 && p.x < cssW && p.y > 0 && p.y < cssH) c.fillText('＋ ' + d[0], p.x, p.y); });
+    }
+    if (cfg.guides && (!SP() || SPG())) {
         c.textAlign = 'center'; c.font = '600 13px ' + FONT;
         [['北', 0], ['北東', 45], ['東', 90], ['南東', 135], ['南', 180], ['南西', 225], ['西', 270], ['北西', 315]].forEach((d) => {
             const v = hv(1.2, d[1]), p = skyToScreen(v); if (!p || p.x < 0 || p.x > cssW || p.y < 0 || p.y > cssH) return;
@@ -3850,7 +4771,7 @@ function drawOverlay(dt) {
 }
 
 requestAnimationFrame(frame);
-window.__walk = { meteorRates: () => meteorRates(), radAlt: (s) => altOf(radiantW(s)), radAz: (s) => azOf(radiantW(s)), SHOWERS, GAL: () => GAL, findShadow: (from, i) => { const s = PS[3]; for (let t = from; t < from + 6 * 86400000; t += 300000) { const g = galilean(t)[i]; if (galShadow(s, g)) return t; } return null; }, BEARS: () => BEARS, bearTris: () => bearGeo.tris, PENG: () => PENG, pengTris: () => penGeo.tris, POWERS, P, S, cfg, WARP, skyToScreen, m3v, tele: () => tele, enterTele: () => enterTele(), startTrack: (o) => startTrack(o), setPower: (k) => setPower(k), PS: () => PS, DSO, openInfo: (o) => openInfo(o), setTime: (ms) => { simMs = ms; live = false; }, setSpeed: (v) => { speed = v; }, start: () => $('go').click(), pick, CON };
+window.__walk = { om: (ms) => otherMoons(ms === undefined ? simMs : ms), sat: (ms) => saturnMoons(ms === undefined ? simMs : ms, planetState(ms === undefined ? simMs : ms)[4]), ufo: () => { if (UFO.st === 'off' && !SP()) ufoSpawn(); }, meteorRates: () => meteorRates(), radAlt: (s) => altOf(radiantW(s)), radAz: (s) => azOf(radiantW(s)), SHOWERS, GAL: () => GAL, findShadow: (from, i) => { const s = PS[3]; for (let t = from; t < from + 6 * 86400000; t += 300000) { const g = galilean(t)[i]; if (galShadow(s, g)) return t; } return null; }, BEARS: () => BEARS, bearTris: () => bearGeo.tris, PENG: () => PENG, pengTris: () => penGeo.tris, POWERS, P, S, cfg, WARP, skyToScreen, m3v, tele: () => tele, enterTele: () => enterTele(), startTrack: (o) => startTrack(o), setPower: (k) => setPower(k), PS: () => PS, DSO, openInfo: (o) => openInfo(o), setTime: (ms) => { simMs = ms; live = false; }, setSpeed: (v) => { speed = v; }, start: () => $('go').click(), pick, CON };
 })();
 
 </script>
