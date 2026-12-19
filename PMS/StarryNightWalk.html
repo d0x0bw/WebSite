@@ -996,7 +996,8 @@ function decodeNYC(d) {
     const bytes = (b64) => { const s2 = atob(b64), a = new Uint8Array(s2.length); for (let i = 0; i < s2.length; i++) a[i] = s2.charCodeAt(i); return a; };
     const varints = (a, n, reset) => { const out = new Int32Array(n); let prev = 0, u = 0, sh = 0, k = 0; for (let i = 0; i < a.length && k < n; i++) { const c = a[i]; u += (c & 0x7f) * 2 ** sh; sh += 7; if (c < 0x80) { const dd = u % 2 ? -(u + 1) / 2 : u / 2; prev += dd; out[k++] = prev; u = 0; sh = 0; if (reset && k % reset === 0) prev = 0; } } return out; };
     const vv = varints(bytes(d.v), d.nv * 3, d.nv), P = new Float32Array(d.nv * 3);
-    for (let i = 0; i < d.nv; i++) { P[i * 3] = vv[i] / 10; P[i * 3 + 1] = vv[d.nv + i] / 10; P[i * 3 + 2] = vv[2 * d.nv + i] / 10; }
+    const q = d.q || 10; // 頂点の細かさ（1/q m）
+    for (let i = 0; i < d.nv; i++) { P[i * 3] = vv[i] / q; P[i * 3 + 1] = vv[d.nv + i] / q; P[i * 3 + 2] = vv[2 * d.nv + i] / q; }
     const I = varints(bytes(d.i), d.nt * 3, 0), C = bytes(d.c);
     const rl = bytes(d.k), K = new Uint8Array(d.tw * d.th); let o = 0; for (let i = 0; i < rl.length; i += 2) { K.fill(rl[i], o, o + rl[i + 1]); o += rl[i + 1]; }
     const g = bytes(d.g), G = new Float32Array(g.length); for (let i = 0; i < g.length; i++) G[i] = g[i] * 0.05 - 1;
@@ -1034,21 +1035,52 @@ const SCR = () => BIOME === 'scramble'; // 渋谷：架空の街の交差点
 const NYCB = () => BIOME === 'nyc';      // ニューヨーク：マンハッタンの南端
 const CITYB = () => SCR() || NYCB();     // 地面が街（東屋・小径・草・もやはなし。建物の高さの地図を使う）
 const NYC_START = [-56.6, 67.4];         // ニューヨークの歩き始め（公園の南の海辺。南西の海の向こうに自由の女神）
-// ニューヨークの星見デッキ：公園の西の海辺にある低い建物の屋上（屋上の高さ y=4.8）。東側の階段から上がる
+// ニューヨークの星見デッキ：公園の西にある丸い砦（緑の環）の屋上（y=10.7）。西側の階段から上がる。望遠鏡は南西（自由の女神の方）へ向ける
+// もとの星見デッキ（海辺の低い建物の屋上 y=4.8・東側の階段）は、デッキと寝ころび椅子だけ残す
 const NYC_ROOF = [[-104.5, -53.9], [-99.2, -22.3], [-108.8, -17.3], [-123, -44.3]], NYC_ROOF_Y = 4.8;
-const NYC_DECK = { x: -110.5, z: -40 };
-const NYC_STAIR = (() => { const e0 = NYC_ROOF[0], e1 = NYC_ROOF[1], l = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), e = [(e1[0] - e0[0]) / l, (e1[1] - e0[1]) / l];
-    return { e, n: [e[1], -e[0]], m: [e0[0] + (e1[0] - e0[0]) * 0.55, e0[1] + (e1[1] - e0[1]) * 0.55], len: 7, w: 2.2 }; })(); // e：建物のふちに沿う向き、n：外向き、m：階段の上のはし
+const NYC_OLD_DECK = { x: -110.5, z: -40, r: 4.8 };
+const NYC_FORT = { x: -60, z: -60, y: 10.7, r: 45 }; // 砦の屋上（環の中心・屋上の高さ・屋上の三角形を探す範囲）
+const NYC_DECK = { x: -76.9, z: -43.1, r: 3.8 };   // 環の南西のまん中（環の幅は約8.7m）
+const NYC_TEL_AZ = 225;                             // 望遠鏡の向き（南西）
+const NYC_STAIRS = [
+    (() => { const e0 = NYC_ROOF[0], e1 = NYC_ROOF[1], l = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), e = [(e1[0] - e0[0]) / l, (e1[1] - e0[1]) / l];
+        return { e, n: [e[1], -e[0]], m: [e0[0] + (e1[0] - e0[0]) * 0.55, e0[1] + (e1[1] - e0[1]) * 0.55], len: 7, w: 2.2, top: NYC_ROOF_Y, steps: 12 }; })(),
+    { e: [0, 1], n: [-1, 0], m: [-88.4, -60.6], len: 12, w: 2.2, top: NYC_FORT.y, steps: 20 }, // 砦の西のふちから、西へ下りる
+]; // e：建物のふちに沿う向き、n：外向き、m：階段の上のはし
+const NYC_STAIR = NYC_STAIRS[0];
 function inPoly(x, z, pts) { let ins = false; for (let k = 0, l = pts.length - 1; k < pts.length; l = k++) { const a = pts[k], b = pts[l]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins; }
 function nycStairH(x, z) { // 階段の上なら、その高さ（なければ null）
-    const S2 = NYC_STAIR, dx = x - S2.m[0], dz = z - S2.m[1], out = dx * S2.n[0] + dz * S2.n[1], side = dx * S2.e[0] + dz * S2.e[1];
-    if (Math.abs(side) > S2.w / 2 || out < -0.4 || out > S2.len + 0.3) return null;
-    const b = [S2.m[0] + S2.n[0] * S2.len, S2.m[1] + S2.n[1] * S2.len], g0 = nycG(b[0], b[1]);
-    return mix(NYC_ROOF_Y, g0, clamp(out / S2.len, 0, 1));
+    for (const S2 of NYC_STAIRS) {
+        const dx = x - S2.m[0], dz = z - S2.m[1], out = dx * S2.n[0] + dz * S2.n[1], side = dx * S2.e[0] + dz * S2.e[1];
+        if (Math.abs(side) > S2.w / 2 || out < -0.4 || out > S2.len + 0.3) continue;
+        const b = [S2.m[0] + S2.n[0] * S2.len, S2.m[1] + S2.n[1] * S2.len], g0 = nycG(b[0], b[1]);
+        return mix(S2.top, g0, clamp(out / S2.len, 0, 1));
+    }
+    return null;
+}
+// 砦の屋上の三角形（街のデータから、屋上の高さで探す）。屋上の上なら true
+function fortTris() {
+    if (NYC.fort) return NYC.fort;
+    const P = NYC.P, I = NYC.I, C = NYC.C, out = [];
+    for (let t = 0; t < C.length; t++) {
+        if (C[t] !== 1) continue;
+        const v = [0, 1, 2].map((k) => I[t * 3 + k]);
+        if (v.some((k) => Math.abs(P[k * 3 + 1] - NYC_FORT.y) > 0.25 || Math.hypot(P[k * 3] - NYC_FORT.x, P[k * 3 + 2] - NYC_FORT.z) > NYC_FORT.r)) continue;
+        out.push(v.map((k) => [P[k * 3], P[k * 3 + 2]]));
+    }
+    return (NYC.fort = out);
+}
+function onFort(x, z) {
+    if (Math.abs(x - NYC_FORT.x) > NYC_FORT.r || Math.abs(z - NYC_FORT.z) > NYC_FORT.r) return false;
+    return fortTris().some(([a, b, c]) => {
+        const d1 = (x - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (z - b[1]), d2 = (x - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (z - c[1]), d3 = (x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (z - a[1]);
+        return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    });
 }
 function nycGround(x, z) { // 屋上・階段・陸・海（海は歩けない高さ）
     const st = nycStairH(x, z); if (st !== null) return st;
-    if (inPoly(x, z, NYC_ROOF)) return NYC_ROOF_Y;
+    if (inPoly(x, z, NYC_ROOF)) return Math.hypot(x - NYC_OLD_DECK.x, z - NYC_OLD_DECK.z) < NYC_OLD_DECK.r ? NYC_ROOF_Y + 0.4 : NYC_ROOF_Y;
+    if (onFort(x, z)) return NYC_FORT.y;
     return nycLand(x, z) ? nycG(x, z) : SEA - 6;
 }
 const SCR_START = [-6, -17];               // 渋谷の歩き始め（駅前広場のはしから、南の交差点を見る）
@@ -1176,7 +1208,7 @@ function pathDist(x, z) {
     }
     return Math.sqrt(best);
 }
-const DECK = { x: HX, z: HZ, r: 4.8, y: TOPH + 0.4 };
+const DECK = { x: HX, z: HZ, r: 4.8, y: TOPH + 0.4, rot: 0 }; // rot：デッキの向き（0 は望遠鏡が北向き。ニューヨークは南西）
 const GAZ = { x: GAZ_X, z: GAZ_Z, r: 2.8 }; GAZ.y = H(GAZ.x, GAZ.z) + 0.3;
 const FOUNT = { x: 5, z: 63, r: 4.2, pr: 9 }; // シンガポールの公園の噴水（r：池、pr：まわりの石畳の広場）
 const TREES = [[-34, -30, 1.15, 3], [31, 10, 1.0, 7], [-42, 40, 1.25, 11], [38, -72, 1.1, 5], [-30, -78, 0.95, 13], [56, -22, 1.2, 17], [68, 52, 1.05, 19], [-70, 8, 1.3, 23], [-8, 70, 0.9, 29]];
@@ -1430,16 +1462,14 @@ function makeNycTex() { // 地面の種類 → 色（夜でも見分けられる
 }
 
 /* ---------------- 建物・木・灯り ---------------- */
-function buildObjects() {
-    const m = new Mesh(), R = rng(77);
-    const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], bark = [0.16, 0.12, 0.11], stone = [0.3, 0.31, 0.33], metal = [0.22, 0.23, 0.26];
-    const warm = [1.0, 0.72, 0.4];
-    // 星見台：八角形のウッドデッキ、手すり、寝ころび椅子2脚、望遠鏡
-    const dy = DECK.y;
-    m.cyl([DECK.x, dy - 1.2, DECK.z], [DECK.x, dy, DECK.z], DECK.r, DECK.r, 8, wood, 0, true);
+// 星見台のデッキ。D：{x, z, r, y, rot}（rot だけ全体を回す。0 のとき望遠鏡は北へ向く）、gapP：手すりの切れ目を向ける点、tel：望遠鏡を置くか
+function buildDeck(m, D, gapP, tel) {
+    const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], metal = [0.22, 0.23, 0.26], dy = D.y, cr = Math.cos(D.rot), sr = Math.sin(D.rot);
+    const at = (ox, oz) => [D.x + ox * cr - oz * sr, D.z + ox * sr + oz * cr]; // デッキの中心から（回したあとの）位置
+    m.cyl([D.x, dy - 1.2, D.z], [D.x, dy, D.z], D.r, D.r, 8, wood, 0, true);
     const post = [];
-    for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; post.push([DECK.x + Math.cos(a) * (DECK.r - 0.15), DECK.z + Math.sin(a) * (DECK.r - 0.15), a]); }
-    const gapP = NYCB() ? NYC_STAIR.m : PATH[PATH.length - 1], gapA = Math.atan2(gapP[1] - DECK.z, gapP[0] - DECK.x); // 手すりの切れ目：小径（ニューヨークは階段）の方
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; post.push([D.x + Math.cos(a) * (D.r - 0.15), D.z + Math.sin(a) * (D.r - 0.15), a]); }
+    const gapA = Math.atan2(gapP[1] - D.z, gapP[0] - D.x); // 手すりの切れ目：小径（ニューヨークは階段）の方
     post.forEach((p, k) => {
         m.cyl([p[0], dy, p[1]], [p[0], dy + 1.0, p[1]], 0.06, 0.06, 6, woodD, 0, true);
         const q = post[(k + 1) % 8], mid = (p[2] + q[2] + (k === 7 ? Math.PI * 2 : 0)) / 2;
@@ -1447,22 +1477,29 @@ function buildObjects() {
         if (diff > 0.4) { m.cyl([p[0], dy + 0.95, p[1]], [q[0], dy + 0.95, q[1]], 0.045, 0.045, 5, woodD); m.cyl([p[0], dy + 0.5, p[1]], [q[0], dy + 0.5, q[1]], 0.03, 0.03, 5, woodD); colliders.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.5]); }
         else LIGHTS.push([p[0], dy + 1.05, p[1], 0.9]), m.box(p[0], dy + 1.06, p[1], 0.12, 0.1, 0.12, p[2], [1.0, 0.62, 0.3], 1.4);
     });
-    // 寝ころび椅子
+    // 寝ころび椅子（望遠鏡のうしろ側）
     [[-1.6, 0.7], [1.6, 0.7]].forEach((o, i) => {
-        const x = DECK.x + o[0], z = DECK.z + o[1], ry = i ? -0.15 : 0.15;
+        const [x, z] = at(o[0], o[1]), ry = (i ? -0.15 : 0.15) + D.rot, c = Math.cos(ry), s = Math.sin(ry);
         m.box(x, dy + 0.28, z, 0.7, 0.08, 1.9, ry, wood);
-        const c = Math.cos(ry), s = Math.sin(ry), bx = x - s * 1.05 * 0, bz = z - 0.95;
-        m.box(x + s * -0.95, dy + 0.62, z - c * 0.95, 0.7, 0.08, 0.8, ry, wood);
+        m.box(x + s * 0.95, dy + 0.62, z - c * 0.95, 0.7, 0.08, 0.8, ry, wood);
         [[-0.3, -0.8], [0.3, -0.8], [-0.3, 0.8], [0.3, 0.8]].forEach((l) => m.box(x + l[0] * c - l[1] * s, dy + 0.12, z + l[0] * s + l[1] * c, 0.06, 0.24, 0.06, ry, woodD));
         colliders.push([x, z, 0.75]);
-        void bx; void bz;
     });
-    // 望遠鏡（南の空へ向けて）
-    const tx = DECK.x + 0.2, tz = DECK.z - 2.2, top = [tx, dy + 1.25, tz];
-    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.3; m.cyl([tx + Math.cos(a) * 0.55, dy, tz + Math.sin(a) * 0.55], top, 0.025, 0.02, 5, metal); }
-    m.cyl([tx, dy + 1.1, tz + 0.45], [tx, dy + 1.65, tz - 0.6], 0.09, 0.08, 12, [0.75, 0.76, 0.8], 0, true);
-    m.cyl([tx, dy + 1.12, tz + 0.42], [tx, dy + 1.0, tz + 0.65], 0.03, 0.03, 6, metal, 0, true);
-    colliders.push([tx, tz, 0.7]);
+    if (!tel) return;
+    // 望遠鏡（デッキの向きへ。筒の先が上がっている）
+    const T = (ox, y, oz) => { const q = at(0.2 + ox, -2.2 + oz); return [q[0], dy + y, q[1]]; }, top = T(0, 1.25, 0);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.3; m.cyl(T(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55), top, 0.025, 0.02, 5, metal); }
+    m.cyl(T(0, 1.1, 0.45), T(0, 1.65, -0.6), 0.09, 0.08, 12, [0.75, 0.76, 0.8], 0, true);
+    m.cyl(T(0, 1.12, 0.42), T(0, 1.0, 0.65), 0.03, 0.03, 6, metal, 0, true);
+    colliders.push([top[0], top[2], 0.7]);
+}
+function buildObjects() {
+    const m = new Mesh(), R = rng(77);
+    const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], bark = [0.16, 0.12, 0.11], stone = [0.3, 0.31, 0.33], metal = [0.22, 0.23, 0.26];
+    const warm = [1.0, 0.72, 0.4];
+    // 星見台：八角形のウッドデッキ、手すり、寝ころび椅子2脚、望遠鏡。ニューヨークは、もとの屋上にもデッキと椅子を残す
+    buildDeck(m, DECK, NYCB() ? NYC_STAIRS[1].m : PATH[PATH.length - 1], true);
+    if (NYCB()) buildDeck(m, { x: NYC_OLD_DECK.x, z: NYC_OLD_DECK.z, r: NYC_OLD_DECK.r, y: NYC_ROOF_Y + 0.4, rot: 0 }, NYC_STAIRS[0].m, false);
 
     // 南極では東屋のかわりに、赤い観測小屋（窓に灯り）
     if (POLAR_B(BIOME)) {
@@ -1558,35 +1595,179 @@ function buildObjects() {
     return { vao: m.build(), count: m.i.length };
 }
 // ニューヨークの公園：芝生に木、小径に灯り（どれも地面の種類の地図から場所を選ぶ）
+/* ---------------- ニューヨークの公園の木（プラタナス風）----------------
+   白っぽいまだらの幹が2〜3本に分かれ、小さな葉を集めた平たい層を何段も重ねた木。
+   木の形を TREE_VAR 種類だけ作り、向き・大きさを変えて何本も描く（インスタンス描画）。葉は風でゆっくり揺れる */
+const TREE_VAR = 3, TREE_LEAVES = MOBILE ? 700 : 1100; // 1本あたりの小さな葉の数（スマホは少なめ）
+const NYC_TREES = [];   // [x, y, z, 向き, 大きさ, 揺れの位相, 形の番号]
+let treeDirty = true, treeMesh = null, treeVAO = [];
+function makeTreeMesh(seed) {
+    const R = rng(seed), m = new Mesh(), up = [0, 1, 0];
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    const ph1 = R() * 9, ph2 = R() * 9;
+    const barkCol = (ang, y) => { // 白っぽい灰色に、黄緑・薄茶のまだら
+        const k1 = 0.5 + 0.5 * Math.sin(ang * 3 + y * 1.9 + ph1) * Math.sin(ang * 5 - y * 2.6 + ph2), k2 = 0.5 + 0.5 * Math.sin(ang * 7 + y * 3.3 + ph2) * Math.cos(ang * 2 - y * 1.4 + ph1);
+        let c = [0.5, 0.5, 0.46]; c = c.map((v, i) => mix(v, [0.36, 0.37, 0.22][i], ss(0.45, 0.75, k1))); return c.map((v, i) => mix(v, [0.42, 0.36, 0.26][i], ss(0.6, 0.88, k2) * 0.75));
+    };
+    // 幹・枝：点の列に沿った管（輪ごとに色を変える）。w：風で揺れる強さ
+    const tube = (pts, rad, sides, w) => {
+        const base = m.p.length / 3;
+        pts.forEach((p, i) => {
+            const t = norm3(i < pts.length - 1 ? [pts[i + 1][0] - p[0], pts[i + 1][1] - p[1], pts[i + 1][2] - p[2]] : [p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]]);
+            const u = norm3(cross3(t, Math.abs(t[1]) < 0.95 ? up : [1, 0, 0])), v = cross3(t, u);
+            for (let k = 0; k <= sides; k++) { const an = k / sides * Math.PI * 2, n = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))); m.v(add(p, mul(n, rad[i])), n, barkCol(an, p[1]), w * clamp((p[1] - 3.5) / 8, 0, 1)); }
+        });
+        for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < sides; k++) { const q = base + i * (sides + 1) + k, q2 = q + sides + 1; m.i.push(q, q2, q + 1, q + 1, q2, q2 + 1); }
+    };
+    const bend = (a, b, lift, n) => { const out = []; for (let i = 0; i <= n; i++) { const f = i / n; out.push([mix(a[0], b[0], f), mix(a[1], b[1], f) + Math.sin(f * Math.PI) * lift, mix(a[2], b[2], f)]); } return out; };
+    // 幹（根元は少し太い）
+    const hf = 4.2 + R() * 1.1, lean = [(R() - 0.5) * 0.5, (R() - 0.5) * 0.5], fork = [lean[0], hf, lean[1]];
+    tube([[0, -0.3, 0], [0, 0.4, 0], [lean[0] * 0.3, hf * 0.45, lean[1] * 0.3], [lean[0] * 0.7, hf * 0.8, lean[1] * 0.7], fork], [0.46, 0.38, 0.32, 0.29, 0.27], 8, 0);
+    // 大枝（2〜3本）と小枝。枝の先と途中に、葉の層（平たい楕円体）を置く
+    const clusters = [], nL = R() < 0.55 ? 2 : 3, a0 = R() * Math.PI * 2;
+    for (let l = 0; l < nL; l++) {
+        const a = a0 + l / nL * Math.PI * 2 + (R() - 0.5) * 0.6, tilt = 0.42 + R() * 0.3, len = 4.6 + R() * 1.6;
+        const dir = [Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)], end = add(fork, mul(dir, len));
+        const path = bend(fork, end, 0.3, 4); tube(path, [0.22, 0.19, 0.16, 0.13, 0.1], 6, 0.35);
+        clusters.push({ c: add(end, [0, 0.8, 0]), rx: 2.6 + R() * 0.7, ry: 1.05 + R() * 0.3 });
+        const mid = path[2], out = [Math.cos(a), 0, Math.sin(a)];
+        clusters.push({ c: add(mid, add(mul(out, 1.4), [0, 0.3, 0])), rx: 2.3 + R() * 0.5, ry: 0.85 + R() * 0.25 });
+        [0.5, 0.75].forEach((f, j) => {
+            const sp = path[Math.round(f * 4)], ba = a + (j ? -1 : 1) * (0.8 + R() * 0.5), bt = 1.05 + R() * 0.3, bl = 2.0 + R() * 1.2;
+            const bd = [Math.sin(bt) * Math.cos(ba), Math.cos(bt), Math.sin(bt) * Math.sin(ba)], be = add(sp, mul(bd, bl));
+            tube(bend(sp, be, 0.2, 3), [0.09, 0.075, 0.055, 0.04], 5, 0.6);
+            clusters.push({ c: add(be, [0, 0.3, 0]), rx: 1.9 + R() * 0.5, ry: 0.75 + R() * 0.2 });
+        });
+    }
+    clusters.push({ c: [fork[0], fork[1] + 6.2 + R() * 1.2, fork[2]], rx: 2.6 + R() * 0.6, ry: 1.1 + R() * 0.3 }); // てっぺん
+    // 葉のかたまり：層の中に小さなかたまり（ゆがんだ八面体）をいくつも置き、そのまわりに葉を散らす
+    const G = [[0.17, 0.30, 0.07], [0.24, 0.40, 0.09], [0.32, 0.50, 0.12], [0.42, 0.60, 0.15], [0.52, 0.68, 0.2]];
+    const top = Math.max(...clusters.map((c) => c.c[1] + c.ry)), bot = Math.min(...clusters.map((c) => c.c[1] - c.ry * 1.3));
+    const clumps = [];
+    clusters.forEach((cl) => {
+        cl.rx *= 1.15; cl.ry *= 1.1;
+        const n = Math.round(4 + cl.rx * 1.5);
+        for (let k = 0; k < n; k++) {
+            let d; do { d = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]; } while (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1);
+            const r = (0.5 + R() * 0.45) * Math.min(1.25, cl.rx / 2.4);
+            clumps.push({ c: [cl.c[0] + d[0] * cl.rx * 0.72, cl.c[1] + d[1] * cl.ry * 0.55, cl.c[2] + d[2] * cl.rx * 0.66], r, ry: r * (0.62 + R() * 0.2) });
+        }
+    });
+    // 葉の房：ぎざぎざのふちの平たい板（小枝に付いた葉のかたまり）を、かたまりごとに2〜3枚、ほぼ水平に重ねる
+    clumps.forEach((cp) => {
+        const topF = clamp((cp.c[1] - bot) / Math.max(top - bot, 1), 0, 1), ns = MOBILE || R() < 0.6 ? 2 : 3;
+        for (let t = 0; t < ns; t++) {
+            const c = [cp.c[0] + (R() - 0.5) * cp.r * 0.5, cp.c[1] + (t - (ns - 1) / 2) * cp.ry * 0.55, cp.c[2] + (R() - 0.5) * cp.r * 0.5];
+            const n0 = norm3([(R() - 0.5) * 0.7, 1, (R() - 0.5) * 0.7]), ya = R() * 6.28, a1 = norm3(cross3(n0, [Math.cos(ya), 0, Math.sin(ya)])), a2 = cross3(n0, a1);
+            const rs = cp.r * (1.05 + R() * 0.35), K = 9, g = G[1 + Math.floor(R() * 2)], k = 0.62 + 0.3 * topF, col = g.map((v) => v * k);
+            const q = m.v(c, n0, col, 1);
+            for (let e = 0; e < K; e++) { const an = e / K * 6.283, rr = rs * (e % 2 ? 0.6 + R() * 0.15 : 0.9 + R() * 0.2); m.v(add(c, add(mul(a1, Math.cos(an) * rr), add(mul(a2, Math.sin(an) * rr), mul(n0, (R() - 0.5) * 0.12)))), n0, col.map((v) => v * 1.08), 1); }
+            for (let e = 0; e < K; e++) m.i.push(q, q + 1 + e, q + 1 + (e + 1) % K);
+        }
+    });
+    // 葉：小さなひし形の葉を、かたまりのまわりに散らす（上と外側ほど明るい）
+    const tot = clumps.reduce((s2, c) => s2 + c.r * c.r, 0);
+    clumps.forEach((cp) => {
+        const n = Math.round(TREE_LEAVES * cp.r * cp.r / tot), topF = clamp((cp.c[1] - bot) / Math.max(top - bot, 1), 0, 1);
+        for (let k = 0; k < n; k++) {
+            let d; do { d = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]; } while (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1 || d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < 0.04);
+            const dl = Math.hypot(d[0], d[1], d[2]), u = [d[0] / dl, d[1] / dl, d[2] / dl], rr = 0.85 + R() * 0.4;
+            const c = [cp.c[0] + u[0] * cp.r * rr, cp.c[1] + u[1] * cp.ry * rr, cp.c[2] + u[2] * cp.r * rr];
+            const ln = norm3([(R() - 0.5) * 1.2 + u[0] * 0.9, 1, (R() - 0.5) * 1.2 + u[2] * 0.9]), ya = R() * Math.PI * 2;
+            const a1 = norm3(cross3(ln, [Math.cos(ya), 0, Math.sin(ya)])), a2 = cross3(ln, a1), sz = 0.24 + R() * 0.16;
+            const tip = add(c, mul(a1, sz * 0.62)), back = add(c, mul(a1, -sz * 0.42)), s1 = add(c, add(mul(a2, sz * 0.36), mul(a1, sz * 0.08))), s2 = add(c, add(mul(a2, -sz * 0.36), mul(a1, sz * 0.08)));
+            const nn = norm3(add(mul(ln, 0.4), mul(u, 0.6))), r = R();
+            const base = G[r < 0.1 ? 4 : r < 0.32 ? 3 : r < 0.62 ? 2 : r < 0.86 ? 1 : 0], br = (0.72 + 0.35 * topF) * (u[1] < -0.35 ? 0.68 : 1);
+            const col = base.map((v) => v * br), q = m.v(back, nn, col, 1);
+            m.v(s1, nn, col, 1); m.v(tip, nn, col, 1); m.v(s2, nn, col, 1); m.i.push(q, q + 2, q + 1, q, q + 3, q + 2); // 表（上）から見て反時計回り
+        }
+    });
+    return m;
+}
+const progTree = program(`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in float aE;layout(location=4) in vec4 aI;layout(location=5) in vec2 aS;
+uniform mat4 uVP;uniform float uT;out vec3 vW;out vec3 vN;out vec3 vC;out float vE;
+void main(){
+  vec3 p=aP*aS.x;vE=aE;
+  if(aE>0.){ // 風：木ごとに少しずつずらして、上ほど大きく揺らす
+    float ph=aS.y,w=aE*clamp(p.y/12.,0.,1.3);
+    vec2 d=vec2(sin(uT*1.1+ph+p.x*.35+p.z*.2),cos(uT*.9+ph*1.3+p.z*.35))*.07+vec2(sin(uT*3.3+p.x*1.9+p.y*1.3+ph),cos(uT*2.9+p.z*1.7+ph))*.022*aE;
+    p.xz+=d*w;p.y+=sin(uT*2.7+p.x*2.1+p.z*1.7+ph)*.018*aE;
+  }
+  float c=cos(aI.w),s=sin(aI.w);
+  vW=vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c)+aI.xyz;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);vC=aC;
+  gl_Position=uVP*vec4(vW,1.);
+}`, `#version 300 es
+precision highp float;
+in vec3 vW;in vec3 vN;in vec3 vC;in float vE;out vec4 o;
+${GLSL_LIGHT}
+void main(){vec3 n=normalize(vN);if(vE>.95&&!gl_FrontFacing)n=-n; // 葉の裏は、裏向きの光で（暗め）
+  o=vec4(fogIt(lightAt(vW,n,vC,${NL}),vW),1.);}`);
+function buildTreeVAOs() {
+    treeDirty = false;
+    treeVAO.forEach((t) => delVAO(t.vao)); treeVAO = [];
+    if (!NYC_TREES.length) return;
+    if (!treeMesh) treeMesh = Array.from({ length: TREE_VAR }, (_, i) => makeTreeMesh(4101 + i * 77));
+    treeMesh.forEach((mm, vi) => {
+        const list = NYC_TREES.filter((t) => t[6] === vi); if (!list.length) return;
+        const I4 = new Float32Array(list.length * 4), S2 = new Float32Array(list.length * 2);
+        list.forEach((t, i) => { I4.set([t[0], t[1], t[2], t[3]], i * 4); S2.set([t[4], t[5]], i * 2); });
+        const vao = makeVAO([{ loc: 0, data: new Float32Array(mm.p), size: 3 }, { loc: 1, data: new Float32Array(mm.n), size: 3 }, { loc: 2, data: new Float32Array(mm.c), size: 3 },
+            { loc: 3, data: new Float32Array(mm.e), size: 1 }, { loc: 4, data: I4, size: 4, div: 1 }, { loc: 5, data: S2, size: 2, div: 1 }], new Uint32Array(mm.i));
+        treeVAO.push({ vao, count: mm.i.length, n: list.length });
+    });
+}
+function drawTrees(tm) {
+    if (treeDirty) buildTreeVAOs();
+    if (!treeVAO.length) return;
+    gl.useProgram(progTree.p); setLightUniforms(progTree);
+    gl.uniformMatrix4fv(progTree.u.uVP, false, cam.VP); gl.uniform1f(progTree.u.uT, REDUCE ? 0 : tm);
+    treeVAO.forEach((t) => { gl.bindVertexArray(t.vao.v); gl.drawElementsInstanced(gl.TRIANGLES, t.count, gl.UNSIGNED_INT, 0, t.n); });
+}
+const nearStair = (x, z, r) => NYC_STAIRS.some((S2) => { const dx = x - S2.m[0], dz = z - S2.m[1], out = dx * S2.n[0] + dz * S2.n[1], side = dx * S2.e[0] + dz * S2.e[1]; return Math.abs(side) < S2.w / 2 + r && out > -r && out < S2.len + r; });
 function buildNycPark(m) {
-    // 屋上へ上がる階段（12段）と手すり、屋上のふちの手すり
-    { const S2 = NYC_STAIR, b = [S2.m[0] + S2.n[0] * S2.len, S2.m[1] + S2.n[1] * S2.len], g0 = nycG(b[0], b[1]), ry = Math.atan2(S2.n[1], S2.n[0]), st = [0.34, 0.33, 0.31], mt = [0.3, 0.31, 0.33];
-      for (let i = 0; i < 12; i++) { const so = S2.len * (1 - (i + 0.5) / 12), h = g0 + (NYC_ROOF_Y - g0) * (i + 1) / 12; m.box(S2.m[0] + S2.n[0] * so, (g0 - 0.5 + h) / 2, S2.m[1] + S2.n[1] * so, S2.len / 12 + 0.02, h - g0 + 0.5, S2.w, ry, st); }
-      [-1, 1].forEach((sd) => { const o = [S2.e[0] * sd * (S2.w / 2 + 0.05), S2.e[1] * sd * (S2.w / 2 + 0.05)];
-        const lo = [b[0] + o[0], g0 + 0.95, b[1] + o[1]], hi = [S2.m[0] + o[0], NYC_ROOF_Y + 0.95, S2.m[1] + o[1]];
-        m.cyl(lo, hi, 0.035, 0.035, 5, mt); for (let t = 0; t <= 4; t++) { const f = t / 4, p = [mix(lo[0], hi[0], f), mix(lo[1], hi[1], f), mix(lo[2], hi[2], f)]; m.cyl([p[0], p[1] - 0.95, p[2]], p, 0.03, 0.03, 5, mt); } });
-      const R2 = NYC_ROOF; for (let k = 0; k < R2.length; k++) { const a = R2[k], c = R2[(k + 1) % R2.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); let prev = null;
-        for (let t = 0; t <= l; t += 2.5) { const x = a[0] + (c[0] - a[0]) * t / l, z = a[1] + (c[1] - a[1]) * t / l;
-          if (Math.hypot(x - S2.m[0], z - S2.m[1]) < S2.w / 2 + 0.6) { prev = null; continue; } // 階段の上がり口はあける
-          const p = [x, NYC_ROOF_Y, z]; m.cyl(p, [x, NYC_ROOF_Y + 1.0, z], 0.03, 0.03, 5, mt); if (prev) m.cyl([prev[0], NYC_ROOF_Y + 1.0, prev[2]], [x, NYC_ROOF_Y + 1.0, z], 0.03, 0.03, 4, mt); prev = p; } }
-      LIGHTS.push([b[0], g0 + 2.2, b[1], 0.8]); m.box(b[0] + S2.e[0] * 1.6, g0 + 1.1, b[1] + S2.e[1] * 1.6, 0.12, 2.2, 0.12, 0, mt); m.box(b[0] + S2.e[0] * 1.6, g0 + 2.3, b[1] + S2.e[1] * 1.6, 0.25, 0.25, 0.25, 0, [1, 0.86, 0.6], 1.4); }
+    // 屋上へ上がる階段と手すり（もとの屋上は12段、砦は20段）、階段の下の灯り
+    const st = [0.34, 0.33, 0.31], mt = [0.3, 0.31, 0.33];
+    NYC_STAIRS.forEach((S2) => {
+        const b = [S2.m[0] + S2.n[0] * S2.len, S2.m[1] + S2.n[1] * S2.len], g0 = nycG(b[0], b[1]), ry = Math.atan2(S2.n[1], S2.n[0]), N = S2.steps;
+        // 段は重ねずに並べ、建物の壁から3cm離す（面が同じ所に重なると、ちらついて見えるため）
+        for (let i = 0; i < N; i++) { const a0 = Math.max(0.03, S2.len * (1 - (i + 1) / N)), a1 = S2.len * (1 - i / N), so = (a0 + a1) / 2, h = g0 + (S2.top - g0) * (i + 1) / N; m.box(S2.m[0] + S2.n[0] * so, (g0 - 0.5 + h) / 2, S2.m[1] + S2.n[1] * so, a1 - a0, h - g0 + 0.5, S2.w, ry, st); }
+        [-1, 1].forEach((sd) => { const o = [S2.e[0] * sd * (S2.w / 2 + 0.05), S2.e[1] * sd * (S2.w / 2 + 0.05)];
+            const lo = [b[0] + o[0], g0 + 0.95, b[1] + o[1]], hi = [S2.m[0] + o[0], S2.top + 0.95, S2.m[1] + o[1]], np = Math.ceil(S2.len / 1.8);
+            m.cyl(lo, hi, 0.035, 0.035, 5, mt); for (let t = 0; t <= np; t++) { const f = t / np, p = [mix(lo[0], hi[0], f), mix(lo[1], hi[1], f), mix(lo[2], hi[2], f)]; m.cyl([p[0], p[1] - 0.95, p[2]], p, 0.03, 0.03, 5, mt); } });
+        LIGHTS.push([b[0], g0 + 2.2, b[1], 0.8]); m.box(b[0] + S2.e[0] * 1.6, g0 + 1.1, b[1] + S2.e[1] * 1.6, 0.12, 2.2, 0.12, 0, mt); m.box(b[0] + S2.e[0] * 1.6, g0 + 2.3, b[1] + S2.e[1] * 1.6, 0.25, 0.25, 0.25, 0, [1, 0.86, 0.6], 1.4);
+    });
+    // 手すり：a から c へ、2.5mごとの柱と上の横棒。階段の上がり口はあける
+    const rail = (a, c, y) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]); let prev = null;
+        for (let t = 0; t <= l + 0.01; t += Math.min(2.5, l / Math.max(1, Math.round(l / 2.5)))) { const x = a[0] + (c[0] - a[0]) * t / Math.max(l, 1e-6), z = a[1] + (c[1] - a[1]) * t / Math.max(l, 1e-6);
+            if (NYC_STAIRS.some((S2) => Math.abs(S2.top - y) < 0.3 && Math.hypot(x - S2.m[0], z - S2.m[1]) < S2.w / 2 + 0.6)) { prev = null; continue; }
+            const p = [x, y, z]; m.cyl(p, [x, y + 1.0, z], 0.03, 0.03, 5, mt); if (prev) m.cyl([prev[0], y + 1.0, prev[2]], [x, y + 1.0, z], 0.03, 0.03, 4, mt); prev = p; } };
+    { const R2 = NYC_ROOF; for (let k = 0; k < R2.length; k++) rail(R2[k], R2[(k + 1) % R2.length], NYC_ROOF_Y); } // もとの屋上のふち
+    { // 砦の屋上のふち（外側と、中庭の側）：屋上の三角形のうち、1枚にしか使われていない辺
+        const E = new Map(), key = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
+        fortTris().forEach((t) => { for (let k = 0; k < 3; k++) { const a = t[k], c = t[(k + 1) % 3], ka = key(a), kc = key(c), id = ka < kc ? ka + '|' + kc : kc + '|' + ka; const e = E.get(id); if (e) e.n++; else E.set(id, { a, c, n: 1 }); } });
+        E.forEach((e) => { if (e.n === 1) rail(e.a, e.c, NYC_FORT.y); });
+    }
     const R = rng(1776), at = (x, z) => { const [sx, sy] = nycS(x, z); return nycIn(sx, sy) ? nycCls(sx, sy) : -1; };
-    const trees = [], lamps = [];
+    const trees = [], lamps = []; NYC_TREES.length = 0; treeDirty = true;
     for (let k = 0; k < 6000 && trees.length < 170; k++) {
         const x = -330 + R() * 700, z = -400 + R() * 520, c = at(x, z);
-        if (c !== 5 || Math.hypot(x - DECK.x, z - DECK.z) < 10 || Math.hypot(x - NYC_START[0], z - NYC_START[1]) < 8) continue;
+        if (c !== 5 || Math.hypot(x - DECK.x, z - DECK.z) < 10 || Math.hypot(x - NYC_START[0], z - NYC_START[1]) < 8 || nearStair(x, z, 7)) continue;
         if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < 9)) continue;
         if ([[3, 0], [-3, 0], [0, 3], [0, -3]].some((o) => at(x + o[0], z + o[1]) !== 5)) continue;
         trees.push([x, z]);
-        const y = nycG(x, z) - 0.2, h = 9 + R() * 6;
-        m.cyl([x, y, z], [x, y + h * 0.5, z], 0.22, 0.16, 6, [0.16, 0.12, 0.1]);
-        blob(m, x, y + h * 0.68, z, h * 0.34, 0.72, 900 + k, [0.04, 0.065, 0.04]);
-        blob(m, x + (R() - 0.5) * 2, y + h * 0.82, z + (R() - 0.5) * 2, h * 0.24, 0.7, 1900 + k, [0.045, 0.072, 0.045]);
-        colliders.push([x, z, 0.4]);
+        const y = nycG(x, z) - 0.15, h = 9 + R() * 6, r1 = R(), r2 = R(); // 乱数の使い方は前と同じ（灯りの場所を変えないため）
+        // 建物までの近さ：枝葉が壁に刺さらないよう、近いときは小さく、とても近いときは植えない
+        let clr = 9; for (let a = 0; a < 12; a++) for (const rr of [2, 3.5, 5, 6.5, 8]) { if (rr >= clr) break; const xx = x + Math.cos(a / 12 * Math.PI * 2) * rr, zz = z + Math.sin(a / 12 * Math.PI * 2) * rr; if (at(xx, zz) === 1) { clr = rr; break; } }
+        const sc = Math.min(h / 12.5, (clr + 0.8) / 5.6);
+        if (sc < 0.55) continue;
+        NYC_TREES.push([x, y, z, r1 * Math.PI * 2, sc, r2 * 6.28, k % TREE_VAR]);
+        colliders.push([x, z, 0.4 * sc + 0.1]);
     }
     for (let k = 0; k < 8000 && lamps.length < 60; k++) {
         const x = -360 + R() * 760, z = -420 + R() * 560, c = at(x, z);
-        if (c !== 6 && c !== 3) continue;
+        if (c !== 6 && c !== 3 || nearStair(x, z, 2.5)) continue;
         if (lamps.some((t) => Math.hypot(t[0] - x, t[1] - z) < 22) || Math.hypot(x, z) > 330) continue;
         lamps.push([x, z]);
         const y = nycG(x, z);
@@ -4450,7 +4631,8 @@ function enterTele() {
     if (tele.on) return;
     if (P.lying) toggleLie(false);
     tele.on = true; tele.saved = { yaw: P.tyaw, pitch: P.tpitch, fov: P.tfov };
-    P.tpitch = clamp(P.tpitch, 12, 80); P.tfov = teleFov();
+    if (NYCB()) { P.tyaw += wrap180(NYC_TEL_AZ - P.tyaw); P.tpitch = 0.15; } // 水平線が視野のまん中あたり else P.tpitch = clamp(P.tpitch, 12, 80); // ニューヨークは南西の港（自由の女神の方）から
+    P.tfov = teleFov();
     $('btns').hidden = true; $('hint').hidden = true; $('teleBar').hidden = false; $('teleTop').hidden = false; $('hudTop').hidden = true;
     railTele(true); syncTeleUI();
     toast('望遠鏡をのぞいています。ドラッグで向きを変え、「自動導入」で天体を選べます', 4200);
@@ -4983,8 +5165,9 @@ function delVAO(o) { if (!o) return; o.bufs.forEach((b) => gl.deleteBuffer(b)); 
 function applyBiome() {
     const nk = biomeKey(cfg.place); if (nk === BKEY) return false;
     const BKEY_PREV = BKEY; BIOME = biomeOf(cfg.place); BKEY = nk; TOPH = hBase(HX, HZ); DECK.y = TOPH + 0.4;
-    if (NYCB()) { DECK.x = NYC_DECK.x; DECK.z = NYC_DECK.z; DECK.y = NYC_ROOF_Y + 0.4; } else { DECK.x = HX; DECK.z = HZ; } // ニューヨークは屋上
-    TEL.x = DECK.x + 0.2; TEL.z = DECK.z - 2.2; GAZ.y = H(GAZ.x, GAZ.z) + 0.3;
+    if (NYCB()) { DECK.x = NYC_DECK.x; DECK.z = NYC_DECK.z; DECK.r = NYC_DECK.r; DECK.y = NYC_FORT.y + 0.4; DECK.rot = NYC_TEL_AZ * DEG; } // ニューヨークは砦の屋上。望遠鏡は南西へ
+    else { DECK.x = HX; DECK.z = HZ; DECK.r = 4.8; DECK.rot = 0; }
+    TEL.x = DECK.x + 0.2 * Math.cos(DECK.rot) + 2.2 * Math.sin(DECK.rot); TEL.z = DECK.z + 0.2 * Math.sin(DECK.rot) - 2.2 * Math.cos(DECK.rot); GAZ.y = H(GAZ.x, GAZ.z) + 0.3;
     colliders.length = 0; LIGHTS.length = 0;
     delVAO(terrain.vao); delVAO(objects.vao);
     terrain = buildTerrain(); objects = buildObjects(); buildFarAll(); maskGrass();
@@ -5216,7 +5399,7 @@ function frame(now) {
         if (g < SEA + (SEASIDE() ? 0.06 : 0.35)) return false; // 海には入れない（南の浜辺は波打ちぎわまで歩ける）
         if (BIOME === 'city' && waterD(nx, nz) > -1.9) return false; // 護岸の手すりの外へは出ない
         if (SCR() && hgAt(nx, nz) > 0.5) return false; // 建物の中には入らない
-        if (NYCB() && (hgAt(nx, nz) > g + 0.8 || P.fy - g > 1.2)) return false; // ビルの中へ入らない。屋上や階段のふちから落ちない
+        if (NYCB() && ((hgAt(nx, nz) > g + 0.8 && nycStairH(nx, nz) === null) || P.fy - g > 1.2)) return false; // ビルの中へ入らない（階段の上はよい）。屋上や階段のふちから落ちない
         return true;
     };
     let nx = P.x + P.vx * dt; if (tryMove(nx, P.z)) P.x = nx; else P.vx = 0;
@@ -5275,6 +5458,7 @@ function frame(now) {
     if (scrV) { gl.useProgram(progScreen.p); const su2 = progScreen.u; gl.uniformMatrix4fv(su2.uVP, false, cam.VP); gl.uniform1f(su2.uT, REDUCE ? 0 : T); gl.uniform3fv(su2.uCam, cam.eye); gl.uniform3fv(su2.uFogC, L.fog); gl.uniform1f(su2.uFogD, L.fogD); gl.bindVertexArray(scrV.vao.v); gl.drawArrays(gl.TRIANGLES, 0, scrV.count); gl.useProgram(progLit.p); }
     if (farM) { gl.uniform1f(progLit.u.uFogD, FAR_FOGD); gl.bindVertexArray(farM.vao.v); gl.drawElements(gl.TRIANGLES, farM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); }
     if (libM && NYCB()) { gl.uniform1f(progLit.u.uFogD, 0.00004); gl.bindVertexArray(libM.vao.v); gl.drawElements(gl.TRIANGLES, libM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); } // 自由の女神 // 遠景（霧はうすく）
+    if (NYCB()) drawTrees(T); // ニューヨークの公園の木
     // 草
     gl.useProgram(progGrass.p); setLightUniforms(progGrass);
     const gu = progGrass.u;
