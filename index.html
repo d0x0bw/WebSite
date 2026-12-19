@@ -59,7 +59,7 @@
        季節イベントごとの配色（JSが body にクラスを付与）
        ========================================== */
 
-    /* クリスマス・正月（デフォルト12/20〜1/6）。背景は Snowfall と同じ色 */
+    /* クリスマス・正月（デフォルト12/19〜1/6）。背景は Snowfall と同じ色 */
     body.is-christmas {
       --bg: #050a18;
       /* 背景は Snowfall と同じ夜空のグラデーション（上 #050a18 → 下 #1a2a44）。
@@ -808,7 +808,7 @@
 
   // デフォルトの有効期間（隠しパネルで保存していないブラウザでは、この値が使われる）
   const DEFAULT_EVENT_SETTINGS = {
-    christmas:   { startMonth: 12, startDay: 20, endMonth: 1,  endDay: 6,  label: 'クリスマス' },
+    christmas:   { startMonth: 12, startDay: 19, endMonth: 1,  endDay: 6,  label: 'クリスマス' },
     sakura:      { startMonth: 3,  startDay: 24, endMonth: 4,  endDay: 7,  label: '桜' },
     firefly:     { startMonth: 5,  startDay: 9,  endMonth: 5,  endDay: 23, label: '蛍' },
     tsuyu:       { startMonth: 6,  startDay: 1,  endMonth: 6,  endDay: 30, label: '梅雨・紫陽花' },
@@ -928,7 +928,7 @@
     return `${s.startMonth}/${s.startDay}〜${s.endMonth}/${s.endDay}`;
   }
 
-  // 1. クリスマス・正月期間判定（設定可能・デフォルト12月20日〜1月6日）
+  // 1. クリスマス・正月期間判定（設定可能・デフォルト12月19日〜1月6日）
   function isChristmasSeason(date) {
     const s = eventSettings.christmas;
     return isDateInRange(date, s.startMonth, s.startDay, s.endMonth, s.endDay);
