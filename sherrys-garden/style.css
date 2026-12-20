@@ -1,6 +1,6 @@
 /* --- Style Header ---------------------------------------------
    style.css — SHERRY's GARDEN
-   Version: 2.0
+   Version: 2.1（2026-12：演出を追加）
     --------------------------------------------------------------------
     01. CSS Variables
     02. Reset
@@ -14,8 +14,9 @@
     10. Profile
     11. Footer / Go To Top
     12. Responsive（ナビ以外のスマホ・PC別の指定はすべてここ）
-    13. Scroll Fade In
-    14. Reduced Motion
+    13. Scroll Fade In（ぼかし＋時間差・ギャラリー写真の「現像」）
+    14. Effects（オープニング・タイピング・見出し・光の粒・読み進みバー・肉球スタンプ）
+    15. Reduced Motion
 
    ブレークポイント：スマホ ≤ 768px ／ PC ≥ 769px
    （CSS変数はメディアクエリの条件に使えないため、数値を直接書いている）
@@ -91,6 +92,11 @@
   --z-modal-nav: 2100;
   --z-modal-ui: 2200;
   --z-progress: 2300;
+  --z-stamp: 4000;                  /* 肉球スタンプ */
+  --z-loader: 5000;                 /* オープニング */
+
+  /* Paw（肉球の形：セクション見出しの飾りで使用。site.js にも同じ形がある） ------------------------------------ */
+  --paw-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 30c-9 0-17 9-17 17 0 6 5 9 10 8 3-.5 4-2 7-2s4 1.5 7 2c5 1 10-2 10-8 0-8-8-17-17-17z'/%3E%3Cellipse cx='13' cy='27' rx='6' ry='8' transform='rotate(-20 13 27)'/%3E%3Cellipse cx='24' cy='14' rx='6' ry='8.5' transform='rotate(-8 24 14)'/%3E%3Cellipse cx='40' cy='14' rx='6' ry='8.5' transform='rotate(8 40 14)'/%3E%3Cellipse cx='51' cy='27' rx='6' ry='8' transform='rotate(20 51 27)'/%3E%3C/svg%3E");
 }
 
 
@@ -645,18 +651,19 @@ section {
   animation: fade-slider 24s infinite;
 }
 
-/* アニメーション開始タイミング（24秒 ÷ 4枚 = 6秒ずつ） */
+/* アニメーション開始タイミング（24秒 ÷ 4枚 = 6秒ずつ）
+   フェードで切り替えながら、少しずつ寄っていく（Ken Burns） */
 .main-image-wrapper img:nth-child(1) { animation-delay: 0s; }
 .main-image-wrapper img:nth-child(2) { animation-delay: 6s; }
 .main-image-wrapper img:nth-child(3) { animation-delay: 12s; }
 .main-image-wrapper img:nth-child(4) { animation-delay: 18s; }
 
 @keyframes fade-slider {
-  0%   { opacity: 0; }
+  0%   { opacity: 0; transform: scale(1.12); }
   5%   { opacity: 1; }
   30%  { opacity: 1; }
-  38%  { opacity: 0; }
-  100% { opacity: 0; }
+  38%  { opacity: 0; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.02); }
 }
 
 /* Intro ------------------------------------ */
@@ -1418,21 +1425,535 @@ html:has(.css-slide:target) {
 
 /* --- 13. SCROLL FADE IN -------------------------------------------
    スクロール連動フェードイン（site.js / IntersectionObserver）
+   ぼかしが取れながら浮かぶ。同時に画面に入ったものには site.js が時間差をつける
    .js は <head> 内のインラインスクリプトで <html> に付与。JS無効時は最初から表示
 -------------------------------------------------------------- */
 .js .fade-in {
   opacity: 0;
-  transform: translateY(30px);
-  transition: opacity .8s var(--ease-out), transform .8s var(--ease-out);
+  transform: translateY(34px);
+  filter: blur(6px);
+  transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1), filter .9s ease;
 }
 
 .js .fade-in.is-visible {
   opacity: 1;
   transform: translateY(0);
+  filter: none;
+}
+
+/* ギャラリー写真は「現像」されるように（色の薄い・ぼやけた状態から） */
+.js .gallery-item.fade-in {
+  transform: translateY(26px) scale(.95);
+  filter: blur(8px) saturate(.2) brightness(1.15);
+  transition: opacity 1s cubic-bezier(.16, 1, .3, 1), transform 1s cubic-bezier(.16, 1, .3, 1), filter 1.4s ease;
+}
+
+.js .gallery-item.fade-in.is-visible {
+  transform: none;
+  filter: none;
+}
+
+/* オープニング中（.is-intro）・ページを開いた直後（.is-entering）は、
+   画面に入っていても出さずに待つ（クラスが外れた瞬間に順番に現れる） */
+html.is-intro .fade-in.is-visible,
+html.is-entering .fade-in.is-visible {
+  opacity: 0;
+  transform: translateY(34px);
+  filter: blur(6px);
+}
+
+html.is-intro .gallery-item.fade-in.is-visible,
+html.is-entering .gallery-item.fade-in.is-visible {
+  transform: translateY(26px) scale(.95);
+  filter: blur(8px) saturate(.2) brightness(1.15);
 }
 
 
-/* --- 14. REDUCED MOTION -------------------------------------------
+/* --- 14. EFFECTS ----------------------------------------------------
+   演出（動きは site.js の「05. 演出」とセット）
+   14-1. オープニング（index のみ：眠る猫 → 猫の目が開くように画面が現れる）
+   14-2. 大見出しがふんわり（index 以外）
+   14-3. タイピング（index：since 2023 → 猫たちと… → May all living things…）
+   14-4. セクション見出しが左からスライドイン
+   14-5. ひだまりの光の粒（タイトルまわり）
+   14-6. 肉球の読み進みバー
+   14-7. クリック／タップで肉球スタンプ
+-------------------------------------------------------------- */
+
+/* 見た目は隠して、読み上げソフトには読ませる */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 14-1. オープニング ------------------------------------
+   <html data-intro> のページで、1回の訪問につき1度だけ（?intro で何度でも確認できる） */
+@property --eye-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --eye-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+.loader {
+  display: none;
+}
+
+html.is-intro {
+  overflow: hidden;
+}
+
+.is-intro .loader,
+.loader.is-done {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loader);
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--bg-color);
+  color: var(--accent-color);
+}
+
+/* 終わる時：縦長のスリット（猫の瞳）が開いて、奥のページが見える */
+.loader.is-done {
+  pointer-events: none;
+  -webkit-mask: radial-gradient(var(--eye-x) var(--eye-y) at 50% 50%, transparent 96%, #000 100%);
+          mask: radial-gradient(var(--eye-x) var(--eye-y) at 50% 50%, transparent 96%, #000 100%);
+  animation: eye-open 1.5s cubic-bezier(.65, 0, .2, 1) forwards;
+}
+
+@keyframes eye-open {
+  0%   { --eye-x: 0px;     --eye-y: 0px; }
+  28%  { --eye-x: 1.4vmin; --eye-y: 34vmin; }
+  55%  { --eye-x: 9vmin;   --eye-y: 72vmin; }
+  100% { --eye-x: 150vmax; --eye-y: 170vmax; }
+}
+
+.loader__bloom {
+  position: absolute;
+  width: 115vmin;
+  aspect-ratio: 1;
+  border-radius: var(--radius-circle);
+  opacity: 0;
+  transform: scale(.6);
+  background: radial-gradient(circle,
+    rgba(var(--accent-rgb), .32),
+    rgba(var(--accent-rgb), .12) 32%,
+    rgba(120, 160, 90, .08) 52%, transparent 70%);
+  animation: bloom-in 1.6s cubic-bezier(.16, 1, .3, 1) forwards, bloom-breathe 4s ease-in-out 1.6s infinite;
+}
+
+/* 波紋（入れ物ごと重ねて、ロゴの中央配置に影響しないようにする） */
+.loader__ripples {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.loader__ripples i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42vmin;
+  aspect-ratio: 1;
+  margin: -21vmin 0 0 -21vmin;
+  border-radius: var(--radius-circle);
+  border: 1px solid rgba(var(--accent-rgb), .45);
+  opacity: 0;
+  animation: ripple 3.6s cubic-bezier(.16, 1, .3, 1) infinite;
+}
+
+.loader__ripples i:nth-child(2) { animation-delay: 1.2s; }
+.loader__ripples i:nth-child(3) { animation-delay: 2.4s; }
+
+/* 画面を横切って歩いていく肉球（site.js が生成） */
+.loader__paws {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.loader__paws svg {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(18px, 3vmin, 28px);
+  height: auto;
+  opacity: 0;
+  transform: rotate(var(--r)) scale(.5);
+  animation: paw-step 2.2s ease-out forwards;
+  animation-delay: var(--d);
+}
+
+/* ロゴだけで中央に配置し、文字はロゴの下にぶら下げる（ロゴ＝波紋・瞳の中心がそろう） */
+.loader__inner {
+  position: relative;
+  transition: opacity .7s ease, transform 1.4s cubic-bezier(.16, 1, .3, 1);
+}
+
+.loader__logo-wrap {
+  position: relative;
+  width: min(170px, 40vw);
+  aspect-ratio: 1;
+}
+
+.loader__logo {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-circle);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .12);
+  opacity: 0;
+  transform: translateY(16px) scale(.92);
+  filter: blur(10px);
+  animation: soft-in 1.2s cubic-bezier(.16, 1, .3, 1) .2s forwards, sleep-breathe 3.2s ease-in-out 1.4s infinite;
+}
+
+/* ロゴのまわりに、時間に合わせて描かれていく金色のリング */
+.loader__ring {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.loader__ring circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: .8;
+  animation: ring-draw 2.8s cubic-bezier(.45, 0, .2, 1) .3s forwards;
+}
+
+/* 眠っている猫の「Zz」 */
+.loader__zz {
+  position: absolute;
+  right: -6%;
+  top: -4%;
+  color: var(--accent-color);
+  font-style: italic;
+  font-weight: bold;
+}
+
+.loader__zz span {
+  position: absolute;
+  opacity: 0;
+  animation: zz 2.6s ease-out infinite;
+}
+
+.loader__zz span:nth-child(1) { font-size: 14px; animation-delay: 1.2s; }
+.loader__zz span:nth-child(2) { font-size: 19px; animation-delay: 2.0s; }
+.loader__zz span:nth-child(3) { font-size: 24px; animation-delay: 2.8s; }
+
+.loader__text {
+  position: absolute;
+  top: calc(100% + 26px);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 92vw;
+}
+
+.loader__title {
+  color: var(--text-color);
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: bold;
+  letter-spacing: .18em;
+  text-align: center;
+}
+
+.loader__tagline {
+  color: var(--text-muted);
+  font-size: clamp(.78rem, 1.8vw, .95rem);
+  font-style: italic;
+  letter-spacing: .08em;
+  text-align: center;
+}
+
+.loader .char {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(12px);
+  animation: soft-in .9s cubic-bezier(.16, 1, .3, 1) forwards;
+  animation-delay: calc(var(--base, .8s) + var(--i) * .045s);
+}
+
+.loader__meta {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(24px, 6vh, 52px);
+  translate: -50% 0;
+  color: var(--text-muted);
+  font: 600 10px/1 var(--font-ui);
+  letter-spacing: .3em;
+  white-space: nowrap;
+  opacity: 0;
+  animation: soft-in 1s ease 1.6s forwards;
+}
+
+.loader.is-done .loader__inner {
+  opacity: 0;
+  transform: scale(1.08);
+}
+
+.loader.is-done .loader__meta,
+.loader.is-done .loader__ripples,
+.loader.is-done .loader__paws {
+  opacity: 0;
+  transition: opacity .4s;
+}
+
+.loader.is-done .loader__bloom {
+  animation: bloom-out 1.2s ease-out forwards;
+}
+
+@keyframes bloom-in { to { opacity: 1; transform: scale(1); } }
+@keyframes bloom-breathe { 50% { transform: scale(1.08); } }
+@keyframes bloom-out { to { opacity: 0; transform: scale(2.4); } }
+@keyframes ripple { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(2.5); } }
+@keyframes soft-in { to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes sleep-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.035; } }
+@keyframes ring-draw { to { stroke-dashoffset: 0; } }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(18px, -34px); } }
+@keyframes paw-step {
+  0%   { opacity: 0;   transform: rotate(var(--r)) scale(.5); }
+  12%  { opacity: .55; transform: rotate(var(--r)) scale(1.08); }
+  22%  { opacity: .5;  transform: rotate(var(--r)) scale(1); }
+  70%  { opacity: .45; transform: rotate(var(--r)) scale(1); }
+  100% { opacity: 0;   transform: rotate(var(--r)) scale(1); }
+}
+
+/* 14-2. 大見出しがふんわり（index 以外：.content の直下にある .title-area） ------------------------------------ */
+.js .content > .title-area .page-title {
+  animation: title-soft 1.6s cubic-bezier(.16, 1, .3, 1) .15s both;
+}
+
+@keyframes title-soft {
+  from { opacity: 0; filter: blur(12px); transform: translateY(14px) scale(.97); }
+  to   { opacity: 1; filter: none; transform: none; }
+}
+
+/* 14-3. タイピング（index） ------------------------------------
+   「SHERRY's GARDEN」がふんわり現れた後、data-type の付いた行を順に1文字ずつ打つ。
+   文字は最初から場所を取っておき（visibility）、打たれた文字だけ見せるので、
+   中央ぞろえの文字がガタつかない */
+.hero-copy.is-typing-ready .page-title {
+  opacity: 0;
+  filter: blur(12px);
+  transform: translateY(14px) scale(.97);
+}
+
+.hero-copy.is-typing-ready .page-title.is-shown {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition: opacity 1.4s ease, filter 1.6s ease, transform 1.8s cubic-bezier(.16, 1, .3, 1);
+}
+
+.type-target .char {
+  display: inline-block;
+  visibility: hidden;
+}
+
+.type-target .char.on {
+  visibility: visible;
+  animation: key-in .28s ease-out both;
+}
+
+@keyframes key-in { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+
+/* カーソル（幅0で場所を取らない。縦線は ::after で描く） */
+.type-caret {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 1em;
+  vertical-align: -.12em;
+  color: var(--accent-color);
+}
+
+.type-caret::after {
+  content: "";
+  position: absolute;
+  left: .06em;
+  top: 0;
+  bottom: 0;
+  width: max(2px, .06em);
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.type-caret.is-idle::after { animation: caret-blink 1s steps(1) infinite; }
+.type-caret.is-out { opacity: 0; transition: opacity .5s ease; }
+.page-title-sub .type-caret { color: var(--text-inverse); }
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+/* 「since 2023」の黒いラベルは、打ち始める直前にふわっと出す */
+.hero-copy.is-typing-ready .page-title-sub {
+  opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transition: opacity .45s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.hero-copy.is-typing-ready .page-title-sub.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+/* 14-4. セクション見出しが左からスライドイン（.section-title.fade-in） ------------------------------------
+   左からクリップで現れ、下線が伸び、肉球がポンッ。
+   ※ 隠れている間は位置をずらさない（スマホで見出しが2行になると、ずらした分が画面外に出て
+      「画面に入った」と判定されなくなるため）。横から入る動きは、判定後のアニメーションで付ける */
+.js .section-title.fade-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(-30% 100% -80% 0);
+  transition: clip-path 1.2s cubic-bezier(.16, 1, .3, 1);
+}
+
+.js .section-title.fade-in.is-visible {
+  clip-path: inset(-30% -60% -80% -10%);
+  animation: title-slide 1.2s cubic-bezier(.16, 1, .3, 1);
+}
+
+html.is-intro .section-title.fade-in.is-visible,
+html.is-entering .section-title.fade-in.is-visible {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(-30% 100% -80% 0);
+  animation: none;
+}
+
+@keyframes title-slide { from { translate: -26px 0; } to { translate: 0 0; } }
+
+.js .section-title.fade-in::after {
+  transform: translateX(-50%) scaleX(0);
+  transition: transform .8s var(--ease-out) .65s;
+}
+
+.js .section-title.fade-in.is-visible::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+.js .section-title.fade-in::before {
+  content: "";
+  position: absolute;
+  left: calc(50% + 22px);
+  bottom: -17px;
+  width: 13px;
+  height: 13px;
+  background: var(--accent-color);
+  -webkit-mask: var(--paw-mask) center / contain no-repeat;
+          mask: var(--paw-mask) center / contain no-repeat;
+  opacity: 0;
+  transform: rotate(25deg) scale(.2);
+}
+
+.js .section-title.fade-in.is-visible::before {
+  opacity: .75;
+  transform: rotate(25deg) scale(1);
+  transition: opacity .3s ease 1.25s, transform .6s cubic-bezier(.34, 1.56, .64, 1) 1.25s;
+}
+
+/* 14-5. ひだまりの光の粒（site.js が canvas を入れる） ------------------------------------ */
+.hero-copy,
+.content > .title-area {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-canvas {
+  position: absolute;
+  inset: -30px 0;
+  z-index: -1;
+  width: 100%;
+  height: calc(100% + 60px);
+  pointer-events: none;
+}
+
+/* 14-6. 肉球の読み進みバー ------------------------------------ */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-header) + 5);
+  height: 2px;
+  pointer-events: none;
+}
+
+.read-progress__bar {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), .5), var(--accent-color));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.read-progress__paw {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--accent-color);
+  opacity: 0;
+  transition: opacity .4s;
+}
+
+.read-progress__paw svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(90deg);
+}
+
+/* スクロールしている間だけ肉球を見せる */
+.read-progress.is-moving .read-progress__paw {
+  opacity: .85;
+}
+
+/* 14-7. クリック／タップで肉球スタンプ ------------------------------------ */
+.paw-stamp {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-stamp);
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  color: var(--accent-color);
+  pointer-events: none;
+  animation: stamp .9s ease-out forwards;
+}
+
+.paw-stamp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes stamp {
+  0%   { opacity: 0;   scale: 1.8; }
+  18%  { opacity: .75; scale: .92; }
+  30%  { opacity: .7;  scale: 1; }
+  100% { opacity: 0;   scale: 1; translate: 0 -6px; }
+}
+
+
+/* --- 15. REDUCED MOTION -------------------------------------------
    OSの「視差効果を減らす／アニメーションを減らす」設定を尊重する
 -------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
@@ -1451,14 +1972,49 @@ html:has(.css-slide:target) {
   /* スライダーは1枚目を静止表示 */
   .main-image-wrapper img {
     animation: none !important;
+    transform: none !important;
   }
 
   .main-image-wrapper img:first-child {
     opacity: 1;
   }
 
-  .js .fade-in {
+  .js .fade-in,
+  .js .gallery-item.fade-in {
     opacity: 1;
     transform: none;
+    filter: none;
+  }
+
+  /* 演出は止めて、文字や見出しは最初から表示 */
+  .loader,
+  .hero-canvas,
+  .paw-stamp,
+  .read-progress__paw,
+  .type-caret {
+    display: none !important;
+  }
+
+  .js .content > .title-area .page-title {
+    animation: none !important;
+  }
+
+  .type-target .char {
+    visibility: visible !important;
+    animation: none !important;
+  }
+
+  .js .section-title.fade-in {
+    clip-path: none;
+    animation: none !important;
+  }
+
+  .js .section-title.fade-in::after {
+    transform: translateX(-50%);
+  }
+
+  .js .section-title.fade-in::before {
+    opacity: .75;
+    transform: rotate(25deg);
   }
 }

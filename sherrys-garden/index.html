@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-intro>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +15,22 @@
   <meta property="og:url" content="https://（公開URL）/index.html">
   <meta property="og:image" content="https://（公開URL）/photos/top-01.jpg">
   -->
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    /* .js クラス＋演出の準備（4ページ共通・変更時は全ページ揃えること）
+       ・<html data-intro> のページ（index）だけ、オープニングを1回の訪問につき1度表示
+         （URLの末尾に ?intro を付けると何度でも確認できる）
+       ・それ以外は、開いた直後に少しだけ表示を待たせる（大見出しから順に出すため）
+       ・「視差効果を減らす」設定の方には、どちらもしない */
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var seen = false;
+      try { seen = sessionStorage.getItem('sg-intro') === '1'; } catch (e) {}
+      if (d.hasAttribute('data-intro') && (/[?&]intro\b/.test(location.search) || !seen)) d.classList.add('is-intro');
+      else d.classList.add('is-entering');
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="../icon/favicon.png" type="image/png">
   <script src="js/site.js" defer></script>
@@ -24,6 +39,26 @@
   <script src="js/lightbox.js" defer></script>
 </head>
 <body>
+
+  <!-- ===== オープニング（index のみ・クリック／タップ／Enter／Esc でスキップ） =====
+       動きは site.js「05-1」、見た目は style.css「14-1」 -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__bloom"></div>
+    <div class="loader__ripples"><i></i><i></i><i></i></div>
+    <div class="loader__paws"></div>
+    <div class="loader__inner">
+      <div class="loader__logo-wrap">
+        <img class="loader__logo" src="../icon/favicon.png" alt="" width="480" height="480">
+        <svg class="loader__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" pathLength="100"/></svg>
+        <div class="loader__zz"><span>z</span><span>z</span><span>Z</span></div>
+      </div>
+      <div class="loader__text">
+        <p class="loader__title" data-split data-base=".7">SHERRY's GARDEN</p>
+        <p class="loader__tagline" data-split data-base="1.3">May all living things be treated with love.</p>
+      </div>
+    </div>
+    <div class="loader__meta">TAP TO SKIP</div>
+  </div>
 
   <a class="skip-link" href="#main">本文へスキップ</a>
 
@@ -68,13 +103,18 @@
       </div>
     </div>
 
-    <div class="title-area">
-      <h1 class="page-title fade-in">SHERRY's GARDEN<span class="page-title-sub">since 2023</span></h1>
-    </div>
+    <!-- タイトルまわり：大見出しがふんわり現れた後、data-type の行を順にタイピング（site.js「05-2」）
+         data-type の数字は1文字あたりの速さ（ミリ秒）。大きいほどゆっくり
+         ※ この4行は fade-in を付けない（演出が重なるため） -->
+    <div class="hero-copy">
+      <div class="title-area">
+        <h1 class="page-title">SHERRY's GARDEN<span class="page-title-sub" data-type="80">since 2023</span></h1>
+      </div>
 
-    <div class="intro-text">
-      <p class="intro-title fade-in">猫たちと過ごす穏やかな時間</p>
-      <p class="fade-in">May all living things be treated with love.🌞🌜️✨️</p>
+      <div class="intro-text">
+        <p class="intro-title" data-type="120">猫たちと過ごす穏やかな時間</p>
+        <p data-type="55">May all living things be treated with love.🌞🌜️✨️</p>
+      </div>
     </div>
 
     <!-- Aboutセクション -->

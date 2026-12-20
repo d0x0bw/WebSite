@@ -15,7 +15,22 @@
   <meta property="og:url" content="https://（公開URL）/profile1.html">
   <meta property="og:image" content="https://（公開URL）/photos/top-01.jpg">
   -->
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    /* .js クラス＋演出の準備（4ページ共通・変更時は全ページ揃えること）
+       ・<html data-intro> のページ（index）だけ、オープニングを1回の訪問につき1度表示
+         （URLの末尾に ?intro を付けると何度でも確認できる）
+       ・それ以外は、開いた直後に少しだけ表示を待たせる（大見出しから順に出すため）
+       ・「視差効果を減らす」設定の方には、どちらもしない */
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var seen = false;
+      try { seen = sessionStorage.getItem('sg-intro') === '1'; } catch (e) {}
+      if (d.hasAttribute('data-intro') && (/[?&]intro\b/.test(location.search) || !seen)) d.classList.add('is-intro');
+      else d.classList.add('is-entering');
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="../icon/favicon.png" type="image/png">
   <script src="js/site.js" defer></script>
@@ -62,7 +77,7 @@
     </div>
 
     <!-- ページ内目次（以前はメニュー内にあったもの） -->
-    <nav class="page-toc" aria-label="このページの目次">
+    <nav class="page-toc fade-in" aria-label="このページの目次">
       <a href="#rum">Rum (Red Tabby Mix)</a>
       <a href="#ragdoll">Ragdoll</a>
       <a href="#scottish-fold">Scottish Fold</a>
@@ -70,90 +85,90 @@
     </nav>
 
     <section id="profile">
-      <h2 class="section-title">CAT Profile</h2>
+      <h2 class="section-title fade-in">CAT Profile</h2>
 
       <article class="cat-profile" id="rum">
         <div class="profile-header">
-          <div class="profile-img"><img src="./photos/rum-01.jpg" alt="茶トラ白（まるどら）"></div>
+          <div class="profile-img"><img src="./photos/rum-01.jpg" alt="茶トラ白（まるどら）" class="fade-in"></div>
           <div class="profile-summary">
-            <h3 class="cat-name"><em>ラム</em>(茶トラ白)<span class="cat-name-en"><em>Rum</em>(Red Tabby Mix)</span></h3>
-            <p>好奇心旺盛、元気で活発な女の子。<br>温かみのあるオレンジ色の縞模様がチャームポイント。<br>親しみやすさと愛嬌で、みんなを笑顔にしてくれるアイドルです。</p>
+            <h3 class="cat-name fade-in"><em>ラム</em>(茶トラ白)<span class="cat-name-en"><em>Rum</em>(Red Tabby Mix)</span></h3>
+            <p class="fade-in">好奇心旺盛、元気で活発な女の子。<br>温かみのあるオレンジ色の縞模様がチャームポイント。<br>親しみやすさと愛嬌で、みんなを笑顔にしてくれるアイドルです。</p>
           </div>
         </div>
         <table class="spec-table">
-          <tr><th>性格</th><td>甘えん坊、陽気、人懐っこい、好奇心旺盛、食いしん坊(笑)</td></tr>
-          <tr><th>毛種</th><td>短毛種</td></tr>
-          <tr><th>毛質</th><td>柔らかく、密度の高い日本猫らしい毛並み</td></tr>
-          <tr><th>毛色</th><td>ジンジャー（明るい茶色）、ホワイト</td></tr>
-          <tr><th>模様</th><td>マッカレルタビー（魚の骨のような美しい縞模様）</td></tr>
-          <tr><th>体型</th><td>フォーリン（スマートで引き締まった体型）</td></tr>
-          <tr><th>チャームポイント</th><td>クリクリの大きな瞳と、おでこの見事なM字マーク</td></tr>
+          <tr class="fade-in"><th>性格</th><td>甘えん坊、陽気、人懐っこい、好奇心旺盛、食いしん坊(笑)</td></tr>
+          <tr class="fade-in"><th>毛種</th><td>短毛種</td></tr>
+          <tr class="fade-in"><th>毛質</th><td>柔らかく、密度の高い日本猫らしい毛並み</td></tr>
+          <tr class="fade-in"><th>毛色</th><td>ジンジャー（明るい茶色）、ホワイト</td></tr>
+          <tr class="fade-in"><th>模様</th><td>マッカレルタビー（魚の骨のような美しい縞模様）</td></tr>
+          <tr class="fade-in"><th>体型</th><td>フォーリン（スマートで引き締まった体型）</td></tr>
+          <tr class="fade-in"><th>チャームポイント</th><td>クリクリの大きな瞳と、おでこの見事なM字マーク</td></tr>
         </table>
       </article>
 
       <article class="cat-profile" id="ragdoll">
         <div class="profile-header">
-          <div class="profile-img"><img src="./profiles/ragdoll.jpg" alt="ラグドール"></div>
+          <div class="profile-img"><img src="./profiles/ragdoll.jpg" alt="ラグドール" class="fade-in"></div>
           <div class="profile-summary">
-            <h3 class="cat-name">ラグドール<span class="cat-name-en">Ragdoll</span></h3>
-            <p>「ぬいぐるみ」という名の通り、抱っこされるのが大好きな穏やかな性格。<br>青い瞳とふわふわの被毛が特徴的な、非常に人気のある大型種です。</p>
+            <h3 class="cat-name fade-in">ラグドール<span class="cat-name-en">Ragdoll</span></h3>
+            <p class="fade-in">「ぬいぐるみ」という名の通り、抱っこされるのが大好きな穏やかな性格。<br>青い瞳とふわふわの被毛が特徴的な、非常に人気のある大型種です。</p>
           </div>
         </div>
         <table class="spec-table">
-          <tr><th>気質</th><td>穏やか、従順、人懐っこい</td></tr>
-          <tr><th>毛種</th><td>長毛種</td></tr>
-          <tr><th>毛質</th><td>シルクのように柔らかく、もつれにくい</td></tr>
-          <tr><th>毛色</th><td>シール、ブルー、チョコ、ライラックなど</td></tr>
-          <tr><th>模様</th><td>ポイント、ミテッド、バイカラー</td></tr>
-          <tr><th>体型</th><td>ロング＆サブスタンシャル（大型でがっしり）</td></tr>
-          <tr><th>体重</th><td>4.5kg 〜 9.0kg</td></tr>
-          <tr><th>初心者向け</th><td>★★★★★（非常に飼いやすい）</td></tr>
-          <tr><th>性格・特性</th><td>鳴き声が小さく、攻撃性が低い。子供や他のペットとも仲良くできる。</td></tr>
-          <tr><th>平均寿命</th><td>12歳 〜 15歳</td></tr>
+          <tr class="fade-in"><th>気質</th><td>穏やか、従順、人懐っこい</td></tr>
+          <tr class="fade-in"><th>毛種</th><td>長毛種</td></tr>
+          <tr class="fade-in"><th>毛質</th><td>シルクのように柔らかく、もつれにくい</td></tr>
+          <tr class="fade-in"><th>毛色</th><td>シール、ブルー、チョコ、ライラックなど</td></tr>
+          <tr class="fade-in"><th>模様</th><td>ポイント、ミテッド、バイカラー</td></tr>
+          <tr class="fade-in"><th>体型</th><td>ロング＆サブスタンシャル（大型でがっしり）</td></tr>
+          <tr class="fade-in"><th>体重</th><td>4.5kg 〜 9.0kg</td></tr>
+          <tr class="fade-in"><th>初心者向け</th><td>★★★★★（非常に飼いやすい）</td></tr>
+          <tr class="fade-in"><th>性格・特性</th><td>鳴き声が小さく、攻撃性が低い。子供や他のペットとも仲良くできる。</td></tr>
+          <tr class="fade-in"><th>平均寿命</th><td>12歳 〜 15歳</td></tr>
         </table>
       </article>
 
       <article class="cat-profile" id="scottish-fold">
         <div class="profile-header">
-          <div class="profile-img"><img src="./profiles/scottish-fold.jpg" alt="スコティッシュフォールド"></div>
+          <div class="profile-img"><img src="./profiles/scottish-fold.jpg" alt="スコティッシュフォールド" class="fade-in"></div>
           <div class="profile-summary">
-            <h3 class="cat-name">スコティッシュフォールド<span class="cat-name-en">Scottish Fold</span></h3>
-            <p>最大の特徴は、前方に折れ曲がった可愛らしい耳。<br>のんびりとした温厚な性格で、家族に非常に甘えん坊。<br>遊ぶことも大好きで、日本の住宅環境に最も適した猫種の一つです。</p>
+            <h3 class="cat-name fade-in">スコティッシュフォールド<span class="cat-name-en">Scottish Fold</span></h3>
+            <p class="fade-in">最大の特徴は、前方に折れ曲がった可愛らしい耳。<br>のんびりとした温厚な性格で、家族に非常に甘えん坊。<br>遊ぶことも大好きで、日本の住宅環境に最も適した猫種の一つです。</p>
           </div>
         </div>
         <table class="spec-table">
-          <tr><th>気質</th><td>穏やか、温厚、甘えん坊、遊び好き</td></tr>
-          <tr><th>毛種</th><td>短毛種（一部長毛のロングヘアも存在）</td></tr>
-          <tr><th>毛質</th><td>密度が高く、ふかふかとした触り心地</td></tr>
-          <tr><th>毛色</th><td>ホワイト、クリーム、キャリコ、タビーなど多様</td></tr>
-          <tr><th>模様</th><td>ソリッド、タビー、バイカラーなどほぼ全て</td></tr>
-          <tr><th>体型</th><td>セミコビー（丸みを帯びた筋肉質な体型）</td></tr>
-          <tr><th>体重</th><td>3.0kg 〜 6.0kg（中型種）</td></tr>
-          <tr><th>初心者向け</th><td>★★★★★（とても飼いやすく留守番も得意）</td></tr>
-          <tr><th>性格・特性</th><td>折れ耳は全体の約3割。愛嬌のある「スコ座り」をすることがあります。</td></tr>
-          <tr><th>平均寿命</th><td>10歳 〜 13歳</td></tr>
+          <tr class="fade-in"><th>気質</th><td>穏やか、温厚、甘えん坊、遊び好き</td></tr>
+          <tr class="fade-in"><th>毛種</th><td>短毛種（一部長毛のロングヘアも存在）</td></tr>
+          <tr class="fade-in"><th>毛質</th><td>密度が高く、ふかふかとした触り心地</td></tr>
+          <tr class="fade-in"><th>毛色</th><td>ホワイト、クリーム、キャリコ、タビーなど多様</td></tr>
+          <tr class="fade-in"><th>模様</th><td>ソリッド、タビー、バイカラーなどほぼ全て</td></tr>
+          <tr class="fade-in"><th>体型</th><td>セミコビー（丸みを帯びた筋肉質な体型）</td></tr>
+          <tr class="fade-in"><th>体重</th><td>3.0kg 〜 6.0kg（中型種）</td></tr>
+          <tr class="fade-in"><th>初心者向け</th><td>★★★★★（とても飼いやすく留守番も得意）</td></tr>
+          <tr class="fade-in"><th>性格・特性</th><td>折れ耳は全体の約3割。愛嬌のある「スコ座り」をすることがあります。</td></tr>
+          <tr class="fade-in"><th>平均寿命</th><td>10歳 〜 13歳</td></tr>
         </table>
       </article>
 
       <article class="cat-profile" id="norwegian-forest-cat">
         <div class="profile-header">
-          <div class="profile-img"><img src="./profiles/norwegian-forest-cat.jpg" alt="ノルウェージャン フォレスト キャット"></div>
+          <div class="profile-img"><img src="./profiles/norwegian-forest-cat.jpg" alt="ノルウェージャン フォレスト キャット" class="fade-in"></div>
           <div class="profile-summary">
-            <h3 class="cat-name">ノルウェージャン フォレスト キャット<span class="cat-name-en">Norwegian Forest Cat</span></h3>
-            <p>最大の特徴は、寒さに耐えるための豊かで美しい極上の気品あふれる被毛。<br>「森の妖精」とも呼ばれる知的で堂々とした外見ながら、非常にフレンドリーな性格。<br>遊ぶことや高いところに登るのが大好きで、家族との絆をとても大切にする猫種です。</p>
+            <h3 class="cat-name fade-in">ノルウェージャン フォレスト キャット<span class="cat-name-en">Norwegian Forest Cat</span></h3>
+            <p class="fade-in">最大の特徴は、寒さに耐えるための豊かで美しい極上の気品あふれる被毛。<br>「森の妖精」とも呼ばれる知的で堂々とした外見ながら、非常にフレンドリーな性格。<br>遊ぶことや高いところに登るのが大好きで、家族との絆をとても大切にする猫種です。</p>
           </div>
         </div>
         <table class="spec-table">
-          <tr><th>気質</th><td>穏やか、知的、忍耐強い、社交的、遊び好き</td></tr>
-          <tr><th>毛種</th><td>長毛種</td></tr>
-          <tr><th>毛質</th><td>撥水性のあるダブルコート、絹のように滑らかでボリュームがある</td></tr>
-          <tr><th>毛色</th><td>チョコレート、セーブル、ラベンダーなど多彩。遺伝子検査で見つかったこの品種特有の「アンバー（琥珀色）」もあり、アンバーとライトアンバーの2つの色調があります。</td></tr>
-          <tr><th>模様</th><td>ソリッド、タビー、バイカラー、キャリコなど（ポインテッド以外ほぼ全て）</td></tr>
-          <tr><th>体型</th><td>ロング＆サブスタンシャル（骨太で頑丈、後肢が前肢より少し長い）</td></tr>
-          <tr><th>体重</th><td>4.5kg 〜 8.0kg（大型種・オスは特に大きくなります）</td></tr>
-          <tr><th>初心者向け</th><td>★★★★☆（温厚で飼いやすいが、毎日のブラッシングが必要）</td></tr>
-          <tr><th>性格・特性</th><td>完全に成長するまでに3〜4年かかります。木登りが得意で、とてもタフです。</td></tr>
-          <tr><th>平均寿命</th><td>12歳 〜 15歳</td></tr>
+          <tr class="fade-in"><th>気質</th><td>穏やか、知的、忍耐強い、社交的、遊び好き</td></tr>
+          <tr class="fade-in"><th>毛種</th><td>長毛種</td></tr>
+          <tr class="fade-in"><th>毛質</th><td>撥水性のあるダブルコート、絹のように滑らかでボリュームがある</td></tr>
+          <tr class="fade-in"><th>毛色</th><td>チョコレート、セーブル、ラベンダーなど多彩。遺伝子検査で見つかったこの品種特有の「アンバー（琥珀色）」もあり、アンバーとライトアンバーの2つの色調があります。</td></tr>
+          <tr class="fade-in"><th>模様</th><td>ソリッド、タビー、バイカラー、キャリコなど（ポインテッド以外ほぼ全て）</td></tr>
+          <tr class="fade-in"><th>体型</th><td>ロング＆サブスタンシャル（骨太で頑丈、後肢が前肢より少し長い）</td></tr>
+          <tr class="fade-in"><th>体重</th><td>4.5kg 〜 8.0kg（大型種・オスは特に大きくなります）</td></tr>
+          <tr class="fade-in"><th>初心者向け</th><td>★★★★☆（温厚で飼いやすいが、毎日のブラッシングが必要）</td></tr>
+          <tr class="fade-in"><th>性格・特性</th><td>完全に成長するまでに3〜4年かかります。木登りが得意で、とてもタフです。</td></tr>
+          <tr class="fade-in"><th>平均寿命</th><td>12歳 〜 15歳</td></tr>
         </table>
       </article>
     </section>
@@ -161,7 +176,7 @@
 
     <section class="btn-area">
  
-      <div class="btn-wrapper">
+      <div class="btn-wrapper fade-in">
         <a class="btn" href="./index.html">Home</a>
       </div>
     </section>

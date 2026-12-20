@@ -15,7 +15,22 @@
   <meta property="og:url" content="https://（公開URL）/gallery2.html">
   <meta property="og:image" content="https://（公開URL）/photos/top-01.jpg">
   -->
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    /* .js クラス＋演出の準備（4ページ共通・変更時は全ページ揃えること）
+       ・<html data-intro> のページ（index）だけ、オープニングを1回の訪問につき1度表示
+         （URLの末尾に ?intro を付けると何度でも確認できる）
+       ・それ以外は、開いた直後に少しだけ表示を待たせる（大見出しから順に出すため）
+       ・「視差効果を減らす」設定の方には、どちらもしない */
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var seen = false;
+      try { seen = sessionStorage.getItem('sg-intro') === '1'; } catch (e) {}
+      if (d.hasAttribute('data-intro') && (/[?&]intro\b/.test(location.search) || !seen)) d.classList.add('is-intro');
+      else d.classList.add('is-entering');
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="../icon/favicon.png" type="image/png">
   <script src="js/site.js" defer></script>
@@ -65,18 +80,18 @@
     </div>
 
     <section id="gallery">
-      <h2 class="section-title">Portrait Gallery</h2>
+      <h2 class="section-title fade-in">Portrait Gallery</h2>
 
       <!-- 写真の追加・削除は js/photos.js の portrait で行う -->
-      <div class="gallery-grid v-grid" data-lightbox data-gallery="portrait" data-eager="6" data-item-class="v-item"></div>
+      <div class="gallery-grid v-grid" data-lightbox data-gallery="portrait" data-eager="6" data-item-class="v-item fade-in"></div>
       <noscript><p class="noscript-note">写真を表示するには JavaScript を有効にしてください。</p></noscript>
     </section>
 
     <section class="btn-area">
-      <div class="btn-wrapper">
+      <div class="btn-wrapper fade-in">
         <a class="btn" href="./gallery1.html">Gallery1</a>
       </div>
-      <div class="btn-wrapper">
+      <div class="btn-wrapper fade-in">
         <a class="btn-home" href="./index.html">Home</a>
       </div>
     </section>
