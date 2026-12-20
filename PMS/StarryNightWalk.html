@@ -560,12 +560,16 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <button class="tog" type="button" data-key="lanterns">足元の灯り</button>
         <button class="tog" type="button" data-key="aurora">オーロラ（極地）</button>
         <button class="tog" type="button" data-key="lpol" title="シンガポール・ホノルル・那覇・ケープタウンなど、街の景色がある観測地">光害（街の明かり）</button>
+        <button class="tog" type="button" data-key="tps" title="V キー。自分の姿をうしろから見る（建物の大きさをくらべるときに）">三人称視点</button>
       </div>
       <div class="box" style="margin-top:8px">
         <div class="frow"><span class="k">画面の端の歪みの補正</span>
           <div class="seg" id="warpSeg" role="group" aria-label="画面の端の歪みの補正"><button type="button" data-w="0">なし</button><button type="button" data-w="0.5">あり</button></div>
         </div>
         <select id="sWarp" hidden><option value="0">なし</option><option value="0.5">あり</option></select>
+        <div class="frow"><span class="k" title="三人称視点で見える姿">自分の姿</span>
+          <div class="seg" id="avSeg" role="group" aria-label="自分の姿"><button type="button" data-av="pink">ピンクの服</button><button type="button" data-av="sailor">セーラー服</button></div>
+        </div>
       </div>
     </details>
 
@@ -710,7 +714,7 @@ const PLACES = {
     northpole: { n: '北極点', lat: 90, lon: 0, tz: 'UTC' }, southpole: { n: '南極点', lat: -90, lon: 0, tz: 'UTC' },
     space: { n: '？？？', lat: 90, lon: 0, tz: 'Asia/Tokyo' } // 地平線のない星の空間（天の北極が真上・星は動かない）
 };
-const DEF = { place: 'tokyo', spView: 'space', spSite: 'tokyo', lines: true, names: true, starNames: true, guides: true, milky: true, lanterns: true, sound: true, meteor: 1, stars: 5000, moon: 2.5, warp: 0.5, aurora: true, lpol: true };
+const DEF = { place: 'tokyo', spView: 'space', spSite: 'tokyo', lines: true, names: true, starNames: true, guides: true, milky: true, lanterns: true, sound: true, meteor: 1, stars: 5000, moon: 2.5, warp: 0.5, aurora: true, lpol: true, tps: false, avatar: 'pink' };
 const cfg = Object.assign({}, DEF);
 try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem(STORE_KEY_WALK) || 'null');
@@ -720,6 +724,7 @@ if (!PLACES[cfg.place]) cfg.place = 'tokyo';
 if (cfg.spView !== 'ground') cfg.spView = 'space'; // ？？？を、宇宙から見るか、地上から（地面を消して）見るか
 if (!PLACES[cfg.spSite] || cfg.spSite === 'space') cfg.spSite = 'tokyo'; // 地上から見るときの観測地
 if (cfg.warp !== 0) cfg.warp = 0.5; // 補正は「なし」か「あり（弱め）」の2つ
+if (cfg.avatar !== 'sailor') cfg.avatar = 'pink'; // 三人称視点の自分の姿
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) { } }
 // 観測地「？？？」は、謎の光を追いかけてたどり着くまで一覧に出さない（一度たどり着いたら、次からは一覧に出る）
 const SECRET_KEY = 'StarryNightWalk:v1:secret';
@@ -1493,6 +1498,78 @@ function buildDeck(m, D, gapP, tel) {
     m.cyl(T(0, 1.12, 0.42), T(0, 1.0, 0.65), 0.03, 0.03, 6, metal, 0, true);
     colliders.push([top[0], top[2], 0.7]);
 }
+let DOME_FOOT = [];
+// ---- 昭和基地のドーム型観測小屋（南極の野外観測で使われる、繊維強化プラスチックの丸い小屋を手本にしたオリジナル） ----
+function buildDomeHut(m) {
+    const CREAM = [0.8, 0.74, 0.58], CREAM_D = [0.6, 0.55, 0.43], BASE = [0.3, 0.29, 0.28], GLASS = [1.0, 0.64, 0.32];
+    const O = [-10, 9]; // 建物が大きいので、小径から離れるよう、もとの小屋の場所から北西へずらす
+    const at = (dx, dz) => [GAZ.x + O[0] + dx, GAZ.z + O[1] + dz];
+    // ドーム：c 中心、R 半径、Hd 高さ。上は丸く、足元に少しだけ立ち上がりのある楕円の半球
+    const S = 4, HS = 1, DH = 2, WS = 3; // S：建物の大きさ（丸い形のまま）、HS：高さだけ何倍にするか、DH：扉・玄関の高さ（幅は人の大きさのまま）、WS：窓の大きさ
+    const domes = [{ c: at(0, 0), R: 3.0 * S, Hd: 2.7 * S * HS }, { c: at(-1.6 * S, -4.9 * S), R: 2.2 * S, Hd: 2.0 * S * HS }, { c: at(-4.4 * S, 2.4 * S), R: 1.8 * S, Hd: 1.7 * S * HS }];
+    domes.forEach((d) => { // 足元：まわりでいちばん低い地面に合わせる（坂でも浮かないように。高い側は雪に少し埋まる）
+        let lo = H(d.c[0], d.c[1]); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; lo = Math.min(lo, H(d.c[0] + Math.cos(a) * d.R, d.c[1] + Math.sin(a) * d.R)); }
+        d.y = lo - 0.2; });
+    DOME_FOOT = domes.map((d) => [d.c[0], d.c[1], d.R]); // 岩を置かない範囲
+    const dome = (d) => {
+        const RN = 14, SG = 48, base = m.p.length / 3;
+        for (let i = 0; i <= RN; i++) {
+            const ph = i / RN * Math.PI / 2, rr = Math.cos(ph) * d.R, yy = Math.sin(ph) * d.Hd + 0.35;
+            for (let k = 0; k <= SG; k++) { const th = k / SG * Math.PI * 2, cx = Math.cos(th), cz = Math.sin(th);
+                m.v([d.c[0] + cx * rr, d.y + yy, d.c[1] + cz * rr], norm3([cx * Math.cos(ph) / d.R, Math.sin(ph) / d.Hd, cz * Math.cos(ph) / d.R]), CREAM, 0); }
+        }
+        for (let i = 0; i < RN; i++) for (let k = 0; k < SG; k++) { const q = base + i * (SG + 1) + k, q2 = q + SG + 1; m.i.push(q, q + 1, q2, q + 1, q2 + 1, q2); }
+        m.cyl([d.c[0], d.y - 1.5, d.c[1]], [d.c[0], d.y + 0.35, d.c[1]], d.R, d.R, SG, CREAM); // 足元の立ち上がり
+        m.cyl([d.c[0], d.y - 1.5, d.c[1]], [d.c[0], d.y + 0.15, d.c[1]], d.R + 0.1, d.R + 0.1, SG, BASE); // 土台の帯
+        colliders.push([d.c[0], d.c[1], d.R + 0.2]);
+    };
+    // 通路・玄関：横にねかせた半分の楕円の筒（a から b へ。rw 幅の半分、rh 高さ）。endCap で先をふさぐ
+    const tunnel = (a, b, y, rw, rh, endCap) => {
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux, SG = 12, base = m.p.length / 3;
+        for (let e = 0; e <= 1; e++) { const px = e ? b[0] : a[0], pz = e ? b[1] : a[1];
+            for (let k = 0; k <= SG; k++) { const an = k / SG * Math.PI, c = Math.cos(an), sn = Math.sin(an);
+                m.v([px + nx * c * rw, y + sn * rh, pz + nz * c * rw], norm3([nx * c / rw, sn / rh, nz * c / rw]), CREAM, 0); } }
+        for (let k = 0; k < SG; k++) m.i.push(base + k, base + k + 1, base + SG + 1 + k, base + k + 1, base + SG + 2 + k, base + SG + 1 + k);
+        if (endCap) { const c0 = m.v([b[0], y, b[1]], [ux, 0, uz], CREAM_D, 0);
+            for (let k = 0; k <= SG; k++) { const an = k / SG * Math.PI; m.v([b[0] + nx * Math.cos(an) * rw, y + Math.sin(an) * rh, b[1] + nz * Math.cos(an) * rw], [ux, 0, uz], CREAM_D, 0); }
+            for (let k = 0; k < SG; k++) m.i.push(c0, c0 + 1 + k, c0 + 2 + k); }
+    };
+    // 丸い窓：ドーム d の方位 th（ラジアン）、仰角 ph の位置に、枠とガラス（夜は灯り）
+    const win = (d, th, ph, r) => {
+        const cx = Math.cos(th), cz = Math.sin(th), p = [d.c[0] + cx * Math.cos(ph) * d.R, d.y + 0.35 + Math.sin(ph) * d.Hd, d.c[1] + cz * Math.cos(ph) * d.R];
+        const n = norm3([cx * Math.cos(ph) / d.R, Math.sin(ph) / d.Hd, cz * Math.cos(ph) / d.R]), t1 = [-cz, 0, cx], t2 = cross3(n, t1), SG = 14;
+        const disk = (rad, off, col, e) => { const c0 = m.v([p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off], n, col, e);
+            for (let k = 0; k <= SG; k++) { const an = k / SG * Math.PI * 2; m.v([p[0] + n[0] * off + (t1[0] * Math.cos(an) + t2[0] * Math.sin(an)) * rad, p[1] + n[1] * off + t2[1] * Math.sin(an) * rad, p[2] + n[2] * off + (t1[2] * Math.cos(an) + t2[2] * Math.sin(an)) * rad], n, col, e); }
+            for (let k = 0; k < SG; k++) m.i.push(c0, c0 + 1 + k, c0 + 2 + k); };
+        disk(r * 1.25, 0.03, CREAM_D, 0); disk(r, 0.06, GLASS, 0.9);
+        LIGHTS.push([p[0] + n[0] * 1.1, p[1] + 0.1, p[2] + n[2] * 1.1, 0.9]);
+    };
+    const [A, B2, C3] = domes;
+    // 通路（ドームどうしをつなぐ。端はドームの中に隠れる）
+    tunnel(A.c, B2.c, Math.min(A.y, B2.y), 0.85 * S, 1.55 * S * HS, false);
+    tunnel(A.c, C3.c, Math.min(A.y, C3.y), 0.8 * S, 1.45 * S * HS, false);
+    domes.forEach(dome);
+    // 玄関：大きなドームの東に、先の開いたアーチの張り出し。扉はその奥（ドームの壁の位置）に付ける
+    const PW = 1.25, PT = 0.3, PH = 2.05 * DH, PD = 2.5, DOORH = 2.8; // 外側の幅の半分（幅2.5m）・壁の厚み・外側の高さ・奥行き・扉の高さ
+    const pwI = PW - PT, phI = PH - PT, inX = A.c[0] + A.R + 0.15, outX = A.c[0] + A.R + PD, y0 = A.y + 0.05; // 内側の幅の半分・高さ、奥の壁と先の位置
+    tunnel([A.c[0] + A.R - 1.5, A.c[1]], [outX, A.c[1]], y0, PW, PH, false);   // 外側のアーチ（ドームの中まで差しこみ、すき間をなくす）
+    tunnel([inX, A.c[1]], [outX, A.c[1]], y0, pwI, phI, false);                 // 内側のアーチ
+    { const SG = 12; // 先の切り口（厚み30cmの、アーチ形の帯）
+      for (let k = 0; k < SG; k++) { const a0 = k / SG * Math.PI, a1 = (k + 1) / SG * Math.PI, P0 = (an, w, h) => [outX, y0 + Math.sin(an) * h, A.c[1] + Math.cos(an) * w];
+        m.quad(P0(a0, pwI, phI), P0(a0, PW, PH), P0(a1, PW, PH), P0(a1, pwI, phI), CREAM); } }
+    { const SG = 12, c0 = m.v([inX, y0, A.c[1]], [1, 0, 0], CREAM_D, 0);        // 奥の壁（ここより奥のドームの壁は隠れる）
+      for (let k = 0; k <= SG; k++) { const an = k / SG * Math.PI; m.v([inX, y0 + Math.sin(an) * phI, A.c[1] + Math.cos(an) * pwI], [1, 0, 0], CREAM_D, 0); }
+      for (let k = 0; k < SG; k++) m.i.push(c0, c0 + 1 + k, c0 + 2 + k); }
+    m.box(inX + 0.03, A.y + 0.08 + DOORH / 2, A.c[1], 0.05, DOORH, 0.82, 0, [0.42, 0.39, 0.34]);    // 扉（高さ2.8m）
+    m.cyl([inX + 0.05, A.y + 1.1, A.c[1] - 0.28], [inX + 0.13, A.y + 1.1, A.c[1] - 0.28], 0.025, 0.025, 6, [0.25, 0.25, 0.26]); // ドアノブの軸（扉のまん中より少し下）
+    m.cyl([inX + 0.12, A.y + 1.1, A.c[1] - 0.28], [inX + 0.16, A.y + 1.1, A.c[1] - 0.28], 0.045, 0.045, 8, [0.72, 0.66, 0.46], 0, true); // ドアノブ
+    m.box(inX + 0.2, A.y + 0.08 + DOORH + 0.3, A.c[1], 0.12, 0.12, 0.12, 0, [1.0, 0.82, 0.55], 1.2);  // 玄関灯（扉の上）
+    LIGHTS.push([outX + 0.8, A.y + 2.6, A.c[1], 1.3]);
+    for (const f of [0.15, 0.5, 0.85]) for (const sd of [-1, 1]) colliders.push([mix(inX, outX, f), A.c[1] + sd * (PW - PT / 2), 0.3]); // アーチの横の壁
+    // 窓
+    win(A, -0.55, 0.42, 0.34 * WS); win(A, 0.62, 0.42, 0.34 * WS); win(A, Math.PI - 0.3, 0.45, 0.3 * WS);
+    win(B2, -1.9, 0.4, 0.28 * WS); win(C3, 2.4, 0.42, 0.25 * WS);
+}
 function buildObjects() {
     const m = new Mesh(), R = rng(77);
     const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], bark = [0.16, 0.12, 0.11], stone = [0.3, 0.31, 0.33], metal = [0.22, 0.23, 0.26];
@@ -1501,8 +1578,10 @@ function buildObjects() {
     buildDeck(m, DECK, NYCB() ? NYC_STAIRS[1].m : PATH[PATH.length - 1], true);
     if (NYCB()) buildDeck(m, { x: NYC_OLD_DECK.x, z: NYC_OLD_DECK.z, r: NYC_OLD_DECK.r, y: NYC_ROOF_Y + 0.4, rot: 0 }, NYC_STAIRS[0].m, false);
 
-    // 南極では東屋のかわりに、赤い観測小屋（窓に灯り）
-    if (POLAR_B(BIOME)) {
+    // 昭和基地は、クリーム色のドーム型観測小屋（丸いドーム3棟を通路でつなぐ。丸い窓に灯り）
+    if (BIOME === 'coast') buildDomeHut(m);
+    // 北極点・南極点では東屋のかわりに、赤い観測小屋（窓に灯り）
+    else if (POLAR_B(BIOME)) {
         const hy = H(GAZ.x, GAZ.z) - 0.3, red = [0.6, 0.13, 0.08], roof = [0.16, 0.16, 0.18], W = 4.2, D = 3.2, Hh = 2.6;
         m.box(GAZ.x, hy + Hh / 2, GAZ.z, W, Hh, D, 0, red);
         const P2 = (x, y, z) => [GAZ.x + x, hy + y, GAZ.z + z];
@@ -1581,6 +1660,7 @@ function buildObjects() {
     for (let i = 0; i < (BIOME === 'snow' || BIOME === 'arctic' || BIOME === 'snowpark' || CITYB() ? 0 : 46); i++) {
         const a = R() * Math.PI * 2, d = 8 + R() * 110, x = Math.cos(a) * d, z = Math.sin(a) * d;
         if (pathDist(x, z) < 2.6 || Math.hypot(x - DECK.x, z - DECK.z) < 8 || Math.hypot(x - GAZ.x, z - GAZ.z) < 5) continue;
+        if (BIOME === 'coast' && DOME_FOOT.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 1.5)) continue; // ドームの中には置かない
         if (SEASIDE() && (waterD(x, z) > (BIOME === 'city' ? -14 : -1.5) || Math.hypot(x - FOUNT.x, z - FOUNT.z) < FOUNT.pr + 2)) continue;
         const r = 0.25 + R() * R() * 1.3, g = 0.24 + R() * 0.1;
         if (H(x, z) < SEA + 0.3) continue;
@@ -2875,6 +2955,275 @@ function groundAt(x, z) {
     return g;
 }
 const onWood = (x, z) => Math.hypot(x - DECK.x, z - DECK.z) < DECK.r;
+// ---- 三人称視点：自分の姿（身長1.7m。歩くと手足を振る）----
+// 体は boy.stl、頭は chibi-girl.stl（どちらもライセンスフリー。猫耳は取り、髪は肩のあたりで切った）を、
+// 細かい格子の上で1つにつなぎ、表面をならして約1万2千枚に減らしたもの。色はなく、高さと向きで塗り分ける。
+// 目・ほお・口は顔の表面に貼る小さな板。座標は人の足元が原点、x 右・y うしろ（前は −y）・z 上（m）
+const tpsOn = () => cfg.tps && started && !tele.on && !SP() && P.lie < 0.05;
+// 自分の姿のデータは別ファイル。三人称視点にしたときに読み込む
+const AV_FILES = { pink: 'girl-pink-StarryNightWalk.js', sailor: 'girl-sailor-StarryNightWalk.js' };
+const AV_NAMES = { pink: 'ピンクの服', sailor: 'セーラー服' };
+const avBuilt = {}, avLoad = {}, avBody = { yaw: null, t: 0, idle: 0, blink: 3, blinkEnd: 0, head: [0, 0, 0], htgt: [0, 0, 0], hnext: 3 };
+function loadAvatar(key) {
+    if (avLoad[key]) return; avLoad[key] = 'loading';
+    const sc = document.createElement('script'); sc.src = AV_FILES[key];
+    sc.onload = () => {
+        const D = window.SNW_AV && window.SNW_AV[key];
+        if (!D) { avLoad[key] = 'fail'; toast(`自分の姿のデータ（${AV_FILES[key]}）を読み込めませんでした`, 5600); return; }
+        if (D.face && D.face.eyeImg) { // 目の画像があれば、読み込んでから使う（読めないときは描いた目にする）
+            const im = new Image();
+            im.onload = () => { D.face._img = im; avLoad[key] = 'ok'; };
+            im.onerror = () => { avLoad[key] = 'ok'; };
+            im.src = D.face.eyeImg.png;
+        } else avLoad[key] = 'ok';
+    };
+    sc.onerror = () => { avLoad[key] = 'fail'; toast(`自分の姿のデータ（${AV_FILES[key]}）が見つからないため、姿を表示できません`, 5600); };
+    document.head.append(sc);
+}
+const progAv = program(`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in vec2 aW;layout(location=4) in vec2 aT;
+uniform mat4 uVP;uniform vec4 uPos;uniform float uSw;uniform vec2 uPiv;uniform float uBr;uniform vec2 uNeck;uniform vec3 uHead;out vec3 vW;out vec3 vN;out vec3 vC;out vec2 vT;
+vec2 rot(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c+v.y*s,v.y*c-v.x*s);}
+void main(){
+  vec3 p=aP,n=aN;
+  if(uBr!=0.){float h=clamp((p.z-uPiv.x)/(uPiv.y-uPiv.x+.25),0.,1.),c=smoothstep(uPiv.x+.05,uPiv.y-.08,p.z)*(1.-smoothstep(uPiv.y-.02,uPiv.y+.1,p.z));
+    p.z+=uBr*.007*h;p.y*=1.+uBr*.03*c;}   // 呼吸：胸がふくらみ、肩と頭が少し上がる
+  if(uNeck.x>0.&&uHead!=vec3(0.)){float k=smoothstep(uNeck.x-.03,uNeck.x+.06,p.z);   // 首：かしげる・見回す（首の付け根を軸に）
+    vec3 q=p-vec3(0.,uNeck.y,uNeck.x),m=n;
+    vec2 t=rot(q.xy,uHead.x*k);q.xy=t;t=rot(m.xy,uHead.x*k);m.xy=t;   // 左右を見る
+    t=rot(q.xz,uHead.y*k);q.xz=t;t=rot(m.xz,uHead.y*k);m.xz=t;        // かしげる
+    t=rot(q.yz,uHead.z*k);q.yz=t;t=rot(m.yz,uHead.z*k);m.yz=t;        // うなずく・見上げる
+    p=q+vec3(0.,uNeck.y,uNeck.x);n=m;}
+  if(aW.x!=0.){float a=uSw*sign(aW.x)*abs(aW.x)*.34;vec2 q=rot(vec2(p.y,p.z-uPiv.x),a);p.y=q.x;p.z=q.y+uPiv.x;n.yz=rot(n.yz,a);}   // 脚：股を軸に前後へ（スカートは動かさない）
+  if(aW.y!=0.){float a=-uSw*sign(aW.y)*abs(aW.y)*.3;vec2 q=rot(vec2(p.y,p.z-uPiv.y),a);p.y=q.x;p.z=q.y+uPiv.y;n.yz=rot(n.yz,a);} // 腕：肩を軸に、脚と反対へ
+  float c=cos(uPos.w),s=sin(uPos.w);vec3 R=vec3(c,0.,s),F=vec3(s,0.,-c);
+  vW=uPos.xyz+R*p.x-F*p.y+vec3(0.,p.z,0.);vN=R*n.x-F*n.y+vec3(0.,n.z,0.);vC=aC;vT=aT;
+  gl_Position=uVP*vec4(vW,1.);
+}`, `#version 300 es
+precision highp float;
+in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vT;uniform int uDec;uniform sampler2D uTex;out vec4 o;
+${GLSL_LIGHT}
+void main(){
+  vec3 c=vC;float a=1.;
+  if(uDec==1){vec4 t=texture(uTex,vT);a=t.a*vC.x;if(a<.004)discard;c=t.rgb/max(t.a,1e-3);}   // 顔の絵（目・ほお・口）
+  o=vec4(fogIt(lightAt(vW,normalize(vN),c,${NL}),vW)*a,a);
+}`);
+// 顔の絵（目・まつげ・ほお・口）を canvas に描く。A はデータの face（座標は体の前から見た x と高さ z、単位 m）
+function drawAvatarFace(cv, A, closed) {
+    const W = cv.width, H = cv.height, g = cv.getContext('2d');
+    const kx = W / (A.x1 - A.x0), kz = H / (A.z1 - A.z0);
+    g.clearRect(0, 0, W, H);
+    const X = (x) => (x - A.x0) * kx, Z = (z) => (A.z1 - z) * kz;
+    const [lo1, lo2, loY] = A.lo;
+    for (const E of A.eyes) {
+        const side = E.s, cx = X(E.c[0]), cz = Z(E.c[1]), RX = E.r[0] * kx, RZ = E.r[1] * kz;
+        const ix = X(E.i[0]), iz = Z(E.i[1]), irx = E.i[2] * kx, irz = E.i[3] * kz;
+        if (A.style === 'v2' && !closed) { if (A._img) drawEyeV2Extras(g, A, E, X, Z, kx, kz); else drawEyeV2(g, A, E, X, Z, kx, kz); continue; }
+        if (closed) { // まばたき：まぶたを閉じた目（くぼみとまつげの所を肌の色でうめ、閉じた線を引く）
+            const rz = Math.min(RZ, RX * 1.1);   // 縦に大きな目でも、閉じた線は目の幅に合わせる（くぼみは埋めてあるので肌色でうめない）
+            g.beginPath(); g.moveTo(cx - side * RX * 1.02, cz + rz * 0.05); g.quadraticCurveTo(cx, cz + rz * 0.62, cx + side * RX * 1.06, cz - rz * 0.02);
+            g.lineWidth = RX * 0.16; g.lineCap = 'round'; g.strokeStyle = A.lash; g.stroke();
+            const ox = cx + side * RX * 1.04, oz = cz; g.lineWidth = RX * 0.08; // 目じりのまつげ
+            g.beginPath(); g.moveTo(ox, oz); g.lineTo(ox + side * RX * 0.22, oz + rz * 0.12); g.moveTo(ox - side * RX * 0.12, oz + rz * 0.18); g.lineTo(ox + side * RX * 0.08, oz + rz * 0.34); g.stroke();
+            continue;
+        }
+        // くぼみの中：白目とひとみ
+        g.save(); g.beginPath(); g.ellipse(cx, cz, RX * 1.02, RZ * 1.02, 0, 0, Math.PI * 2); g.fillStyle = '#fbf8f6'; g.fill(); g.clip();
+        g.beginPath(); g.ellipse(ix, iz, irx, irz, 0, 0, Math.PI * 2);
+        let gr = g.createLinearGradient(ix, iz - irz, ix, iz + irz);
+        gr.addColorStop(0, A.iris[0]); gr.addColorStop(0.4, A.iris[1]); gr.addColorStop(0.78, A.iris[2]); gr.addColorStop(1, A.iris[3]);
+        g.fillStyle = gr; g.fill(); g.lineWidth = irx * 0.08; g.strokeStyle = A.iris[0]; g.stroke();
+        g.beginPath(); g.ellipse(ix, iz + irz * 0.45, irx * 0.62, irz * 0.34, 0, 0, Math.PI * 2);
+        gr = g.createRadialGradient(ix, iz + irz * 0.55, 0, ix, iz + irz * 0.55, irx * 0.7); gr.addColorStop(0, 'rgba(240,195,150,0.55)'); gr.addColorStop(1, 'rgba(240,195,150,0)');
+        g.fillStyle = gr; g.fill();
+        g.beginPath(); g.ellipse(ix, iz + irz * 0.05, irx * 0.42, irz * 0.46, 0, 0, Math.PI * 2); g.fillStyle = '#140a07'; g.fill();
+        gr = g.createLinearGradient(cx, cz - RZ, cx, cz - RZ * 0.1); gr.addColorStop(0, 'rgba(40,20,14,0.7)'); gr.addColorStop(1, 'rgba(40,20,14,0)');
+        g.fillStyle = gr; g.fillRect(cx - RX * 1.1, cz - RZ * 1.1, RX * 2.2, RZ * 1.2);
+        g.fillStyle = '#fff';   // 光
+        g.beginPath(); g.ellipse(ix + side * irx * 0.34, iz - irz * 0.34, irx * 0.33, irz * 0.27, side * 0.4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(ix - side * irx * 0.36, iz + irz * 0.42, irx * 0.13, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(ix + side * irx * 0.42, iz + irz * 0.2, irx * 0.07, 0, Math.PI * 2); g.fill();
+        g.restore();
+        // 上まつげ：くぼみの上のふち（彫られたまつげも濃い色に）
+        g.save(); g.beginPath();
+        g.ellipse(cx, cz + RZ * loY, RX * lo1, RZ * lo2, 0, Math.PI * 1.02, Math.PI * 1.98);
+        g.ellipse(cx, cz + RZ * 0.12, RX * 1.0, RZ * 1.02, 0, Math.PI * 1.98, Math.PI * 1.02, true); g.closePath();
+        g.fillStyle = A.lash; g.fill();
+        const ox = cx + side * RX * 1.05, oz = cz - RZ * 0.2, k = A.flick;   // 目じりのはね
+        g.beginPath(); g.moveTo(ox - side * RX * 0.15 * k, oz - RZ * 0.25 * k); g.lineTo(ox + side * RX * 0.32 * k, oz - RZ * 0.15 * k); g.lineTo(ox, oz + RZ * 0.25 * k); g.closePath(); g.fill();
+        g.restore();
+        g.beginPath(); g.ellipse(cx, cz, RX * 1.04, RZ * 1.04, 0, Math.PI * (side > 0 ? 0.08 : 0.62), Math.PI * (side > 0 ? 0.38 : 0.92));   // 下まつげ（うすく）
+        g.lineWidth = RX * 0.07; g.lineCap = 'round'; g.strokeStyle = 'rgba(110,64,48,0.8)'; g.stroke();
+    }
+    if (A._img && !closed) { const I = A.eyeImg, sx = W / I.w, sy = H / I.h; g.drawImage(A._img, I.x * sx, I.y * sy, A._img.width * sx, A._img.height * sy); }   // セイヤさんが手直しした目の画像
+    for (const [bx, bz, br] of A.blush) {   // ほお
+        g.save(); g.translate(X(bx), Z(bz)); g.scale(1, 0.55);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, br * kx); gr.addColorStop(0, `rgba(255,135,135,${A.ba})`); gr.addColorStop(1, 'rgba(255,135,135,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, br * kx, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    const m = A.mouth;   // 口（彫られた線に重ねて、うすく）
+    g.beginPath(); g.moveTo(X(m[0]), Z(m[1])); g.quadraticCurveTo(X(m[2]), Z(m[3]), X(m[4]), Z(m[5]));
+    g.lineWidth = m[6] * kx; g.lineCap = 'round'; g.strokeStyle = 'rgba(150,80,70,0.75)'; g.stroke();
+}
+
+// 目の描き方その2（ピンクの服の子）：下半分が鼻のほうへ寄った目。大きな青いひとみに細かな粒、目じりに毛先のはね上がるまつげ4本、広めのアイシャドウ、細いまゆげ
+function drawEyeV2(g, A, E, X, Z, kx, kz) {
+    const side = E.s, k = A.eyeScale || 1, cx = X(E.c[0]), cz = Z(E.c[1]), RX = E.r[0] * kx * k, RZ = E.r[1] * kz * k;
+    // まゆげ（細い弧）
+    g.save(); g.strokeStyle = A.brow || '#4a2e22'; g.lineCap = 'round'; g.lineWidth = RX * 0.075;
+    const bz = cz - RZ * 1.42, bx0 = cx - side * RX * 0.55, bx1 = cx + side * RX * 1.05;
+    g.beginPath(); g.moveTo(bx0, bz + RZ * 0.06); g.quadraticCurveTo(cx + side * RX * 0.25, bz - RZ * 0.12, bx1, bz + RZ * 0.1); g.stroke(); g.restore();
+    const sh = A.shear || 0.22;   // 下半分ほど鼻のほうへ寄せる（上はそのまま）
+    g.save(); g.translate(cx, cz); g.transform(1, 0, -side * sh / 2, 1, -side * sh * RZ / 2, 0);
+    // アイシャドウ
+    g.save(); g.scale(1.25, 1);
+    let gr = g.createRadialGradient(side * RX * 0.12, 0, RZ * 0.55, 0, 0, RZ * 1.55); gr.addColorStop(0, 'rgba(234,150,110,0.5)'); gr.addColorStop(1, 'rgba(234,150,110,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, RZ * 1.55, 0, Math.PI * 2); g.fill(); g.restore();
+    // 白目
+    g.save(); g.beginPath(); g.ellipse(0, 0, RX, RZ, 0, 0, Math.PI * 2); g.fillStyle = '#fdfcfb'; g.fill(); g.clip();
+    const ix = -side * RX * 0.27, iz = RZ * 0.12, irx = RX * 0.7, irz = RZ * 0.85;
+    g.beginPath(); g.ellipse(ix, iz, irx, irz, 0, 0, Math.PI * 2);
+    gr = g.createLinearGradient(0, iz - irz, 0, iz + irz);
+    gr.addColorStop(0, A.iris[0]); gr.addColorStop(0.35, A.iris[1]); gr.addColorStop(0.75, A.iris[2]); gr.addColorStop(1, A.iris[3]);
+    g.fillStyle = gr; g.fill();
+    let s = 12345 + (side > 0 ? 777 : 0); const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 460; i++) { // ひとみの細かな粒
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.95, px = ix + Math.cos(a) * irx * r, py = iz + Math.sin(a) * irz * r;
+        g.fillStyle = rnd() < 0.55 ? 'rgba(170,215,250,0.55)' : 'rgba(10,25,55,0.45)';
+        g.beginPath(); g.arc(px, py, irx * (0.016 + rnd() * 0.028), 0, Math.PI * 2); g.fill();
+    }
+    g.beginPath(); g.ellipse(ix, iz, irx, irz, 0, 0, Math.PI * 2); g.lineWidth = irx * 0.1; g.strokeStyle = '#0d1b36'; g.stroke();
+    g.beginPath(); g.ellipse(ix + side * irx * 0.05, iz + irz * 0.1, irx * 0.48, irz * 0.58, 0, 0, Math.PI * 2); g.fillStyle = '#080b14'; g.fill();
+    gr = g.createLinearGradient(0, -RZ, 0, -RZ * 0.25); gr.addColorStop(0, 'rgba(20,20,40,0.45)'); gr.addColorStop(1, 'rgba(20,20,40,0)');
+    g.fillStyle = gr; g.fillRect(-RX * 1.6, -RZ * 1.1, RX * 3.2, RZ);
+    g.fillStyle = '#fff'; // 光
+    g.beginPath(); g.ellipse(ix - irx * 0.22, iz - irz * 0.22, irx * 0.3, irz * 0.42, 0.45, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(ix + irx * 0.32, iz + irz * 0.5, irx * 0.08, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // 上まぶたの線（太め、目頭から目じりまで）
+    g.strokeStyle = A.lash; g.fillStyle = A.lash; g.lineCap = 'round';
+    g.beginPath(); g.ellipse(0, RZ * 0.03, RX * 1.03, RZ * 1.02, 0, Math.PI * 1.0, Math.PI * 2.0); g.lineWidth = RX * 0.17; g.stroke();
+    // 目じりのまつげ4本：上から 同じ・少し長い・いちばん長い・同じ。毛先は上へはね上がる
+    const LEN = [0.30, 0.35, 0.41, 0.30];
+    for (let i = 0; i < 4; i++) {
+        const th = Math.PI * (side > 0 ? 1.72 + 0.1 * i : 1.28 - 0.1 * i);
+        const bx = Math.cos(th) * RX * 1.03, by = RZ * 0.03 + Math.sin(th) * RZ * 1.02;
+        let nx = Math.cos(th) / RX, ny = Math.sin(th) / RZ; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+        const tw = side * 0.3, dx = nx * Math.cos(tw) - ny * Math.sin(tw), dy = nx * Math.sin(tw) + ny * Math.cos(tw);
+        const len = RX * LEN[i], w = RX * 0.075, px = -dy, py = dx;
+        const ex = bx + dx * len, ey = by + dy * len - len * 0.55;   // 毛先を上へ
+        const qx = bx + dx * len * 0.75, qy = by + dy * len * 0.75;   // 根もとは外へ、先で上へ曲がる
+        g.beginPath(); g.moveTo(bx + px * w, by + py * w);
+        g.quadraticCurveTo(qx + px * w * 0.35, qy + py * w * 0.35, ex, ey);
+        g.quadraticCurveTo(qx - px * w * 0.35, qy - py * w * 0.35, bx - px * w, by - py * w);
+        g.closePath(); g.fill();
+    }
+    // 下まぶた（うすく）と下まつげ
+    g.beginPath(); g.ellipse(0, 0, RX * 1.0, RZ * 1.0, 0, Math.PI * (side > 0 ? 0.05 : 0.35), Math.PI * (side > 0 ? 0.65 : 0.95));
+    g.lineWidth = RX * 0.045; g.strokeStyle = 'rgba(90,50,40,0.75)'; g.stroke();
+    for (let i = 0; i < 2; i++) {
+        const ang = Math.PI * (side > 0 ? 0.12 + i * 0.1 : 0.88 - i * 0.1), bx = Math.cos(ang) * RX, by = Math.sin(ang) * RZ;
+        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + side * RX * 0.1, by + RZ * 0.12); g.lineWidth = RX * 0.035; g.stroke();
+    }
+    g.restore();
+}
+
+// 目の画像を使うときの下地：アイシャドウとまゆげだけを描く（形は drawEyeV2 と同じ）
+function drawEyeV2Extras(g, A, E, X, Z, kx, kz) {
+    const side = E.s, k = A.eyeScale || 1, cx = X(E.c[0]), cz = Z(E.c[1]), RX = E.r[0] * kx * k, RZ = E.r[1] * kz * k;
+    g.save(); g.strokeStyle = A.brow || '#4a2e22'; g.lineCap = 'round'; g.lineWidth = RX * 0.075;
+    const bz = cz - RZ * 1.42, bx0 = cx - side * RX * 0.55, bx1 = cx + side * RX * 1.05;
+    g.beginPath(); g.moveTo(bx0, bz + RZ * 0.06); g.quadraticCurveTo(cx + side * RX * 0.25, bz - RZ * 0.12, bx1, bz + RZ * 0.1); g.stroke(); g.restore();
+    const sh = A.shear || 0.22;
+    g.save(); g.translate(cx, cz); g.transform(1, 0, -side * sh / 2, 1, -side * sh * RZ / 2, 0); g.scale(1.25, 1);
+    const gr = g.createRadialGradient(side * RX * 0.12, 0, RZ * 0.55, 0, 0, RZ * 1.55); gr.addColorStop(0, 'rgba(234,150,110,0.5)'); gr.addColorStop(1, 'rgba(234,150,110,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, RZ * 1.55, 0, Math.PI * 2); g.fill(); g.restore();
+}
+function buildAvatar(A) {
+    const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+    const q = new Uint16Array(bytes(A.v).buffer), fi = new Uint16Array(bytes(A.f).buffer), cb = bytes(A.c), wb = new Int8Array(bytes(A.w).buffer);
+    const V = (arr, i) => [0, 1, 2].map((k) => A.mn[k] + arr[i * 3 + k] / 65535 * (A.mx[k] - A.mn[k]));
+    const nv = q.length / 3, pos = [];
+    for (let i = 0; i < nv; i++) pos.push(V(q, i));
+    // 色の境目で頂点が分かれているので、同じ位置の頂点どうしで向きをそろえる
+    const key = new Map(), gid = new Int32Array(nv);
+    for (let i = 0; i < nv; i++) { const k = q[i * 3] + ',' + q[i * 3 + 1] + ',' + q[i * 3 + 2]; if (!key.has(k)) key.set(k, key.size); gid[i] = key.get(k); }
+    const gn = new Float32Array(key.size * 3);
+    for (let t = 0; t < fi.length; t += 3) { const a = pos[fi[t]], b = pos[fi[t + 1]], c = pos[fi[t + 2]], n = cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        for (let k = 0; k < 3; k++) { const g = gid[fi[t + k]] * 3; gn[g] += n[0]; gn[g + 1] += n[1]; gn[g + 2] += n[2]; } }
+    const P3 = new Float32Array(nv * 3), N3 = new Float32Array(nv * 3), C3 = new Float32Array(nv * 3), W2 = new Float32Array(nv * 2);
+    for (let i = 0; i < nv; i++) { const g = gid[i] * 3, n = norm3([gn[g], gn[g + 1], gn[g + 2]]), w = [wb[i * 2] / 127, wb[i * 2 + 1] / 127]; // 歩くときの重み（脚・腕）
+        for (let k = 0; k < 3; k++) { P3[i * 3 + k] = pos[i][k]; N3[i * 3 + k] = n[k]; C3[i * 3 + k] = cb[i * 3 + k] / 255; }
+        W2[i * 2] = w[0]; W2[i * 2 + 1] = w[1]; }
+    const vao = makeVAO([{ loc: 0, data: P3, size: 3 }, { loc: 1, data: N3, size: 3 }, { loc: 2, data: C3, size: 3 }, { loc: 3, data: W2, size: 2 }], new Uint32Array(fi));
+    // 顔の板：肌の表面に沿った格子。目・ほお・口は canvas に描いて貼る
+    const Fc = A.face, fq = new Uint16Array(bytes(Fc.p).buffer), fm = bytes(Fc.m), nu = Fc.nu, nvv = Fc.nv, fp = [];
+    for (let i = 0; i < nu * nvv; i++) fp.push(V(fq, i));
+    const fI = [], fN = new Float32Array(nu * nvv * 3);
+    for (let j = 0; j < nvv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, qd = [a, a + 1, a + nu + 1, a + nu];
+        if (qd.some((k) => fm[k] === 255)) continue;
+        fI.push(a, a + 1, a + nu + 1, a, a + nu + 1, a + nu);
+        for (const [x, y, z] of [[a, a + 1, a + nu + 1], [a, a + nu + 1, a + nu]]) { const n = cross3(fp[y].map((v, k) => v - fp[x][k]), fp[z].map((v, k) => v - fp[x][k]));
+            for (const k of [x, y, z]) { fN[k * 3] += n[0]; fN[k * 3 + 1] += n[1]; fN[k * 3 + 2] += n[2]; } } }
+    const fP = new Float32Array(fp.flat()), fC = new Float32Array(nu * nvv * 3), fT = new Float32Array(nu * nvv * 2), fW = new Float32Array(nu * nvv * 2);
+    for (let i = 0; i < nu * nvv; i++) { const n = norm3([fN[i * 3], fN[i * 3 + 1], fN[i * 3 + 2]]); fN[i * 3] = n[0]; fN[i * 3 + 1] = n[1]; fN[i * 3 + 2] = n[2];
+        fC[i * 3] = fm[i] === 255 ? 0 : fm[i] / 254; fT[i * 2] = (i % nu) / (nu - 1); fT[i * 2 + 1] = Math.floor(i / nu) / (nvv - 1); }
+    const face = { vao: makeVAO([{ loc: 0, data: fP, size: 3 }, { loc: 1, data: fN, size: 3 }, { loc: 2, data: fC, size: 3 }, { loc: 3, data: fW, size: 2 }, { loc: 4, data: fT, size: 2 }], new Uint32Array(fI)), n: fI.length };
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * (Fc.z1 - Fc.z0) / (Fc.x1 - Fc.x0));
+    const mkTex = (closed) => { // 開いた目と閉じた目の2枚（まばたきで入れかえる）
+        drawAvatarFace(cv, Fc, closed);
+        const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.activeTexture(gl.TEXTURE0); return tex; };
+    return { vao, n: fi.length, face, tex: mkTex(false), texC: mkTex(true), piv: A.piv, neck: A.neck || [0, 0] };
+}
+function drawAvatar() {
+    if (!tpsOn()) return;
+    const key = AV_FILES[cfg.avatar] ? cfg.avatar : 'pink';
+    if (!avBuilt[key]) {
+        if (avLoad[key] !== 'ok') { loadAvatar(key); return; }
+        avBuilt[key] = buildAvatar(window.SNW_AV[key]); window.SNW_AV[key] = null;
+    }
+    const B = avBuilt[key];
+    const spd = clamp(Math.hypot(P.vx, P.vz) / 2.5, 0, 1), sw = REDUCE ? 0 : Math.sin(P.stride) * spd;
+    // 体の向き：進む向き（前・横・うしろ）へ体を回す。立ち止まったら、その向きのまま
+    const now = performance.now(), dt = Math.min(0.1, avBody.t ? (now - avBody.t) / 1000 : 0); avBody.t = now;
+    const vm = Math.hypot(P.vx, P.vz);
+    if (avBody.yaw === null) avBody.yaw = P.yaw;
+    const ty = vm > 0.3 ? Math.atan2(P.vx, -P.vz) / DEG : avBody.yaw;
+    const dy = ((ty - avBody.yaw) % 360 + 540) % 360 - 180; avBody.yaw += dy * (1 - Math.exp(-9 * dt));
+    // 立ち止まっているときは、ゆっくり呼吸する（約4.5秒で1回）
+    avBody.idle += ((vm < 0.15 ? 1 : 0) - avBody.idle) * (1 - Math.exp(-3 * dt));
+    const br = REDUCE ? 0 : Math.sin(now / 1000 * Math.PI * 2 / 4.5) * avBody.idle;
+    // まばたき：2〜6秒ごとに0.13秒だけ目を閉じる（ときどき2回続けて）
+    avBody.blink -= dt; if (avBody.blink <= 0) { avBody.blinkEnd = now + 130; avBody.blink = Math.random() < 0.2 ? 0.32 : 2 + Math.random() * 4; }
+    const shut = now < avBody.blinkEnd;
+    // 首：立ち止まっていると、ときどきかしげたり、まわりを見回したりする（度）
+    const H = avBody.head, T = avBody.htgt, rnd = (a, b) => a + Math.random() * (b - a), sg = () => (Math.random() < 0.5 ? -1 : 1);
+    if (REDUCE || avBody.idle < 0.8) { T[0] = T[1] = T[2] = 0; avBody.hnext = rnd(1.5, 3); }
+    else if ((avBody.hnext -= dt) <= 0) {
+        const r = Math.random(), s1 = sg();
+        if (r < 0.4) { T[0] = s1 * rnd(15, 30); T[1] = s1 * rnd(0, 4); T[2] = rnd(-3, 4); avBody.hnext = rnd(2, 4); }   // 見回す
+        else if (r < 0.65) { T[0] = s1 * rnd(0, 6); T[1] = sg() * rnd(6, 10); T[2] = rnd(-2, 3); avBody.hnext = rnd(2, 4); }  // かしげる
+        else if (r < 0.75) { T[0] = s1 * rnd(0, 8); T[1] = s1 * rnd(0, 3); T[2] = -rnd(8, 14); avBody.hnext = rnd(2, 3.5); } // 少し見上げる
+        else { T[0] = T[1] = T[2] = 0; avBody.hnext = rnd(3, 6); }                                                       // 前に戻す
+    }
+    for (let i = 0; i < 3; i++) H[i] += (T[i] - H[i]) * (1 - Math.exp(-2.2 * dt));
+    gl.useProgram(progAv.p); setLightUniforms(progAv);
+    gl.uniformMatrix4fv(progAv.u.uVP, false, cam.VP); gl.uniform4f(progAv.u.uPos, P.x, P.fy, P.z, avBody.yaw * DEG); gl.uniform1f(progAv.u.uSw, sw); gl.uniform2f(progAv.u.uPiv, B.piv[0], B.piv[1]); gl.uniform1f(progAv.u.uBr, br); gl.uniform2f(progAv.u.uNeck, B.neck[0], B.neck[1]); gl.uniform3f(progAv.u.uHead, H[0] * DEG, H[1] * DEG, H[2] * DEG);
+    gl.uniform1i(progAv.u.uDec, 0);
+    gl.bindVertexArray(B.vao.v); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_INT, 0);
+    // 顔の絵を重ねる
+    gl.uniform1i(progAv.u.uDec, 1); gl.uniform1i(progAv.u.uTex, 4); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, shut ? B.texC : B.tex); gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.depthMask(false);
+    gl.bindVertexArray(B.face.vao.v); gl.drawElements(gl.TRIANGLES, B.face.n, gl.UNSIGNED_INT, 0);
+    gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND);
+    gl.useProgram(progLit.p);
+}
 function updateCamera(W, Hh) {
     const y = P.yaw * DEG, p = P.pitch * DEG;
     cam.F = [Math.cos(p) * Math.sin(y), Math.sin(p), -Math.cos(p) * Math.cos(y)];
@@ -2883,6 +3232,17 @@ function updateCamera(W, Hh) {
     const bob = REDUCE ? 0 : Math.sin(P.stride) * 0.028 * Math.min(1, Math.hypot(P.vx, P.vz) / 2.5);
     const eyeH = mix(1.6, 0.42, P.lie);
     cam.eye = tele.on ? [TEL.x, DECK.y + 2.3, TEL.z] : [P.x, P.fy + eyeH + bob, P.z];
+    if (tpsOn()) { // 三人称視点：頭のうしろ上から見る。建物・ドーム・地面にめりこまないよう、近づける
+        const head = [P.x, P.fy + 1.6, P.z]; let d = 3.4;
+        for (; d > 0.8; d -= 0.2) {
+            const x = head[0] - cam.F[0] * d, y = head[1] - cam.F[1] * d + 0.55, z = head[2] - cam.F[2] * d;
+            if (y < groundAt(x, z) + 0.35) continue;
+            if (CITYB() && hgAt(x, z) > y - 0.3) continue;
+            if (colliders.some((c) => c[2] > 1.5 && Math.hypot(x - c[0], z - c[1]) < c[2] + 0.2)) continue;
+            break;
+        }
+        cam.eye = [head[0] - cam.F[0] * d, Math.max(head[1] - cam.F[1] * d + 0.55, groundAt(head[0] - cam.F[0] * d, head[2] - cam.F[2] * d) + 0.35), head[2] - cam.F[2] * d];
+    }
     const R = cam.R, U = cam.U, F = cam.F, E = cam.eye, v = cam.view, vr = cam.viewR;
     v[0] = R[0]; v[1] = U[0]; v[2] = -F[0]; v[3] = 0; v[4] = R[1]; v[5] = U[1]; v[6] = -F[1]; v[7] = 0; v[8] = R[2]; v[9] = U[2]; v[10] = -F[2]; v[11] = 0;
     v[12] = -dot3(R, E); v[13] = -dot3(U, E); v[14] = dot3(F, E); v[15] = 1;
@@ -3181,6 +3541,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyL' && !tele.on && !SP()) toggleLie();
     if (e.code === 'KeyC') setCfg('lines', !cfg.lines);
     if (e.code === 'KeyN') setCfg('names', !cfg.names);
+    if (e.code === 'KeyV') setCfg('tps', !cfg.tps);
     if (e.code === 'KeyM') setCfg('sound', !cfg.sound);
     if (e.code === 'Escape') { if (!$('cmp').hidden) openCmp(false); else if (gotoShown()) openGoto(false); else if (!$('card').hidden) closeCard(); else if (tele.on) exitTele(); else openPanel(SHEET() ? rail.snap < 1 : rail.folded); }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') P.tfov = clamp(P.tfov - 8, 25, 85);
@@ -3395,6 +3756,8 @@ function setCfg(k, v) {
     cfg[k] = v; saveCfg(); syncUI();
     if (k === 'sound' && AU) AU.master.gain.value = v ? 0.55 : 0;
     if (k === 'lines') toast(v ? '星座線を表示しました（C キー）' : '星座線を消しました（C キー）', 1800);
+    if (k === 'tps') toast(v ? '三人称視点：自分の姿をうしろから見ています（V キー）' : '一人称視点に戻しました（V キー）', 1800);
+    if (k === 'avatar') toast(`自分の姿を「${AV_NAMES[v]}」にしました` + (cfg.tps ? '' : '（三人称視点で見られます）'), 2200);
     if (k === 'lpol') toast(v ? (lpLevel() > 0 ? '街の明かりで明るくなった空にしました' : '光害を入れました。シンガポール・ホノルル・那覇・ケープタウンなど、街の景色がある観測地で空が明るくなります') : '光害をなしにしました。街の明かりがない、暗い空として見ます', 4200);
 }
 function syncUI() {
@@ -3406,6 +3769,7 @@ function syncUI() {
     $('sWarp').value = String(cfg.warp); $('sMoon').value = cfg.moon; $('vMoon').textContent = cfg.moon === 1 ? '実際の大きさ' : cfg.moon.toFixed(1) + '倍';
     $('sSpeed').value = String(speed);
     document.querySelectorAll('#warpSeg [data-w]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.w === cfg.warp ? 'true' : 'false'));
+    document.querySelectorAll('#avSeg [data-av]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.av === cfg.avatar ? 'true' : 'false'));
     document.querySelectorAll('#panel input[type=range]').forEach((r) => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'));
 }
 document.querySelectorAll('.tog').forEach((b) => b.addEventListener('click', () => setCfg(b.dataset.key, !cfg[b.dataset.key])));
@@ -3670,6 +4034,7 @@ $('bNorth').addEventListener('click', () => {
     P.tyaw = Math.round(P.tyaw / 360) * 360; stopTrackIf(); followObj = null; toast('北を向きました', 1400);
 });
 document.querySelectorAll('#warpSeg [data-w]').forEach((b) => b.addEventListener('click', () => { $('sWarp').value = b.dataset.w; $('sWarp').dispatchEvent(new Event('change')); }));
+document.querySelectorAll('#avSeg [data-av]').forEach((b) => b.addEventListener('click', () => setCfg('avatar', b.dataset.av)));
 
 /* ---------------- スマホ：傾けて見回す・画面を消さない・ページの拡大を止める ---------------- */
 // スマホを空にかざすと、その方角・高さの空が見える。方位が取れる端末（コンパスつき）では本当の方角と星空が合う
@@ -5458,6 +5823,7 @@ function frame(now) {
     if (scrV) { gl.useProgram(progScreen.p); const su2 = progScreen.u; gl.uniformMatrix4fv(su2.uVP, false, cam.VP); gl.uniform1f(su2.uT, REDUCE ? 0 : T); gl.uniform3fv(su2.uCam, cam.eye); gl.uniform3fv(su2.uFogC, L.fog); gl.uniform1f(su2.uFogD, L.fogD); gl.bindVertexArray(scrV.vao.v); gl.drawArrays(gl.TRIANGLES, 0, scrV.count); gl.useProgram(progLit.p); }
     if (farM) { gl.uniform1f(progLit.u.uFogD, FAR_FOGD); gl.bindVertexArray(farM.vao.v); gl.drawElements(gl.TRIANGLES, farM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); }
     if (libM && NYCB()) { gl.uniform1f(progLit.u.uFogD, 0.00004); gl.bindVertexArray(libM.vao.v); gl.drawElements(gl.TRIANGLES, libM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); } // 自由の女神 // 遠景（霧はうすく）
+    drawAvatar(); // 三人称視点の自分の姿（progLit のまま描く）
     if (NYCB()) drawTrees(T); // ニューヨークの公園の木
     // 草
     gl.useProgram(progGrass.p); setLightUniforms(progGrass);
