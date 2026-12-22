@@ -20,20 +20,30 @@
        ・<html data-intro> のページ（index）だけ、オープニングを1回の訪問につき1度表示
          （URLの末尾に ?intro を付けると何度でも確認できる）
        ・それ以外は、開いた直後に少しだけ表示を待たせる（大見出しから順に出すため）
-       ・「視差効果を減らす」設定の方には、どちらもしない */
+       ・「視差効果を減らす」設定の方には、どちらもしない
+       ※ style.css・js の ?v=日付 は、ブラウザに古いファイルを使わせないための目印。
+         CSS や JS を書き換えたら、4ページとも新しい日付に変えること */
     (function () {
       var d = document.documentElement;
       d.classList.add('js');
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var seen = false;
       try { seen = sessionStorage.getItem('sg-intro') === '1'; } catch (e) {}
-      if (d.hasAttribute('data-intro') && (/[?&]intro\b/.test(location.search) || !seen)) d.classList.add('is-intro');
-      else d.classList.add('is-entering');
+      if (d.hasAttribute('data-intro') && (/[?&]intro\b/.test(location.search) || !seen)) {
+        d.classList.add('is-intro');
+        /* 安全装置：site.js が動かない時（古いキャッシュ・読み込み失敗など）でも
+           オープニングで止まらないよう、タップするか6秒たったらページを表示する */
+        var release = function () { d.classList.remove('is-intro'); };
+        setTimeout(release, 6000);
+        document.addEventListener('click', function () { setTimeout(release, 400); }, true);
+      } else {
+        d.classList.add('is-entering');
+      }
     })();
   </script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261222">
   <link rel="icon" href="../icon/favicon.png" type="image/png">
-  <script src="js/site.js" defer></script>
+  <script src="js/site.js?v=20261222" defer></script>
 </head>
 <body>
 
