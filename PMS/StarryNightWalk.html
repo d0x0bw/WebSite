@@ -61,6 +61,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #qText{display:block;font:400 clamp(15px,1.55vw,17.5px)/1.85 var(--serif);letter-spacing:.03em;color:#eef4ff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(5,9,22,.9);word-break:auto-phrase;text-wrap:balance}
 #qText span{display:block}
 #startWhen{margin:0;color:var(--warm);font-size:13px;line-height:1.6;text-shadow:0 1px 8px rgba(0,0,0,.85);animation-delay:1.15s}
+#start #gpuNote{margin:0;color:#ffd9a0;font-size:12.5px;line-height:1.7;max-width:460px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
 #start #err{margin:0;color:#ffb0a0;font-size:13.5px;max-width:420px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
 #start .keys{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;width:100%;max-width:660px;font-size:12.5px;color:var(--dim2);text-shadow:0 1px 6px rgba(0,0,0,.85);animation-delay:1.3s}
 #start .keys li{display:flex;align-items:center;gap:6px}
@@ -467,6 +468,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
   </button>
   <p id="startWhen"></p>
   <p id="err" hidden>このブラウザでは3D表示（WebGL2）が使えないため、景色を描けません。新しいブラウザでお試しください。</p>
+  <p id="gpuNote" hidden></p>
   <button id="go" type="button">さぁ、星を観に行こう</button>
   <ul class="keys" aria-label="操作">
     <li><kbd>WASD</kbd> 歩く</li><li><kbd>ドラッグ</kbd> 見回す</li>
@@ -566,6 +568,10 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <div class="frow"><span class="k">画面の端の歪みの補正</span>
           <div class="seg" id="warpSeg" role="group" aria-label="画面の端の歪みの補正"><button type="button" data-w="0">なし</button><button type="button" data-w="0.5">あり</button></div>
         </div>
+        <div class="frow"><span class="k" title="「リアル」は、重さを見ながら少しずつきれいにします。重いときは「軽さ優先」に">画質</span>
+          <div class="seg" id="qSeg" role="group" aria-label="画質"><button type="button" data-q="light">軽さ優先</button><button type="button" data-q="auto">リアル</button></div>
+        </div>
+        <p class="mnote" id="gpuName" style="overflow-wrap:anywhere"></p>
         <select id="sWarp" hidden><option value="0">なし</option><option value="0.5">あり</option></select>
         <div class="frow"><span class="k" title="三人称視点で見える姿">自分の姿</span>
           <div class="seg" id="avSeg" role="group" aria-label="自分の姿"><button type="button" data-av="pink">ピンクの服</button><button type="button" data-av="sailor">セーラー服</button></div>
@@ -689,13 +695,57 @@ const MOBILE = matchMedia('(pointer:coarse)').matches;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv = $('gl'), ov = $('ov'), octx = ov.getContext('2d');
 
+/* 画質の段階：いつも「軽い描き方」（もとの版と同じくらいの軽さ）で始め、設定で「リアル」を選んだときだけ、余裕を見ながらリアルな描き方へ1段ずつ上げる
+   px：3D を描く画像の画素数の上限、s：ふちをなめらかにする細かさ、cl：軽い描き方、hq：窓の奥の部屋まで描くか、gr：草の量 */
+const Q_KEY = 'StarryNightWalk:realistic:quality:3', DAY = 86400000, Q_BASE = 2, Q_REAL = 3;
+const Q_LV = [{ px: 0.35e6, s: 0, cl: true, gr: 0.35 }, { px: 0.6e6, s: 0, cl: true, gr: 0.6 }, { px: 1.6e6, s: 4, cl: true, gr: 0.8 },
+    { px: 0.4e6, s: 0, hq: false, gr: 0.8 }, { px: 1.0e6, s: 2, hq: false, gr: 0.8 }, { px: 1.0e6, s: 2, hq: true, gr: 0.8 }, { px: 1.9e6, s: 4, hq: true, gr: 1 }, { px: 3.4e6, s: 4, hq: true, gr: 1 }, { px: 6e6, s: 2, hq: true, gr: 1 }];
+const Q = { lv: Q_BASE, cap: 8, caps: {}, key: '', capT: 0, lost: 0, n: 0, tr: 0, mode: 'light', soft: false, gpu: '' }; // caps：観測地の種類ごとの、上げてよい段階（重さが場所で大きく違うため）、tr：いま試している段階、mode：light 軽さ優先（初めはこちら）・auto リアル（重さを見て自動で上げ下げ）
+const qLower = (lv) => lv > Q_REAL + 1 ? lv - 1 : Q_BASE; // 重かったときに使う、下の段階（小さい画像の試し描きは飛ばす）
+function saveQ() { try { localStorage.setItem(Q_KEY, JSON.stringify({ caps: Q.caps, key: Q.key, capT: Q.capT, lost: Q.lost, n: Q.n, tr: Q.tr, mode: Q.mode })); } catch (e) { /* 保存できない環境 */ } }
+try {
+    let q = JSON.parse(localStorage.getItem(Q_KEY) || 'null');
+    if (!q) { // 前の版の記録を引き継ぐ（「部屋の中まで描く」段階を間に1つ足したので、その上は1つずらす）
+        q = JSON.parse(localStorage.getItem('StarryNightWalk:realistic:quality:2') || 'null');
+        if (q && typeof q === 'object') { const c = q.caps && typeof q.caps === 'object' ? q.caps : {}; for (const k in c) if (c[k] >= 4) c[k]++; if (q.tr >= 5) q.tr++; }
+    }
+    const now = Date.now(); const q0 = JSON.parse(localStorage.getItem('StarryNightWalk:realistic:quality') || 'null');
+    if (q0 && q0.lost > 0 && now - q0.lost < DAY * 7) { Q.lost = q0.lost; Q.n = 1; } // 前の版で描画が止まったことがあれば、控えめにする
+    if (q && typeof q === 'object') {
+        if (q.mode === 'auto') Q.mode = 'auto';
+        if (q.lost > 0 && now - q.lost < DAY * 7) { Q.lost = q.lost; Q.n = +q.n || 1; }
+        if (q.capT > 0 && now - q.capT < DAY * (Q.n ? 7 : 1) && q.caps && typeof q.caps === 'object') { for (const k in q.caps) if (q.caps[k] >= Q_BASE) Q.caps[k] = Math.min(8, Math.floor(q.caps[k])); Q.capT = q.capT; } // 前に重かった段階へは、しばらく上げない
+        if (q.tr >= Q_REAL) { Q.caps[q.key] = qLower(q.tr); Q.capT = now; Q.mode = 'light'; saveQ(); } // 段階を上げた直後に閉じられた：固まった可能性があるので、その段階は使わない
+    }
+} catch (e) { /* 読めないときは初期値のまま */ }
+const GPU_HELP = 'Chrome は、アドレス欄に chrome://restart と入れて開くと、完全に再起動できます。直らないときは、Chrome の設定の「システム」で「グラフィック アクセラレーション」がオンか、Firefox の設定の「パフォーマンス」で「ハードウェアアクセラレーション」がオンかを確かめてください。';
+const ERR_GL = 'いまブラウザの3D表示（WebGL2）が使えません。描画が止まったあとは、ブラウザが3D表示を止めたままにすることがあります。' + GPU_HELP + 'それでも表示できないときは、パソコンの再起動もお試しください。';
+let glWhy = ''; cv.addEventListener('webglcontextcreationerror', (e) => { glWhy = e.statusMessage || glWhy; });
 let gl = null;
-try { gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
-if (!gl) { $('err').hidden = false; $('go').hidden = true; return; }
-const DPR0 = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2);
+try { gl = cv.getContext('webgl2', { antialias: false, depth: false, alpha: false, powerPreference: 'high-performance' }) || cv.getContext('webgl2'); } catch (e) { gl = null; }
+if (!gl) { $('err').textContent = ERR_GL + (glWhy ? `（ブラウザからの情報：${glWhy.slice(0, 200)}）` : ''); $('err').hidden = false; $('go').hidden = true; return; }
+// どの GPU で描いているか。GPU を使わずに CPU で描いているときは、とても重くなるので知らせる
+try { const x = gl.getExtension('WEBGL_debug_renderer_info'); Q.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* わからないとき */ }
+Q.soft = /swiftshader|llvmpipe|softpipe|basic render|software|\bwarp\b/i.test(Q.gpu);
+if (Q.soft) { Q.lv = 0; const p = $('gpuNote'); p.textContent = 'いまブラウザが GPU を使わずに描いているため、とても重くなります。いちばん軽い画質で表示します。' + GPU_HELP; p.hidden = false; }
+let glLost = false;
+cv.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); if (glLost) return; glLost = true;
+    const ago = Date.now() - Q.lost, again = ago < 180000; Q.n = ago < DAY * 7 ? Q.n + 1 : 1; Q.lost = Q.capT = Date.now(); Q.cap = Q_BASE; Q.caps[Q.key] = Q_BASE; Q.mode = 'light'; Q.tr = 0; saveQ();
+    const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+    d.id = 'glLost'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;background:rgba(5,8,20,.92);color:#dfe8ff;font-size:16px;line-height:1.9;text-align:center';
+    p.style.cssText = 'max-width:34em;margin:0'; b.type = 'button'; b.className = 'ghost'; b.style.cssText = 'padding:10px 22px;font-size:15px;color:inherit'; b.textContent = '軽い画質で開き直す'; b.addEventListener('click', () => location.reload());
+    p.textContent = again ? '描画がまた止まりました。ほかのタブやアプリを閉じてから、開き直してください。' : '描画が止まったため、軽い画質で開き直します…';
+    d.append(p, b); document.body.append(d);
+    if (again) return; // 短い間に続けて止まったときは、くり返さないようにボタンを待つ
+    const late = setTimeout(() => { p.textContent = ERR_GL; }, 9000);
+    cv.addEventListener('webglcontextrestored', () => { clearTimeout(late); setTimeout(() => location.reload(), 800); });
+});
+const DPR0 = Math.max(1, Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2, Math.sqrt(8.3e6 / Math.max(1, innerWidth * innerHeight))));
 let DPR = DPR0; // 重いときは自動で下げる
 let started = false;
-addEventListener('error', () => { if (!started) { $('err').hidden = false; $('go').hidden = true; } });
+addEventListener('error', () => { if (!started && !glLost) { $('err').hidden = false; $('go').hidden = true; } });
 
 /* ---------------- 設定（localStorage に保存） ---------------- */
 const STORE_KEY = 'StarryNightWalkPanel:v1:settings';
@@ -918,9 +968,12 @@ function program(vs, fs) {
     const p = gl.createProgram();
     gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return { p, u: progUniforms(p) };
+}
+function progUniforms(p) {
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, a.name); }
-    return { p, u };
+    return u;
 }
 function makeVAO(attrs, index) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v);
@@ -1146,7 +1199,7 @@ function arcticFeatures(x, z, h, protect) {
     return h;
 }
 function hBase(x, z) {
-    if (BIOME === 'meadow' || BIOME === 'snowpark') return hRaw(x, z);
+    if (BIOME === 'meadow' || BIOME === 'snowpark') return hRaw(x, z) + farRidge(x, z);
     if (SEASIDE()) return seasideH(x, z);
     if (SCR()) return 0;
     if (NYCB()) return nycG(x, z); // 海の上も陸の高さのまま（海は地面の色の地図で切り抜く）
@@ -1166,6 +1219,15 @@ function hBase(x, z) {
         h += (1 - sea) * ss(170, 650, R) * (5 + 20 * south); // 南に向かって氷床がゆるやかに高くなる
     } else h += ss(250, 800, R) * 2.5; // 南極点：どこまでも平らな氷の台地
     return h;
+}
+// 草原の遠くの山なみ（尾根のとがった起伏。歩ける範囲と草の範囲には影響しない）。南東は、地平線の近くの星のために低くする
+function vnoise(x, z) { const i = Math.floor(x), j = Math.floor(z), h = (a, b) => { let t = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; }; let u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); }
+function farRidge(x, z) {
+    const R = Math.hypot(x, z); if (R < 300) return 0;
+    let v = 0, a = 0.5, f = 1 / 260, w = 1;
+    for (let k = 0; k < 5; k++) { const n = 1 - Math.abs(2 * vnoise(x * f + 17.3 * k, z * f - 9.1 * k) - 1); v += a * n * n * w; w = clamp(n * 1.6, 0.2, 1); a *= 0.5; f *= 2.05; }
+    const open = 1 - 0.8 * ss(0.7, 0.93, (x * 0.6967 + z * 0.7174) / R);
+    return ss(330, 800, R) * 78 * v * open * (1 - 0.6 * ss(900, 1100, R));
 }
 const TOPH_M = hRaw(HX, HZ); // 草原の丘の頂上（草のシェーダー用）
 let TOPH = hBase(HX, HZ);
@@ -1275,10 +1337,27 @@ function lpLevel() { return SP() || !cfg.lpol ? 0 : (SITEP().lp || 0); }
 const NL = MOBILE ? 8 : 12;
 const GLSL_LIGHT = `
 uniform vec3 uAmbSky,uAmbGnd,uLDir,uLCol,uPLC,uFogC,uCam;uniform float uFogD;uniform vec4 uPL[${NL}];
-vec3 lightAt(vec3 p,vec3 n,vec3 alb,int nl){
-  vec3 c=alb*(mix(uAmbGnd,uAmbSky,n.y*.5+.5)+uLCol*max(dot(n,uLDir),0.));
+uniform highp sampler2DShadow uShT;uniform mat4 uShM;uniform float uShK;
+// 月・太陽の影（まわり百数十mぶんの奥行きの画像と比べる。ふちはぼかす）
+#ifdef NO_SH
+float shd(vec3 p,vec3 n){return 1.;}
+#else
+float shd(vec3 p,vec3 n){
+  if(uShK<=0.)return 1.;
+  vec3 q=(uShM*vec4(p+n*.16+uLDir*.05,1.)).xyz,c=q*.5+.5;float e=max(abs(q.x),abs(q.y));if(e>.98||c.z>1.)return 1.;
+  const float r=.9/2048.;float s=textureLod(uShT,c+vec3(r,.4*r,0.),0.)+textureLod(uShT,c+vec3(-.4*r,r,0.),0.)+textureLod(uShT,c+vec3(-r,-.4*r,0.),0.)+textureLod(uShT,c+vec3(.4*r,-r,0.),0.);
+  return mix(1.,s*.25,uShK*(1.-smoothstep(.8,.98,e)));}
+#endif
+vec3 lightAo(vec3 p,vec3 n,vec3 alb,int nl,float ao){
+  float dl=max(dot(n,uLDir),0.);
+  vec3 c=alb*(mix(uAmbGnd,uAmbSky,n.y*.5+.5)*ao+(dl>0.?uLCol*dl*shd(p,n):vec3(0.)));
   for(int i=0;i<${NL};i++){if(i>=nl)break;vec3 d=uPL[i].xyz-p;float r2=dot(d,d);float k=uPL[i].w/(1.+r2*.55)*(1.-smoothstep(12.,60.,r2));
     c+=alb*uPLC*k*(.3+.7*max(dot(n,d*inversesqrt(r2+1e-4)),0.));}
+  return c;}
+vec3 lightAt(vec3 p,vec3 n,vec3 alb,int nl){return lightAo(p,n,alb,nl,1.);}
+vec3 specAt(vec3 p,vec3 n,vec3 v,float g,int nl){ // ぬれた路面などの、灯りと空の照り返し
+  vec3 r=reflect(v,n),c=uFogC*.8*g+uLCol*pow(max(dot(r,uLDir),0.),60.)*g*5.*shd(p,n);
+  for(int i=0;i<${NL};i++){if(i>=nl)break;vec3 d=uPL[i].xyz-p;float r2=dot(d,d);c+=uPLC*uPL[i].w*pow(max(dot(r,d*inversesqrt(r2+1e-4)),0.),40.)*g*9./(1.+r2*.05)*(1.-smoothstep(12.,60.,r2*.2));}
   return c;}
 vec3 fogIt(vec3 c,vec3 p){float d=length(p-uCam);return mix(c,uFogC,1.-exp(-d*uFogD));}
 `;
@@ -1286,15 +1365,404 @@ function setLightUniforms(pr) {
     const u = pr.u;
     gl.uniform3fv(u.uAmbSky, L.ambSky); gl.uniform3fv(u.uAmbGnd, L.ambGnd); gl.uniform3fv(u.uLDir, L.dir); gl.uniform3fv(u.uLCol, L.col);
     gl.uniform3fv(u.uPLC, L.plc); gl.uniform3fv(u.uFogC, L.fog); gl.uniform1f(u.uFogD, L.fogD); gl.uniform3fv(u.uCam, cam.eye); gl.uniform4fv(u.uPL, L.pl);
+    gl.uniform1i(u.uShT, 5); gl.uniformMatrix4fv(u.uShM, false, SH.M); gl.uniform1f(u.uShK, SH.k);
 }
+/* ---------------- 月・太陽の影と、質感の画像 ----------------
+   影：光の向きから見た奥行きを 2048×2048 の画像に描き、毎フレームではなく、歩いて離れたとき・光の向きが変わったときだけ描き直す */
+const SH = { M: new Float32Array(16), k: 0, dirty: true, c: [1e9, 0, 0], d: [0, 1, 0], t: -9, N: 2048, half: 110 };
+const progSh = program(`#version 300 es
+precision highp float;layout(location=0) in vec3 aP;uniform mat4 uM;void main(){gl_Position=uM*vec4(aP,1.);}`, `#version 300 es
+precision highp float;void main(){}`);
+const progShT = program(`#version 300 es
+precision highp float;layout(location=0) in vec3 aP;layout(location=4) in vec4 aI;layout(location=5) in vec2 aS;uniform mat4 uM;
+void main(){vec3 p=aP*aS.x;float c=cos(aI.w),s=sin(aI.w);gl_Position=uM*vec4(vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c)+aI.xyz,1.);}`, `#version 300 es
+precision highp float;void main(){}`);
+const shTex = gl.createTexture(), shFb = gl.createFramebuffer();
+gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, shTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH.N, SH.N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+[[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
+gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
+gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+const shOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0);
+function drawShadow() {
+    if (Q_LV[Q.lv].cl) { SH.k = 0; return; } // 軽い描き方では、影の画像を作らない
+    SH.k = shOk ? 0.92 * ss(0.03, 0.1, L.dir[1]) : 0; // 地平線の近くでは消える
+    if (SH.k <= 0 || L.col[0] < 0.004) { SH.k = 0; return; }
+    const dot = clamp(dot3(L.dir, SH.d), -1, 1), moved = Math.hypot(cam.eye[0] - SH.c[0], cam.eye[2] - SH.c[2]);
+    if (!SH.dirty && moved < 14 && dot > 0.99999) return;
+    if (!SH.dirty && moved < 40 && dot > 0.999 && T - SH.t < 0.15) return; // 時間を速く進めているときも、描き直しは控えめに
+    if (treeDirty && NYCB()) buildTreeVAOs();
+    SH.dirty = false; SH.t = T; SH.d = L.dir.slice(); SH.c = cam.eye.slice(); SH.half = CITYB() ? 170 : 110;
+    const f = L.dir, r = norm3(cross3(Math.abs(f[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0], f)), u = cross3(f, r), h = SH.half, tx = 2 * h / SH.N, D = 1800;
+    const cx = Math.round(dot3(SH.c, r) / tx) * tx, cy = Math.round(dot3(SH.c, u) / tx) * tx, cz = dot3(SH.c, f), M = SH.M;
+    for (let i = 0; i < 3; i++) { M[i * 4] = r[i] / h; M[i * 4 + 1] = u[i] / h; M[i * 4 + 2] = -f[i] / D; M[i * 4 + 3] = 0; }
+    M[12] = -cx / h; M[13] = -cy / h; M[14] = cz / D; M[15] = 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH.N, SH.N);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+    gl.useProgram(progSh.p); gl.uniformMatrix4fv(progSh.u.uM, false, M);
+    [CITYB() ? null : terrain, objects, CITYB() ? farM : null].forEach((o) => { if (o) { gl.bindVertexArray(o.vao.v); gl.drawElements(gl.TRIANGLES, o.count, gl.UNSIGNED_INT, 0); } });
+    if (NYCB() && treeVAO.length) { gl.useProgram(progShT.p); gl.uniformMatrix4fv(progShT.u.uM, false, M); treeVAO.forEach((t) => { gl.bindVertexArray(t.vao.v); gl.drawElementsInstanced(gl.TRIANGLES, t.count, gl.UNSIGNED_INT, 0, t.n); }); }
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+// 質感の画像（つなぎ目のないむら）：r むら・g 細かい粒・ba むらの傾き
+const detTex = (function () {
+    const N = 512, R = rng(4242), F = new Float32Array(N * N);
+    for (let o = 0, c = 6, a = 0.5; o < 6; o++, c *= 2, a *= 0.56) {
+        const g = new Float32Array(c * c).map(() => R());
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+            const x = i / N * c, y = j / N * c, x0 = Math.floor(x), y0 = Math.floor(y), x1 = (x0 + 1) % c, y1 = (y0 + 1) % c; let u = x - x0, v = y - y0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+            F[j * N + i] += a * mix(mix(g[y0 * c + x0], g[y0 * c + x1], u), mix(g[y1 * c + x0], g[y1 * c + x1], u), v);
+        }
+    }
+    let lo = 9, hi = -9; for (const v of F) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    const px = new Uint8Array(N * N * 4), at = (i, j) => (F[((j + N) % N) * N + (i + N) % N] - lo) / (hi - lo);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const o = (j * N + i) * 4; px[o] = at(i, j) * 255; px[o + 1] = R() * 255;
+        px[o + 2] = clamp(128 + (at(i + 1, j) - at(i - 1, j)) * 900, 0, 255); px[o + 3] = clamp(128 + (at(i, j + 1) - at(i, j - 1)) * 900, 0, 255);
+    }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const ex = gl.getExtension('EXT_texture_filter_anisotropic'); if (ex) gl.texParameterf(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(MOBILE ? 2 : 8, gl.getParameter(ex.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    return t;
+})();
+// 建物の高さの地図（縮小画像を、まわりの建物の平均の高さとして使う）
+let hgTex = null, hgKey = '';
+function bindDetail() {
+    if (CITYB() && hgKey !== BKEY) {
+        hgKey = BKEY; const px = new Uint8Array(HG_N * HG_N); for (let i = 0; i < px.length; i++) px[i] = clamp(hgData[i], 0, 255);
+        if (!hgTex) hgTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, hgTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, HG_N, HG_N, 0, gl.RED, gl.UNSIGNED_BYTE, px); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, detTex);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, hgTex); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.activeTexture(gl.TEXTURE0);
+}
+const groundType = () => NYCB() && nycTexOk ? 3 : SCR() ? 2 : SNOWY() ? 1 : BIOME === 'city' ? 5 : SEASIDE() ? 4 : 0; // 地面の種類
+function useLit(k, fogD) {
+    const pr = (!Q_LV[Q.lv].cl && litProg(k)) || progPlain, u = pr.u, n = clamp((-S.sunAlt + 4) / 10, 0, 1);
+    gl.useProgram(pr.p); setLightUniforms(pr); gl.uniformMatrix4fv(u.uVP, false, cam.VP); gl.uniform1f(u.uFogD, fogD);
+    gl.uniform1f(u.uWinOn, S.winOn); gl.uniform1f(u.uWinK, 0.8 * n); gl.uniform1f(u.uEmK, CITYB() ? mix(0.25, 1, n) : 1); // 渋谷の看板・お店の明かりは、昼は控えめ
+    gl.uniform1f(u.uSnow, SNOWY() ? 1 : 0);
+    if (pr === progPlain) { gl.uniform1f(u.uGrain, k[0] === 'g' ? 1 : 0); gl.uniform1f(u.uNyc, NYCB() && nycTexOk ? 1 : 0); } else setDetailUniforms(u);
+    if (u.uNycT) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, nycTex); gl.uniform1i(u.uNycT, 2); gl.activeTexture(gl.TEXTURE0); if (NYC) gl.uniform4f(u.uNycO, NYC.ox, NYC.oy, NYC.t0, 0); }
+}
+function drawLit(o, fogD) {
+    gl.bindVertexArray(o.vao.v);
+    for (const k in o.vao.rg) { const r = o.vao.rg[k]; if (!r[1]) continue; useLit(k, fogD); gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); }
+}
+// 重い壁のシェーダーが、かくれて見えない所で動かないように、壁の奥行きだけを先に描く（少し奥へずらして、本番の面が必ず手前になるように）
+function wallDepth(list) {
+    gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); gl.useProgram(progSh.p); gl.uniformMatrix4fv(progSh.u.uM, false, cam.VP);
+    list.forEach((o) => { const r = o && o.vao.rg.wall; if (r && r[1]) { gl.bindVertexArray(o.vao.v); gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_INT, r[0] * 4); } });
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
+}
+// 草：もとの版と同じく1回でまとめて描く。とても重いときだけ、カメラから見える区画を間引いて描く
+const grassN = { drawn: 0 };
+function drawGrass() {
+    gl.useProgram(progGrass.p); setLightUniforms(progGrass);
+    const gu = progGrass.u, E = cam.eye, F = cam.F, R = cam.R, U = cam.U, r = grass.W * 0.72 + 1, kx = Math.hypot(1, cam.tanX), ky = Math.hypot(1, cam.tanY), dens = Q_LV[Q.lv].gr;
+    gl.uniformMatrix4fv(gu.uVP, false, cam.VP); gl.uniform3f(gu.uPly, P.x, P.fy, P.z); gl.uniform1f(gu.uS, GS); gl.uniform1f(gu.uT, REDUCE ? 0 : T);
+    gl.uniform1f(gu.uWind, REDUCE ? 0 : 1); gl.uniform1f(gu.uMaskR, MASKR);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.uniform1i(gu.uMask, 0);
+    gl.uniform1f(gu.uSeaM, BIOME === 'city' ? 2 : SEASIDE() ? 1 : 0); gl.uniform1f(gu.uCurv, nearCurv());
+    gl.bindVertexArray(grass.vao.v); gl.bindBuffer(gl.ARRAY_BUFFER, grass.vao.bufs[3]); grassN.drawn = 0;
+    if (dens >= 0.8) { gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0); gl.drawElementsInstanced(gl.TRIANGLES, grass.idx, gl.UNSIGNED_SHORT, 0, grass.n); grassN.drawn = grass.n; gl.bindVertexArray(null); return; }
+    const wrap = (v) => ((v % GS) + GS * 1.5) % GS - GS / 2;
+    for (const t of grass.tiles) {
+        const x = wrap(t.x - E[0]), z = wrap(t.z - E[2]), y = H(E[0] + x, E[2] + z) + 0.4 - E[1], rr = r + 1.5; // rr：区画の半径（坂の高さの差も入れて、少し大きめ）
+        if (Math.hypot(x, z) - r > GS * 0.47) continue;
+        const f = x * F[0] + y * F[1] + z * F[2], a = Math.abs(x * R[0] + y * R[1] + z * R[2]), b = Math.abs(x * U[0] + y * U[1] + z * U[2]);
+        if (f < -rr || a - f * cam.tanX > rr * kx || b - f * cam.tanY > rr * ky) continue;
+        const n = Math.ceil(t.n * dens); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, t.off); gl.drawElementsInstanced(gl.TRIANGLES, grass.idx, gl.UNSIGNED_SHORT, 0, n); grassN.drawn += n;
+    }
+    gl.bindVertexArray(null);
+}
+function setDetailUniforms(u) {
+    const key = skyKey(S.sunAlt), nz = nightZenith();
+    gl.uniform1i(u.uDet, 6); gl.uniform1i(u.uHgt, 7); gl.uniform1i(u.uMask, 8); gl.uniform1f(u.uHQ, Q_LV[Q.lv].hq ? 1 : 0); gl.uniform1f(u.uHgK, CITYB() ? 1 : 0);
+    gl.uniform3f(u.uZenC, mix(nz[0], key[0] / 255, key[3]), mix(nz[1], key[1] / 255, key[3]), mix(nz[2], key[2] / 255, key[3]));
+}
+
 const L = { ambSky: [0.1, 0.12, 0.18], ambGnd: [0.03, 0.035, 0.04], dir: [0, 1, 0], col: [0, 0, 0], plc: [1.0, 0.62, 0.3], fog: [0.05, 0.07, 0.13], fogD: 0.0016, pl: new Float32Array(NL * 4) };
 
 /* ---------------- 地形メッシュ ---------------- */
-const progLit = program(`#version 300 es
+const LIT_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in float aE;
-uniform mat4 uVP;out vec3 vW;out vec3 vN;out vec3 vC;out float vE;
-void main(){vW=aP;vN=aN;vC=aC;vE=aE;gl_Position=uVP*vec4(aP,1.);}`, `#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in float aE;layout(location=4) in vec4 aU;
+uniform mat4 uVP;out vec3 vW;out vec3 vN;out vec3 vC;out float vE;out vec4 vU;
+void main(){vW=aP;vN=aN;vC=aC;vE=aE;vU=aU;gl_Position=uVP*vec4(aP,1.);}`;
+const LIT_FS = `#version 300 es
+@@DEFS@@
+precision highp float;precision highp int;
+in vec3 vW;in vec3 vN;in vec3 vC;in float vE;in vec4 vU;out vec4 o;
+uniform float uSnow,uWinOn,uWinK,uEmK,uNyc,uHQ,uHgK;uniform vec4 uNycO;uniform sampler2D uNycT,uDet,uHgt,uMask;uniform vec3 uZenC;
+${GLSL_LIGHT}
+#define uGround (GT>=0)
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float gGloss=0.; // 照り返し（ぬれた路面・ガラス）の強さ
+// 質感の画像：r＝むら、g＝細かい粒、ba＝むらの傾き。縮小画像つきなので、遠くでちらつかない
+// 画面1画素が何mか。微分は main のはじめに1回だけ求め、枝分かれの中では使わない（使うと、GPU がすべての枝を計算してしまう）
+float gPx=0.,gSg=1.;vec2 gP=vec2(0.),gUV=vec2(0.);float gY=0.;
+vec4 det(vec2 p,float k){return textureLod(uDet,p,max(0.,log2(gPx*512.*k)));} // k：1m あたりの細かさ
+vec2 grd(vec4 d){return d.ba*2.-1.;}
+vec2 planeUV(vec3 p,vec3 n){vec3 a=abs(n);return a.y>=a.x&&a.y>=a.z?p.xz:a.x>=a.z?p.zy:p.xy;}
+vec3 bump(vec3 n,vec2 g,float k){vec3 a=abs(n),t=a.y>.7?vec3(1,0,0):vec3(0,1,0);vec3 u=normalize(cross(t,n)),w=cross(n,u);return normalize(n-(u*g.x+w*g.y)*k);}
+// 目地：周期1の線（太さ w）。遠いと消える
+float joint(float x,float w,float fw){float d=abs(fract(x+.5)-.5);return (1.-smoothstep(w,w+max(fw,.002),d))*(1.-smoothstep(.15,.5,fw));}
+float box1(float a,float b,float x,float w){return clamp((x-a)/w+.5,0.,1.)-clamp((x-b)/w+.5,0.,1.);}
+#if K_WALL
+// 映り込む空と街なみ
+vec3 envAt(vec3 r,float city){
+  vec3 c=mix(uFogC,uZenC,pow(clamp(r.y,0.,1.),.45));
+  if(city>0.){float az=atan(r.x,r.z)*9.,id=floor(az),hh=.08+.42*h2(vec2(id,3.));
+    if(r.y<hh){vec2 q=vec2(fract(az)*6.,r.y*46.);float lt=step(.72,h2(floor(q)+id*7.))*step(.25,fract(q.x))*step(.35,fract(q.y));c=mix(c,uFogC*.45+vec3(1.,.8,.55)*lt*.3*uWinK,city);}}
+  return r.y<0.?mix(c,uAmbGnd*.6,smoothstep(0.,-.1,r.y)):c;}
+// 窓の奥の部屋：p＝窓の面での位置(m)、d＝視線（z が奥）、b＝部屋の大きさ
+vec3 room(vec3 p,vec3 d,vec3 b,float id,float shop){
+  vec3 t=(step(vec3(0.),d)*b-p)/(d+vec3(1e-4)*(step(vec3(0.),d)*2.-1.));float tm=min(t.x,min(t.y,t.z));vec3 h=p+d*tm,c;
+  float dep=h.z/b.z;vec3 tint=mix(vec3(.95,.9,.82),vec3(.8,.88,.95),h2(vec2(id,5.)));
+  if(tm==t.y)c=d.y>0.?vec3(.8)+1.1*step(abs(fract(h.x/1.8)-.5),.18)*step(abs(fract(h.z/1.6)-.5),.3):vec3(.26,.22,.18);
+  else{c=tint*(tm==t.z?.62:.5);float hx=tm==t.z?h.x:h.z+9.;
+    if(shop>.5){vec2 q=vec2(hx/.42,h.y/.55),i=floor(q),f=fract(q);float k=h2(i+id);float ty=h2(vec2(floor(id/2.),21.));if(ty>.62){c=mix(vec3(.92,.88,.8),vec3(.5,.36,.24),step(.82,ty));float g2=h2(vec2(floor(hx/.95),id));if(h.y<.95)c*=.35+.3*g2;else if(h.y<1.75&&g2>.62&&abs(fract(hx/.95)-.5)<.2)c*=.22;else if(h.y>1.3&&h.y<2.2&&g2<.3&&abs(fract(hx/.95)-.5)<.38)c=mix(c,vec3(h2(vec2(g2,1.)),h2(vec2(g2,2.)),h2(vec2(g2,3.))),.6);}
+    else if(h.y<2.3)c=mix(vec3(.42,.35,.28),.5+.5*vec3(h2(i+id+1.),h2(i+id+2.),h2(i+id+3.)),step(.12,f.y)*step(f.y,.35+.5*k)*step(.08,f.x));}
+    else{float k=h2(vec2(floor(hx/1.1),id));c*=h.y<.5+1.*k?.38+.25*k:1.;}}
+  return c*(1.05-.5*dep)*(.65+.35*h.y/b.y);}
+// 1階のお店・ロビー：柱、ガラス、棚の見える店内、上の看板の帯。h＝地面からの高さ
+void store(float u,float w,float h,vec3 vl,float seed,vec3 lc,float lit,inout vec3 n,out vec3 alb,out vec3 em,vec3 V){
+  float nb=max(1.,floor(w/3.4+.5)),bw=w/nb,x=u/bw,ci=floor(x),f=fract(x)*bw,fw=max(gUV.x,gUV.y);
+  float a=max(fw,.01),id=ci+floor(seed*97.),r=h2(vec2(id,1.7));
+  alb=mix(vec3(.3,.29,.28),vec3(.14,.13,.13),step(.5,r));em=vec3(0.);
+  float gl=box1(.2,bw-.2,f,a)*box1(.3,2.65,h,a);
+  float mull=1.-box1(.03,1.13,mod(f-.2,1.16),a)*(1.-smoothstep(.2,.6,fw));gl*=1.-mull*.9*(1.-smoothstep(.2,.6,fw));
+  vec3 sc=r<.35?lc:r<.6?vec3(.9,.95,1.):r<.8?vec3(1.,.55,.3):vec3(.45,.8,.95);
+  float on=step(r,.25+.75*lit);
+  // 看板の帯（文字のない、色の帯と細い線）
+  float sg=box1(2.85,3.35,h,a)*box1(.12,bw-.12,f,a);em+=sc*sg*(.42+.4*step(abs(h-3.1),.06)*step(.25*bw,f)*step(f,.75*bw))*on;
+  vec3 in3=vec3(.45)*lc;
+  if(uHQ>.5&&fw<.25)in3=room(vec3(f,h,0.),vl,vec3(bw,3.1,4.5),id,1.)*mix(lc,vec3(1.),.35);
+  float F=.05+.95*pow(1.-clamp(-dot(V,n),0.,1.),5.);
+  em+=gl*(in3*.95*on*(1.-F)+envAt(reflect(V,n),1.)*F/max(uEmK,.25));alb=mix(alb,vec3(.03),gl);}
+// ビルの壁
+void facade(vec3 V,inout vec3 n,out vec3 alb,out vec3 em){
+  float seed=floor(clamp(-vE-1.,0.,.99)*200.+.5)/200.,s1=fract(seed*13.17),s2=fract(seed*37.7),s3=fract(seed*71.3);em=vec3(0.);
+  vec2 t0=normalize(vec2(-n.z,n.x)+1e-5);float wp=dot(vW.xz,t0);
+  float u=vU.y>0.?vU.x:wp,W=vU.y>0.?vU.y:1e4,h=vU.y>0.?vU.z:vW.y,Ht=vU.y>0.?vU.w:1e4;
+  float sg=gSg;
+  vec3 vl=vec3(dot(V.xz,t0)*sg,V.y,max(-dot(V,n),.12));
+  if(-dot(V,n)<0.){alb=vec3(.16);n=-n;return;} // パラペットの内側
+  // 様式：ガラスのカーテンウォール・横長の窓・石やタイルに四角い窓・れんが
+  int st=s1<.3?0:s1<.48?1:s1<.83?2:3;
+  float bay=st==0?1.5+s2*.6:st==1?3.2:st==2?2.3+s2*1.3:2.2+s2*.5,fl=st==0?3.9:st==3?3.3:3.5,mg=st==0?.25:.7+s3*.6,gf=min(4.2,Ht*.3),cap=min(1.6,Ht*.08);
+  float nb=max(1.,floor((W-2.*mg)/bay));bay=(W-2.*mg)/nb;float nf=max(1.,floor((Ht-gf-cap)/fl));fl=Ht>9e3?fl:(Ht-gf-cap)/nf;
+  vec2 g=vec2((u-mg)/bay,(h-gf)/fl),ci=floor(g),f=fract(g),fd=gUV/vec2(bay,fl);float fw=max(fd.x,fd.y),mpx=max(gUV.x,gUV.y);
+  vec2 a=max(fd,vec2(.004));
+  vec4 R=st==0?vec4(.035,.965,.24,.985):st==1?vec4(.02,.98,.3,.82):st==2?vec4(.17,.83,.24,.8):vec4(.24,.76,.22,.78); // 窓の範囲
+  vec4 dt=det(vec2(u,h)*.11+seed*7.,.11),dl=det(vec2(u*.35,h*.03)+seed*3.,.1),ds=det(vec2(u,h)*.9,.9);
+  // 壁の色
+  vec3 wc=st==0?mix(vec3(.13,.15,.17),vec3(.3,.31,.32),s2):st==1?mix(vec3(.46,.45,.43),vec3(.3,.31,.33),s2):st==2?(s3<.35?vec3(.5,.47,.41):s3<.6?vec3(.36,.35,.35):s3<.8?vec3(.46,.4,.33):vec3(.55,.55,.54)):mix(vec3(.33,.16,.11),vec3(.3,.21,.16),s2);
+  wc*=.78+.44*dt.r;wc*=1.-.2*smoothstep(.5,.8,dl.r); // むらと、雨だれの筋
+  float jn=0.;
+  if(st==3){vec2 b=vec2(u/.24,h/.08);b.x+=.5*mod(floor(b.y),2.);float fb=gUV.y/.08;jn=max(joint(b.x,.04,gUV.x/.24),joint(b.y,.1,fb));wc*=mix(1.,.75+.5*h2(floor(b)),1.-smoothstep(.2,.7,fb));wc=mix(wc,vec3(.34,.32,.3),jn*.8);}
+  else if(st==2){jn=max(joint(u/.9,.008,gUV.x/.9),joint(h/.6,.012,gUV.y/.6));wc*=1.-.35*jn;}
+  else if(st==1){jn=max(joint(g.x*.5,.004,fd.x),joint(g.y,.006,fd.y));wc*=1.-.5*jn;}
+  n=bump(n,grd(ds)*.5+grd(dt)*.5,.22);
+  // 柱・階の帯のわずかな出っぱりのかげ
+  float band=1.;if(st!=0)band=1.-.35*box1(.9,1.,f.y,a.y)*(1.-smoothstep(.3,.9,fw));wc*=band;
+  float inW=step(0.,g.x)*step(g.x,nb)*step(0.,g.y)*step(g.y,nf);
+  float rect=box1(R.x,R.y,f.x,a.x)*box1(R.z,R.w,f.y,a.y),area=(R.y-R.x)*(R.w-R.z);
+  float far=smoothstep(.45,1.1,fw);float win=mix(rect,area,far)*inW;
+  // 窓の明かり：階や区画ごとに、点いている割合が違う
+  float grp=st==0?3.:st==1?2.:1.;vec2 rid=vec2(floor(ci.x/grp),ci.y)+floor(seed*911.);
+  float bd=h2(floor(vec2(ci.x/12.,ci.y/4.))+vec2(17.3+seed*50.,3.1)),frac=clamp(uWinOn*(.2+.95*bd*bd),0.,1.),rh=h2(rid+vec2(.37,.11)),on=step(1.-frac,rh);
+  alb=wc;
+  // 屋上のふちの笠木、1階との境の帯
+  float cp=smoothstep(Ht-.35-mpx,Ht-.35,h);alb=mix(alb,wc*1.25+.03,cp);alb*=1.-.45*box1(Ht-.75,Ht-.35,h,max(mpx,.02));
+  float bl=box1(gf-.45,gf,h,max(mpx,.02));alb=mix(alb,wc*1.15+.02,bl);
+  if(win>.002){
+    float dv=st==0?.07:st==3?.2:.26;vec2 f2=f+vl.xy/vl.z*dv/vec2(bay,fl);float dk=1.-smoothstep(.12,.4,fw);
+    float gin=mix(1.,box1(R.x,R.y,f2.x,a.x)*box1(R.z,R.w,f2.y,a.y),dk);
+    vec2 q=(f2-R.xz)/(R.yw-R.xz); // 窓の中での位置
+    vec2 ed=min(q,1.-q)*(R.yw-R.xz)*vec2(bay,fl);float aw=max(mpx,.004);
+    float frm=(1.-smoothstep(.05,.05+aw,min(ed.x,ed.y)));float mx=st==0?0.:st==1?joint(q.x*2.,.02,gUV.x*2./bay):joint(q.x-.5,.018,gUV.x/bay);
+    frm=max(frm,mx)*(1.-smoothstep(.25,.7,mpx));
+    // 上と横のふちの影
+    float ao=mix(1.,.45+.55*smoothstep(0.,.35,ed.y+step(q.y,.5)*9.),dk);
+    vec3 tl=vec3(h2(ci+seed*31.)-.5,h2(ci+seed*57.)-.5,h2(ci+seed*83.)-.5)*(st==0?.022:.012);
+    vec3 nn=normalize(vN);nn=dot(nn,V)>0.?-nn:nn;vec3 rf=reflect(V,normalize(nn+tl*dk));
+    float cv=clamp(-dot(V,nn),0.,1.),F=(st==0?.2:.07)+(st==0?.75:.9)*pow(1.-cv,5.);
+    vec3 env=envAt(rf,dk*.9+.1*step(.5,uHgK));env+=uLCol*pow(max(dot(rf,uLDir),0.),220.)*2.*shd(vW,nn);
+    vec3 lamp=mix(vC,mix(vec3(1.,.72,.42),vec3(.86,.93,1.),h2(rid+4.)),.4),in3=vec3(.62);
+    float bh=h2(ci+seed*19.+2.),blind=step(.45,bh)*step(1.-(bh-.45)*1.3,q.y);
+    if(uHQ>.5&&dk>0.){
+      float rw=bay*grp,px=(mod(ci.x,grp)+f2.x)*bay;vec3 rr=room(vec3(clamp(px,.01,rw-.01),clamp(f2.y,.01,.99)*fl,0.),vl,vec3(rw,fl,5.),rid.x+rid.y*3.,0.);
+      rr=mix(rr,vec3(.72,.68,.6)*(.8+.2*sin(q.y*fl*90.)*(1.-smoothstep(.01,.05,mpx))),blind);in3=mix(in3,rr,dk);}
+    float br=.55+.65*h2(rid+9.1);
+    vec3 lit=lamp*in3*br*uWinK*1.8;
+    vec3 emN=lit*on*(1.-F)*ao;vec3 emF=lamp*frac*1.15*uWinK*(1.-F*.7);
+    vec3 e=mix(emN*(1.-frm),emF,far);
+    vec3 day=vec3(.045,.055,.065)*(uAmbSky)*(1.-on*.3); // 昼の暗い室内
+    e+=(env*F+day+mix(vec3(0.),vec3(.35,.33,.3)*uAmbSky*.35,blind*dk))*(1.-frm)*mix(ao,1.,.5);
+    em+=e*win*gin;alb=mix(alb,mix(vec3(.05),wc*.45,dk*(1.-gin)),win);
+    alb=mix(alb,vec3(.16,.165,.17),frm*win*gin);
+  }
+  // 窓台
+  if(st>=2){float sl=box1(R.z-.045,R.z,f.y,a.y)*box1(R.x-.03,R.y+.03,f.x,a.x)*inW*(1.-smoothstep(.2,.6,fw));alb=mix(alb,wc*1.35+.04,sl);}
+  if(h<gf-.45&&vU.y>0.&&Ht>9.){vec3 a2,e2;store(u,W,h/(gf-.45)*3.4,vl,seed,vC,.35,n,a2,e2,V);alb=a2;em=e2*mix(.35,1.,uWinK);}
+}
+#endif
+#if GT>=0
+// 渋谷：車道までの距離（負なら車道の中）
+float roadD(vec2 p){
+  float d=min(abs(p.y)-10.,max(abs(p.x)-11.,-p.y));d=min(d,max(abs(p.x-p.y)*.70711-7.,-(p.x+p.y)*.70711));
+  if(length(p)>110.&&abs(p.y+92.)>9.){vec2 g=abs(mod(p,84.)-5.5)-3.5;d=min(d,min(g.x,g.y));}
+  return d;}
+vec3 asphalt(vec2 p,inout vec3 n,float cam){
+  vec4 a=det(p*.9,.9),b=det(p*.07,.07),c=det(p*.21+.37,.21);
+  vec3 k=vec3(.074,.074,.08)*(.6+.55*b.r+.35*a.g);
+  float pt=smoothstep(.62,.64,det(p*.016+.2,.016).r);k*=1.-.25*pt; // 打ち直した跡
+  float cr=(1.-smoothstep(.0,.012,abs(c.r-.5)))*smoothstep(.5,.62,b.r)*(1.-smoothstep(12.,40.,cam));k*=1.-.55*cr;
+  n=bump(n,grd(a),.35);gGloss=.35+.9*smoothstep(.5,.68,det(p*.03+.6,.03).r);
+  vec2 mc=floor(p/23.),mp=(fract(p/23.)-.2-.6*vec2(h2(mc),h2(mc+5.)))*23.;float mr=length(mp),aw=max(gP.x+gP.y,.01); // マンホール
+  if(h2(mc+9.)>.45){float mh=1.-smoothstep(.34,.34+aw,mr);vec2 q=mp*14.;float pat=step(.5,fract(q.x))*step(.5,fract(q.y));k=mix(k,vec3(.11,.105,.1)*(.7+.6*pat*(1.-smoothstep(.02,.07,aw))),mh);k*=1.-.6*box1(.34,.38,mr,aw);}
+  return k;}
+vec3 paver(vec2 p,vec2 sz,vec3 c,inout vec3 n){
+  vec2 q=p/sz;q.x+=.5*mod(floor(q.y),2.);vec2 fw=gP/sz;float f=max(fw.x,fw.y),fade=1.-smoothstep(.25,.7,f);
+  float j=max(joint(q.x,.018,fw.x),joint(q.y,.018*sz.x/sz.y,fw.y));
+  vec4 a=det(p*.7,.7),b=det(p*.06,.06);c*=(.7+.35*b.r+.25*a.g)*mix(1.,.84+.32*h2(floor(q)),fade);
+  n=bump(n,grd(a),.2);gGloss=.12+.4*smoothstep(.55,.7,b.r);return c*(1.-.34*j);}
+void ground(vec3 V,inout vec3 n,out vec3 alb){
+  vec2 p=vW.xz;float cam=length(vW-uCam),R=length(p);alb=vC;
+  vec4 a=det(p*.55,.55),b=det(p*.083+.31,.083),c=det(mat2(.8,.6,-.6,.8)*p*.0127,.0127);
+#if GT==3
+  { // ニューヨーク：地面の種類の地図。海の所は切り抜いて、海の面を見せる
+    vec2 sp=vec2(p.x+uNycO.x,uNycO.y-p.y),sz=vec2(textureSize(uNycT,0)),uv=(sp-vec2(uNycO.z))/sz;int k=2;
+    if(uv.x>=0.&&uv.y>=0.&&uv.x<=1.&&uv.y<=1.){vec4 tt=textureLod(uNycT,uv,0.);if(tt.a<.35)discard;
+      vec2 wob=(b.ba-.5)*.5;k=int((texelFetch(uNycT,ivec2(clamp((sp-vec2(uNycO.z)+wob),vec2(0.),sz-1.)),0).a-.6)/.05+.5);
+      vec3 c0=k==5?vec3(.085,.12,.055):k==2||k==4?vec3(.075):k==6?vec3(.23,.21,.18):vec3(.21,.205,.195);
+      if(k==4)c0=vec3(.4)*(.6+.6*a.r);alb=mix(c0,tt.rgb,smoothstep(40.,160.,cam));}
+    else{float ex=908.+.92*(sp.y-100.);bool ln=(sp.y>1138.&&sp.x>121.+.25*(sp.y-1138.)&&sp.x<ex)||(sp.x>898.&&sp.y>225.&&sp.x<ex);if(!ln)discard;alb=vec3(.1,.1,.105);}
+    if(k==5){alb*=.55+.6*a.r+.35*b.r+.3*a.g;alb=mix(alb,vec3(.17,.15,.08)*(.6+.7*a.r),smoothstep(.55,.75,c.r)*.6);n=bump(n,grd(a)+grd(b)*.5,.7);}
+    else if(k==2){vec3 q=asphalt(p,n,cam);alb=alb.r>.2?alb:q;}
+    else if(k==3||k==6||k==1)alb=paver(p,k==6?vec2(.4,.2):vec2(1.5),alb,n);
+    return;}
+#elif GT==2
+  {
+    float d=roadD(p),aw=max(max(gP.x,gP.y),.01);
+    if(d<0.){alb=asphalt(p,n,cam);alb=mix(alb,vec3(.15,.15,.15)*(.7+.5*a.r),box1(-.45,0.,d,aw));alb*=1.-.4*box1(-.48,-.42,d,aw);}
+    else{bool plz=p.y<-16.&&p.y>-80.&&abs(p.x)<48.;vec3 bs=plz?vec3(.25,.235,.215):vec3(.215,.212,.21);
+      if(plz){vec2 q=abs(fract(p/6.)-.5);bs*=mix(1.,.72,step(.44,max(q.x,q.y)));}
+      vec3 n0=n;alb=paver(p,plz?vec2(.6,.6):vec2(.4,.2),bs,n);
+      float tc=box1(1.6,1.95,d,aw)*(1.-smoothstep(60.,110.,R));if(tc>.01){vec2 q=fract(p/.075)-.5;alb=mix(alb,vec3(.42,.32,.07)*(.65+.5*a.r)*(1.+.35*(1.-smoothstep(.2,.3,length(q)))*(1.-smoothstep(.02,.05,aw))),tc*.85);} // 点字ブロックの帯
+      alb=mix(alb,vec3(.33,.33,.32)*(.75+.4*a.r),box1(0.,.2,d,aw));alb*=1.-.5*box1(.2,.24,d,aw);}
+    return;}
+#elif GT==1
+  { // 雪：風の模様と、吹きだまりの起伏
+    vec4 w1=det(vec2(p.x*.05+p.y*.02,p.y*.13-p.x*.05),.09),w2=det(vec2(p.x*.2+p.y*.05,p.y*.38-p.x*.12)+.4,.3);
+    float rk=1.-smoothstep(.3,.6,vC.b);
+    n=bump(n,grd(w1)*.9+grd(w2)*.5+grd(a)*.18,.5*(1.-smoothstep(150.,600.,cam)*.6));
+    alb=vC*(.86+.16*w1.r+.1*w2.r)*mix(vec3(1.),vec3(.93,.98,1.05),smoothstep(.55,.35,w1.r));
+    if(rk>0.){alb=mix(alb,vC*(.45+.7*a.r+.6*b.r),rk);n=bump(n,grd(a)+grd(b),1.*rk);}
+    if(uSnow>.5){float sl=smoothstep(.86,.7,n.y)*smoothstep(260.,420.,R);alb=mix(alb,vec3(.16,.17,.2)*(.6+.8*b.r),sl*.8);}
+    return;}
+#else
+  // 草原・海辺：どの場所でも同じ手順で計算し、混ぜ具合だけを変える（枝分かれが多いと、GPU によってはとても重い）
+  a=mix(a,vec4(.5,.5,.502,.502),smoothstep(18.,80.,cam)*.85); // 遠くでは細かい模様の繰り返しを見せない
+  vec3 gs=vec3(vC.r*1.05,vC.g*.88,vC.b*.8),n0=n;float nr=1.-smoothstep(150.,260.,R);
+  alb=gs*(.42+.5*a.r+.45*b.r+.3*a.g);
+  alb=mix(alb,vec3(.23,.19,.1)*(.55+.8*a.r),smoothstep(.5,.72,c.r)*.65*nr);  // 枯れ草のまだら
+  alb=mix(alb,vec3(.13,.1,.07)*(.5+.9*a.g),smoothstep(.55,.72,b.r)*.45*nr);     // 土の見える所
+  float sl=smoothstep(.93,.8,n0.y+.12*(c.r-.5));vec3 fo=gs*(.35+2.2*c.r*b.r),rk=vec3(.17,.165,.16)*(.4+.7*b.r+.5*c.g); // 遠くの丘：林と岩
+  alb=mix(mix(fo,rk,sl),alb,nr);
+  vec2 g=mix(grd(b)+grd(c),grd(a)*.6+grd(b)*.55,nr);
+  float m=textureLod(uMask,p/320.+.5,0.).r,pd=m*6.+(b.r-.5)*1.1+(a.r-.5)*.5,w=(1.-smoothstep(.95,1.45,pd))*step(R,158.); // 小径の土と小石
+#if GT!=0
+  float gr=vC.g-vC.r,lum=vC.g,sand=smoothstep(.03,.0,gr)*smoothstep(.24,.3,lum);w*=1.-sand;
+#endif
+  vec4 s=det(p*1.7,1.7);vec3 e=mix(vec3(.2,.16,.115),vec3(.3,.265,.21),b.r)*(.6+.5*a.r+.3*s.g);
+  e=mix(e,vec3(.34,.33,.31)*(.7+.6*s.g),smoothstep(.55,.72,s.r)*.4);alb=mix(alb,e,w);g=mix(g,grd(s)*.7+grd(b)*.4,w);
+#if GT==4
+  vec4 r1=det(vec2(p.x*.07,p.y*.5),.25);float wet=1.-smoothstep(.32,.5,lum);
+  alb=mix(alb,vC*vec3(1.,.96,.9)*(.72+.22*r1.r+.14*b.r+.14*s.g),sand);g=mix(g,(grd(r1)*vec2(.4,1.)+grd(s)*.35+grd(b)*.5)*.6*(1.-wet*.85),sand);gGloss=wet*.9*sand;
+#endif
+  n=bump(n0,g,1.);
+#if GT==5
+  vec3 m5=n0;vec3 e5=paver(p,vec2(.6,.3),vec3(.27,.255,.235)*(lum/.33),m5);alb=mix(alb,e5,sand);n=normalize(mix(n,m5,sand));gGloss*=sand;
+#endif
+#endif
+}
+#endif
+#if K_MAT>0
+// 木・石・屋根などの材料（vE の番号）
+void matter(int k,vec3 V,inout vec3 n,inout vec3 alb,inout vec3 em){
+  vec2 q=planeUV(vW,n);vec4 a=det(q*.8,.8),b=det(q*.13+.2,.13);float up=step(.7,abs(n.y));
+#if K_MAT==1
+  if(k==4){ // 木の板：木目と板のすき間
+    vec2 g=up>.5?vW.zx:vec2(vW.y,vW.x+vW.z);vec2 gw=up>.5?gP.yx:vec2(gY,gP.x+gP.y);
+    vec4 w=det(vec2(g.x*.12,g.y*1.6),.6),w2=det(vec2(g.x*.5,g.y*6.),2.);float id=floor(g.y/.14);
+    alb*=(.55+.5*w.r+.4*w2.r);if(up>.5){float fw=gw.y/.14;alb*=mix(1.,.78+.44*h2(vec2(id,2.)),1.-smoothstep(.3,.8,fw));alb*=1.-.75*joint(g.y/.14,.05,fw);alb*=1.-.4*joint(g.x/2.4+h2(vec2(id,8.)),.003,gw.x/2.4);}
+    n=bump(n,grd(w2),.3);gGloss=.12;}
+  else if(k==5){alb*=.5+.6*a.r+.45*b.r;n=bump(n,grd(a)+grd(b)*.8,.8);alb=mix(alb,vec3(.13,.16,.08)*(.6+.8*a.g),smoothstep(.55,.7,b.r)*max(n.y,0.)*.5*(1.-uSnow));if(uSnow>.5)alb=mix(alb,vec3(.8,.85,.92),smoothstep(.55,.8,n.y+.4*(b.r-.5)));}
+  else if(k==6){alb=vec3(.13,.13,.135)*(.5+.6*b.r+.4*a.g);alb*=1.-.4*max(joint(q.x/4.,.01,gPx/4.),joint(q.y/4.,.01,gPx/4.));}
+  else if(k==8){ // 光る看板の箱：枠・区切り・色の帯（文字はなし）
+    float h=vW.y,x=dot(vW.xz,vec2(1.)),fw=gY;float id=floor(h/2.6),r=h2(vec2(id,floor(vC.r*9.+vC.g*31.)));
+    vec3 c2=r<.5?vC:r<.75?mix(vC,vec3(1.),.65):vC*.75;float f=fract(h/2.6),br=.55+.35*f;br*=r<.7?1.-.55*step(.36,f)*step(f,.64):1.-.25*step(.5,fract(h*.77));
+    em=c2*br*.8*uEmK*(1.-joint(h/2.6,.02,fw/2.6));alb=vec3(.1);}
+  else if(k==13){vec2 c=vec2((abs(n.x)>abs(n.z)?vW.z:vW.x)/.9,vW.y/.42);c.x+=.5*mod(floor(c.y),2.);float fw=gY/.42;alb*=(.5+.5*a.r+.45*b.r)*mix(1.,.76+.48*h2(floor(c)),1.-smoothstep(.3,.8,fw));alb*=1.-.55*max(joint(c.x,.02,gPx/.9),joint(c.y,.035,fw));n=bump(n,grd(a)+grd(b),.6);}
+  else if(k==14){alb*=.75+.35*b.r+.15*a.g;gGloss=.3;}
+  else if(k==15){float w=a.r*.6+det(vW.xz*.05,.05).r*.5+.2*a.g;alb=mix(vec3(.085),alb*(.72+.3*a.r),mix(.35,1.,smoothstep(.3,.42,w)));gGloss=.25;} // すり切れた白線
+#else
+  if(k==7){vec2 g=vec2(atan(n.x,n.z)*.6,vW.y*.22);vec4 w=det(g*vec2(1.6,1.),.4),w2=det(g*vec2(4.,3.),1.);alb*=.35+.8*w.r+.5*w2.r;n=bump(n,(grd(w)+grd(w2)*.6)*vec2(1.,.3),1.);}
+  else if(k==9){ // 板ぶきの屋根
+    float r=length(vW.xz-vec2(${f1(GAZ_X)},${f1(GAZ_Z)})),an=atan(vW.z-(${f1(GAZ_Z)}),vW.x-(${f1(GAZ_X)}))*r;float y=r/.22,id=floor(y),fw=gPx/.22;vec2 c=vec2(an/.3+.5*mod(id,2.)+h2(vec2(id,1.))*.3,id);
+    float fd=1.-smoothstep(.3,.8,fw);alb*=1.5*(.5+.45*a.r+.3*b.r)*mix(1.,(.65+.7*h2(floor(c)))*(.55+.6*(1.-fract(y))),fd);alb*=1.-.5*joint(c.x,.04,gPx/.3)*fd;n=bump(n,grd(a),.4);}
+  else if(k==10){ // 葉のかたまり
+    vec4 l=det(q*.42,.42),s=det(q*1.7,1.7);float ed=abs(dot(normalize(vN),V));if(ed<.42&&l.r*.6+s.r*.4<.56-ed*.45)discard;
+    alb*=.3+1.*l.r*s.r*2.6+.3*s.g;alb*=.65+.5*clamp(n.y+.3,0.,1.);n=bump(n,grd(l)+grd(s)*.9,1.3);if(uSnow>.5)alb=mix(alb,vec3(.7,.76,.84),smoothstep(.2,.6,n.y+.5*(l.r-.5)));}
+  else if(k==11){alb*=.86+.16*b.r+.1*a.r+.04*a.g;alb*=1.-.45*exp(-max(n.y,0.)*9.)*b.r;n=bump(n,grd(b)*.5+grd(a)*.25,.14);gGloss=.1;}
+  else if(k==12){float y=vW.y/.17,fw=gY/.17,f=fract(y);alb*=(.65+.35*b.r+.25*a.r)*mix(1.,.72+.4*smoothstep(0.,.3,f),1.-smoothstep(.3,.8,fw));if(up<.5)n=normalize(n+vec3(0.,.25*(1.-f),0.));}
+  else if(k==16){vec4 c=det(vW.xz*.0013+.2,.0013),c2=det(vW.xz*.0047,.0047),d=det(vec2((vW.x-vW.z*.4)*.0031+c.r*.05,vW.y*.0042),.0037);c.r=mix(c.r,c2.r,.4);float sl=smoothstep(.9,.6,n.y);
+    alb*=1.25*(.45+.8*c.r+.3*d.r*sl);alb=mix(alb,alb*vec3(1.35,1.25,1.15)*(.5+1.*d.r),sl);n=bump(n,grd(c2)+grd(d)*sl,.6);}
+#endif
+}
+#endif
+void main(){
+  vec3 dx=dFdx(vW),dy=dFdy(vW),aw3=abs(dx)+abs(dy);float l1=length(dx),l2=length(dy);gPx=pow(max(l1,l2),.65)*pow(max(min(l1,l2),1e-5),.35);gP=aw3.xz;gY=aw3.y;
+  vec3 n=normalize(vN),V=normalize(vW-uCam),alb=vC,em=vec3(0.);
+#if K_WALL
+  vec2 t0=normalize(vec2(-n.z,n.x)+1e-5);float us=dFdx(vU.x)*dot(dx.xz,t0)+dFdy(vU.x)*dot(dy.xz,t0);gSg=us<0.?-1.:1.;gUV=max(vec2(abs(dot(dx.xz,t0))+abs(dot(dy.xz,t0)),gY),1e-5);
+  if(vE<-2.5){if(dot(n,V)>0.)n=-n;store(vU.x,vU.y,vU.z,vec3(dot(V.xz,t0)*gSg,V.y,max(-dot(V,n),.12)),fract(floor(vU.y*50.+.5)*.00274+vU.w),vC,1.,n,alb,em,V);em*=uEmK;}
+  else if(abs(n.y)<.5)facade(V,n,alb,em);else alb=vec3(.1);
+#elif K_MAT>0
+  if(dot(n,V)>0.)n=-n;matter(int(-vE+.5),V,n,alb,em);
+#elif GT>=0
+  ground(V,n,alb);
+#else
+  em=vC*max(vE,0.)*uEmK;
+#endif
+  float ao=1.;
+  if(uHgK>.5){ // まわりの建物の高さから、谷間の暗さと、足元に届く街の明かりを出す
+    vec2 uv=(vW.xz+n.xz*3.)/1600.+.5;float a1=textureLod(uHgt,uv,2.5).r*255.,a2=textureLod(uHgt,uv,4.5).r*255.;
+    ao=1./(1.+.022*max(a1-vW.y,0.)+.012*max(a2-vW.y,0.));ao=mix(1.,ao,.75)*(uGround?1.:mix(.6,1.,smoothstep(0.,3.,vW.y)));
+    float nb=smoothstep(0.,6.,a1)*.6+smoothstep(0.,14.,a2)*.4;em+=alb*vec3(1.,.8,.58)*uWinK*.6*nb*exp(-max(vW.y,0.)/11.);
+  }
+  vec3 c=lightAo(vW,n,alb,${NL},ao)+em;
+#if GT!=0
+  if(gGloss>0.)c+=specAt(vW,n,V,gGloss*(.05+.6*pow(1.-clamp(-dot(V,n),0.,1.),4.)),${NL})*mix(ao,1.,.5);
+#endif
+  if(uSnow>.5&&uGround){vec2 cl=floor(vW.xz*12.);float hh=h2(cl);
+    float tw=step(.982,hh)*pow(max(0.,sin(hh*97.+dot(V,vec3(13.,7.,11.))*30.)),24.)*(1.-smoothstep(4.,22.,length(vW-uCam)));
+    c+=vec3(.85,.92,1.)*tw*(.25+length(uLCol)*2.);}
+  o=vec4(fogIt(c,vW),1.);
+}`;
+// 地面・建物の壁・材料・そのほかを、別々の小さなシェーダーにする（1つにまとめると、GPU によってはとても重くなるため）。使うときに初めて作る
+const LIT_DEF = { wall: [1, 0, -1], city: [0, 1, -1], nat: [0, 2, -1], plain: [0, 0, -1] }, litCache = {};
+// リアルな描き方のシェーダーは、軽い描き方で表示しながら裏で準備する（準備を待って画面が固まるのを防ぐ）。準備ができるまでは null
+const PAR = gl.getExtension('KHR_parallel_shader_compile'); let litTurn = 0;
+const progPlain = program(LIT_VS, `#version 300 es
+#define NO_SH
 precision highp float;
 in vec3 vW;in vec3 vN;in vec3 vC;in float vE;out vec4 o;
 uniform float uGrain,uSnow,uWinOn,uWinK,uEmK,uNyc;uniform vec4 uNycO;uniform sampler2D uNycT;
@@ -1302,8 +1770,11 @@ ${GLSL_LIGHT}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 void main(){
-  vec3 n=normalize(vN);vec3 alb=vC,em=vC*vE*uEmK;
-  if(vE<-.5){ // ビルの壁：暗いガラスに、階ごとの窓の明かり（遠くて窓が細かすぎるときは、明かりの平均の明るさ）
+  vec3 n=normalize(vN);vec3 alb=vC,em=vC*max(vE,0.)*uEmK;
+  if(vE<-3.5){ // 材料の番号がついた面：もとの色のまま。看板だけ光らせる
+    int k=int(-vE+.5);if(k==8){em=vC*.7*uEmK;alb=vec3(.1);}else if(k==6)alb=vec3(.12);else if(k==10||k==7)alb*=.8;
+  }else if(vE<-2.5){alb=vec3(.12);em=vC*.42*uEmK; // 1階のお店
+  }else if(vE<-.5){ // ビルの壁：暗いガラスに、階ごとの窓の明かり（遠くて窓が細かすぎるときは、明かりの平均の明るさ）
     alb=vec3(.15,.18,.22);em=vec3(0.); // 空を映す灰青のガラス（夜は暗く、昼は明るく見える）
     if(abs(n.y)<.5){
       vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(vW.xz,t)/1.7,vW.y/3.6),ci=floor(g),f=fract(g);
@@ -1316,7 +1787,7 @@ void main(){
   }
   if(uGrain>0.&&uNyc>.5){ // ニューヨーク：地面の種類の地図。海の所は切り抜いて、海の面を見せる
     vec2 sp=vec2(vW.x+uNycO.x,uNycO.y-vW.z),uv=(sp-vec2(uNycO.z))/vec2(textureSize(uNycT,0));
-    if(uv.x>=0.&&uv.y>=0.&&uv.x<=1.&&uv.y<=1.){vec4 tt=texture(uNycT,uv);if(tt.a<.5)discard;alb=tt.rgb;}
+    if(uv.x>=0.&&uv.y>=0.&&uv.x<=1.&&uv.y<=1.){vec4 tt=textureLod(uNycT,uv,0.);if(tt.a<.35)discard;alb=tt.rgb;}
     else{float ex=908.+.92*(sp.y-100.);bool ln=(sp.y>1138.&&sp.x>121.+.25*(sp.y-1138.)&&sp.x<ex)||(sp.x>898.&&sp.y>225.&&sp.x<ex);if(!ln)discard;alb=vec3(.1,.1,.105);}
   }
   if(uGrain>0.){float g=n2(vW.xz*1.7)*.55+n2(vW.xz*6.3)*.3+n2(vW.xz*.23)*.5;alb*=.7+.55*g;}
@@ -1327,20 +1798,56 @@ void main(){
     c+=vec3(.85,.92,1.)*tw*(.25+length(uLCol)*2.);}
   o=vec4(fogIt(c,vW),1.);
 }`);
+function litProg(k) {
+    const c = litCache[k]; if (c && c.u) return c; if (c === 'bad') return null;
+    if (!c) {
+        if (!PAR && T < litTurn) return null; litTurn = T + 0.25; // 裏で準備できないブラウザでは、間をあけて1つずつ
+        const d = LIT_DEF[k] || [0, 0, +k.slice(1)], p = gl.createProgram();
+        [[gl.VERTEX_SHADER, LIT_VS], [gl.FRAGMENT_SHADER, LIT_FS.replace('@@DEFS@@', `#define K_WALL ${d[0]}\n#define K_MAT ${d[1]}\n#define GT (${d[2]})`)]].forEach((q) => { const h = gl.createShader(q[0]); gl.shaderSource(h, q[1]); gl.compileShader(h); gl.attachShader(p, h); });
+        gl.linkProgram(p); litCache[k] = { p, t: T }; return null;
+    }
+    if (PAR ? !gl.getProgramParameter(c.p, PAR.COMPLETION_STATUS_KHR) : T - c.t < 0.2) return null;
+    if (!gl.getProgramParameter(c.p, gl.LINK_STATUS)) { if (!gl.isContextLost()) { console.warn(k, gl.getProgramInfoLog(c.p)); litCache[k] = 'bad'; } return null; }
+    const u = progUniforms(c.p); return litCache[k] = { p: c.p, u };
+}
+// いまの観測地で使うリアルなシェーダーが、全部そろったか（まだなら準備を進める）
+function litReady() {
+    const need = new Set(['g' + groundType()]); [objects, farM, NYCB() ? libM : null].forEach((o) => { if (o) for (const k in o.vao.rg) if (o.vao.rg[k][1]) need.add(k); });
+    let ok = true; need.forEach((k) => { if (!litProg(k) && litCache[k] !== 'bad') ok = false; }); return ok;
+}
 
+// 材料の番号（シェーダーの matter() と同じ）。色の配列に .mat をつけておくと、その色で作った面がその材料になる
+const M_STORE = -3, M_WOOD = -4, M_STONE = -5, M_ROOF = -6, M_BARK = -7, M_SIGN = -8, M_SHINGLE = -9, M_LEAF = -10, M_FRP = -11, M_SIDING = -12, M_MASON = -13, M_METAL = -14, M_PAINT = -15, M_CLIFF = -16;
+const mt = (c, mat) => { const o = c.slice(); o.mat = mat; return o; };
+const ROOF = mt([0.1, 0.1, 0.105], M_ROOF);
+const bSeed = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return -1 - Math.floor((h - Math.floor(h)) * 194) / 200; }; // 建物ごとの壁の様式（-1〜-1.97）
 class Mesh {
-    constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.i = []; }
-    v(p, n, c, e) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.c.push(c[0], c[1], c[2]); this.e.push(e || 0); return this.p.length / 3 - 1; }
+    constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.u = []; this.i = []; }
+    // e：光る強さ（正）か、材料の番号（負。色に .mat がついていればそれ）。u：壁の上の位置 [左からの長さ, 壁の幅, 足元からの高さ, 壁の高さ]
+    v(p, n, c, e, u) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.c.push(c[0], c[1], c[2]); this.e.push(e || c.mat || 0); if (u) this.u.push(u[0], u[1], u[2], u[3]); else this.u.push(0, 0, 0, 0); return this.p.length / 3 - 1; }
     // 平らな面の三角形（面の法線をつける）
     tri(a, b, c, col, e) {
         const n = norm3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
         const k = this.v(a, n, col, e); this.v(b, n, col, e); this.v(c, n, col, e); this.i.push(k, k + 1, k + 2);
     }
     quad(a, b, c, d, col, e) { this.tri(a, b, c, col, e); this.tri(a, c, d, col, e); }
+    // 建物の壁：足元の a から b（x,z）、高さ y0〜y1。o：建物の中心（外向きを決める）
+    wall(a, b, y0, y1, o, col, e) {
+        const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01, h = y1 - y0; let nx = (b[1] - a[1]) / w, nz = -(b[0] - a[0]) / w;
+        if (nx * ((a[0] + b[0]) / 2 - o[0]) + nz * ((a[1] + b[1]) / 2 - o[1]) < 0) { nx = -nx; nz = -nz; }
+        const n = [nx, 0, nz], k = this.v([a[0], y0, a[1]], n, col, e, [0, w, 0, h]);
+        this.v([b[0], y0, b[1]], n, col, e, [w, w, 0, h]); this.v([b[0], y1, b[1]], n, col, e, [w, w, h, h]); this.v([a[0], y1, a[1]], n, col, e, [0, w, h, h]);
+        this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    }
     box(cx, cy, cz, sx, sy, sz, ry, col, e) {
         const c = Math.cos(ry || 0), s = Math.sin(ry || 0), P = (x, y, z) => [cx + x * c - z * s, cy + y, cz + x * s + z * c];
         const X = sx / 2, Y = sy / 2, Z = sz / 2;
         const v = [P(-X, -Y, -Z), P(X, -Y, -Z), P(X, Y, -Z), P(-X, Y, -Z), P(-X, -Y, Z), P(X, -Y, Z), P(X, Y, Z), P(-X, Y, Z)];
+        if (e <= -1 && e > -2) { // ビル：4つの壁と、屋上
+            const q = [v[0], v[1], v[5], v[4]].map((p) => [p[0], p[2]]);
+            for (let k = 0; k < 4; k++) this.wall(q[k], q[(k + 1) % 4], cy - Y, cy + Y, [cx, cz], col, e);
+            this.quad(v[7], v[6], v[2], v[3], ROOF); return;
+        }
         [[4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6], [0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4]].forEach((f) => this.quad(v[f[0]], v[f[1]], v[f[2]], v[f[3]], col, e));
     }
     // a から b へ向かう円柱（なめらかな側面）
@@ -1365,18 +1872,22 @@ class Mesh {
         const R = rng(seed);
         let tris = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
             [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, -1, 0], [-1, 0, 0], [0, 0, -1]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]]];
-        for (let s = 0; s < 2; s++) {
+        for (let s = 0; s < (MOBILE || r < 0.3 ? 2 : 3); s++) {
             const nt = [];
             tris.forEach((t) => { const m = (a, b) => norm3([a[0] + b[0], a[1] + b[1], a[2] + b[2]]); const ab = m(t[0], t[1]), bc = m(t[1], t[2]), ca = m(t[2], t[0]); nt.push([t[0], ab, ca], [ab, t[1], bc], [ca, bc, t[2]], [ab, bc, ca]); });
             tris = nt;
         }
         const ph = [R() * 9, R() * 9, R() * 9];
-        const dsp = (v) => { const k = 1 + 0.22 * Math.sin(v[0] * 3.1 + ph[0]) * Math.sin(v[1] * 2.7 + ph[1]) + 0.12 * Math.sin(v[2] * 5.3 + ph[2]); return [cx + v[0] * r * k, cy + v[1] * r * sy * k, cz + v[2] * r * k]; };
+        const dsp = (v) => { const k = 1 + 0.22 * Math.sin(v[0] * 3.1 + ph[0]) * Math.sin(v[1] * 2.7 + ph[1]) + 0.12 * Math.sin(v[2] * 5.3 + ph[2]) + 0.06 * Math.sin(v[0] * 9.7 + v[1] * 7.1 + ph[1]) * Math.sin(v[2] * 8.3 - v[1] * 5.9 + ph[0]); return [cx + v[0] * r * k, cy + v[1] * r * sy * k, cz + v[2] * r * k]; };
         tris.forEach((t) => this.tri(dsp(t[0]), dsp(t[2]), dsp(t[1]), col));
     }
     build() {
-        return makeVAO([{ loc: 0, data: new Float32Array(this.p), size: 3 }, { loc: 1, data: new Float32Array(this.n), size: 3 },
-            { loc: 2, data: new Float32Array(this.c), size: 3 }, { loc: 3, data: new Float32Array(this.e), size: 1 }], new Uint32Array(this.i));
+        const g = { wall: [], city: [], nat: [], plain: [] }, I = this.i, E = this.e, out = new Uint32Array(I.length), rg = {}; let o = 0;
+        for (let t = 0; t < I.length; t += 3) { const e = E[I[t]], k = Math.round(-e); (e > -0.5 ? g.plain : e > -3.5 ? g.wall : k === 7 || (k >= 9 && k <= 12) || k === 16 ? g.nat : g.city).push(t); }
+        for (const k in g) { rg[k] = [o, g[k].length * 3]; for (const t of g[k]) { out[o++] = I[t]; out[o++] = I[t + 1]; out[o++] = I[t + 2]; } }
+        const vao = makeVAO([{ loc: 0, data: new Float32Array(this.p), size: 3 }, { loc: 1, data: new Float32Array(this.n), size: 3 },
+            { loc: 2, data: new Float32Array(this.c), size: 3 }, { loc: 3, data: new Float32Array(this.e), size: 1 }, { loc: 4, data: new Float32Array(this.u), size: 4 }], out);
+        vao.rg = rg; return vao;
     }
 }
 
@@ -1384,7 +1895,7 @@ class Mesh {
 function buildTerrain() {
     const rings = [], SEG = MOBILE ? 240 : 360;
     for (let r = 0.6; r < 170; r += 1.5) rings.push(r);
-    for (let r = 170; r < (SEASIDE() || CITYB() ? 1560 : 1100); r *= 1.045) rings.push(r); // 海辺は湾の向こう岸まで、渋谷は遠くの街まで
+    for (let r = 170; r < (SEASIDE() || CITYB() ? 1560 : 1100); r *= MOBILE ? 1.045 : 1.028) rings.push(r); // 海辺は湾の向こう岸まで、渋谷は遠くの街まで
     const m = new Mesh(), Rn = rng(5);
     const center = m.v([0, H(0, 0), 0], [0, 1, 0], [0.13, 0.18, 0.1]);
     const nrm = (x, z) => { const e = 0.6; return norm3([H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)]); };
@@ -1453,13 +1964,13 @@ function snowCol(x, z, R, n) {
     }
     return c;
 }
-let terrain = buildTerrain();
+SH.dirty = true; let terrain = buildTerrain();
 const nycTex = gl.createTexture(); let nycTexOk = false;
 function makeNycTex() { // 地面の種類 → 色（夜でも見分けられる明るさに）。海は透明
     if (nycTexOk) return;
     const pal = [[0, 0, 0, 0], [0.1, 0.1, 0.1, 1], [0.075, 0.075, 0.08, 1], [0.2, 0.195, 0.185, 1], [0.38, 0.38, 0.36, 1], [0.07, 0.13, 0.055, 1], [0.21, 0.195, 0.17, 1]];
     const n = NYC.tw * NYC.th, px = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) { const c = pal[NYC.K[i]] || pal[0]; px[i * 4] = c[0] * 255; px[i * 4 + 1] = c[1] * 255; px[i * 4 + 2] = c[2] * 255; px[i * 4 + 3] = c[3] * 255; }
+    for (let i = 0; i < n; i++) { const c = pal[NYC.K[i]] || pal[0]; px[i * 4] = c[0] * 255; px[i * 4 + 1] = c[1] * 255; px[i * 4 + 2] = c[2] * 255; px[i * 4 + 3] = c[3] ? Math.round((0.6 + 0.05 * NYC.K[i]) * 255) : 0; }
     gl.bindTexture(gl.TEXTURE_2D, nycTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, NYC.tw, NYC.th, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -1469,7 +1980,7 @@ function makeNycTex() { // 地面の種類 → 色（夜でも見分けられる
 /* ---------------- 建物・木・灯り ---------------- */
 // 星見台のデッキ。D：{x, z, r, y, rot}（rot だけ全体を回す。0 のとき望遠鏡は北へ向く）、gapP：手すりの切れ目を向ける点、tel：望遠鏡を置くか
 function buildDeck(m, D, gapP, tel) {
-    const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], metal = [0.22, 0.23, 0.26], dy = D.y, cr = Math.cos(D.rot), sr = Math.sin(D.rot);
+    const wood = mt([0.32, 0.22, 0.15], M_WOOD), woodD = mt([0.2, 0.14, 0.1], M_WOOD), metal = mt([0.22, 0.23, 0.26], M_METAL), dy = D.y, cr = Math.cos(D.rot), sr = Math.sin(D.rot);
     const at = (ox, oz) => [D.x + ox * cr - oz * sr, D.z + ox * sr + oz * cr]; // デッキの中心から（回したあとの）位置
     m.cyl([D.x, dy - 1.2, D.z], [D.x, dy, D.z], D.r, D.r, 8, wood, 0, true);
     const post = [];
@@ -1501,7 +2012,7 @@ function buildDeck(m, D, gapP, tel) {
 let DOME_FOOT = [];
 // ---- 昭和基地のドーム型観測小屋（南極の野外観測で使われる、繊維強化プラスチックの丸い小屋を手本にしたオリジナル） ----
 function buildDomeHut(m) {
-    const CREAM = [0.8, 0.74, 0.58], CREAM_D = [0.6, 0.55, 0.43], BASE = [0.3, 0.29, 0.28], GLASS = [1.0, 0.64, 0.32];
+    const CREAM = mt([0.8, 0.74, 0.58], M_FRP), CREAM_D = mt([0.6, 0.55, 0.43], M_FRP), BASE = mt([0.3, 0.29, 0.28], M_STONE), GLASS = [1.0, 0.64, 0.32];
     const O = [-10, 9]; // 建物が大きいので、小径から離れるよう、もとの小屋の場所から北西へずらす
     const at = (dx, dz) => [GAZ.x + O[0] + dx, GAZ.z + O[1] + dz];
     // ドーム：c 中心、R 半径、Hd 高さ。上は丸く、足元に少しだけ立ち上がりのある楕円の半球
@@ -1570,9 +2081,19 @@ function buildDomeHut(m) {
     win(A, -0.55, 0.42, 0.34 * WS); win(A, 0.62, 0.42, 0.34 * WS); win(A, Math.PI - 0.3, 0.45, 0.3 * WS);
     win(B2, -1.9, 0.4, 0.28 * WS); win(C3, 2.4, 0.42, 0.25 * WS);
 }
+// 針葉樹：枝先がぎざぎざに垂れた円すいを何段も重ねる
+function conifer(m, x, y, z, h, col, seed) {
+    const R = rng(seed + 9000), n = MOBILE ? 5 : 8, S = 14, wd = 0.2 + R() * 0.07;
+    for (let k = 0; k < n; k++) {
+        const f = k / n, r = h * wd * Math.pow(1 - f, 0.85) * (0.88 + R() * 0.24), yb = y + h * (0.13 + 0.83 * f), yt = yb + h * (0.24 - 0.09 * f), a0 = R() * 6.28;
+        const top = m.v([x, Math.min(yt, y + h), z], [0, 1, 0], col), base = top + 1;
+        for (let j = 0; j < S; j++) { const a = a0 + j / S * Math.PI * 2, q = j % 2 ? 0.62 : 0.92 + R() * 0.2, cx = Math.cos(a), cz = Math.sin(a), sh = j % 2 ? 0.55 : 1; m.v([x + cx * r * q, yb + (j % 2 ? h * 0.03 : -h * 0.015), z + cz * r * q], norm3([cx, 0.55, cz]), mt(col.map((v) => v * sh), M_LEAF)); }
+        for (let j = 0; j < S; j++) m.i.push(top, base + (j + 1) % S, base + j);
+    }
+}
 function buildObjects() {
     const m = new Mesh(), R = rng(77);
-    const wood = [0.32, 0.22, 0.15], woodD = [0.2, 0.14, 0.1], bark = [0.16, 0.12, 0.11], stone = [0.3, 0.31, 0.33], metal = [0.22, 0.23, 0.26];
+    const wood = mt([0.32, 0.22, 0.15], M_WOOD), woodD = mt([0.2, 0.14, 0.1], M_WOOD), bark = mt([0.17, 0.135, 0.12], M_BARK), stone = mt([0.3, 0.31, 0.33], M_MASON), metal = mt([0.22, 0.23, 0.26], M_METAL);
     const warm = [1.0, 0.72, 0.4];
     // 星見台：八角形のウッドデッキ、手すり、寝ころび椅子2脚、望遠鏡。ニューヨークは、もとの屋上にもデッキと椅子を残す
     buildDeck(m, DECK, NYCB() ? NYC_STAIRS[1].m : PATH[PATH.length - 1], true);
@@ -1582,7 +2103,7 @@ function buildObjects() {
     if (BIOME === 'coast') buildDomeHut(m);
     // 北極点・南極点では東屋のかわりに、赤い観測小屋（窓に灯り）
     else if (POLAR_B(BIOME)) {
-        const hy = H(GAZ.x, GAZ.z) - 0.3, red = [0.6, 0.13, 0.08], roof = [0.16, 0.16, 0.18], W = 4.2, D = 3.2, Hh = 2.6;
+        const hy = H(GAZ.x, GAZ.z) - 0.3, red = mt([0.6, 0.13, 0.08], M_SIDING), roof = mt([0.16, 0.16, 0.18], M_METAL), W = 4.2, D = 3.2, Hh = 2.6;
         m.box(GAZ.x, hy + Hh / 2, GAZ.z, W, Hh, D, 0, red);
         const P2 = (x, y, z) => [GAZ.x + x, hy + y, GAZ.z + z];
         m.quad(P2(-W / 2 - 0.2, Hh, -D / 2 - 0.2), P2(W / 2 + 0.2, Hh, -D / 2 - 0.2), P2(W / 2 + 0.2, Hh + 1.1, 0), P2(-W / 2 - 0.2, Hh + 1.1, 0), roof);
@@ -1607,8 +2128,8 @@ function buildObjects() {
             colliders.push([bx, bz, 0.35]);
         }
     }
-    m.cyl([GAZ.x, gy + 2.45, GAZ.z], [GAZ.x, gy + 3.75, GAZ.z], GAZ.r + 0.55, 0.05, 6, [0.17, 0.13, 0.12]);
-    m.cyl([GAZ.x, gy + 2.45, GAZ.z], [GAZ.x, gy + 2.42, GAZ.z], GAZ.r + 0.55, GAZ.r + 0.55, 6, [0.12, 0.09, 0.08], 0, true);
+    m.cyl([GAZ.x, gy + 2.45, GAZ.z], [GAZ.x, gy + 3.75, GAZ.z], GAZ.r + 0.55, 0.05, 6, mt([0.17, 0.13, 0.12], M_SHINGLE));
+    m.cyl([GAZ.x, gy + 2.45, GAZ.z], [GAZ.x, gy + 2.42, GAZ.z], GAZ.r + 0.55, GAZ.r + 0.55, 6, mt([0.12, 0.09, 0.08], M_WOOD), 0, true);
     m.cyl([GAZ.x, gy + 2.42, GAZ.z], [GAZ.x, gy + 2.05, GAZ.z], 0.01, 0.01, 4, metal);
     m.box(GAZ.x, gy + 1.98, GAZ.z, 0.15, 0.2, 0.15, 0.4, [1.0, 0.6, 0.28], 1.3);
     m.box(GAZ.x, gy + 2.1, GAZ.z, 0.2, 0.03, 0.2, 0.4, [0.12, 0.1, 0.09]);
@@ -1651,10 +2172,10 @@ function buildObjects() {
         const a = R() * Math.PI * 2, d = 190 + Math.pow(R(), 0.7) * 170;
         if (POLAR_B(BIOME) || CITYB()) break; // 南極に木はない（渋谷・ニューヨークは街）
         if (Math.cos(a - 0.8) > 0.88) continue; // 南東の地平線の近くは開けておく
-        const x = Math.cos(a) * d, z = Math.sin(a) * d, y = H(x, z) - 0.3, h = 7 + R() * 9, cl = BIOME === 'snowpark' ? [0.13, 0.15, 0.18] : [0.035, 0.05, 0.045];
+        const x = Math.cos(a) * d, z = Math.sin(a) * d, y = H(x, z) - 0.3, h = 7 + R() * 9, ck = 0.8 + 0.5 * ((i * 0.618) % 1), cl = mt((BIOME === 'snowpark' ? [0.1, 0.12, 0.13] : [0.045, 0.066, 0.05]).map((v) => v * ck), M_LEAF);
         if (SEASIDE()) { if (waterD(x, z) < -12) roundTree(m, x, y, z, h * 0.8); continue; } // 海辺は丸い葉の木（海の上には置かない）
         m.cyl([x, y, z], [x, y + h * 0.35, z], h * 0.05, h * 0.04, 5, bark);
-        for (let k = 0; k < 3; k++) m.cyl([x, y + h * (0.18 + k * 0.24), z], [x, y + h * (0.55 + k * 0.22), z], h * (0.3 - k * 0.07), 0.05, 7, cl);
+        conifer(m, x, y, z, h, cl, i);
     }
     // 岩
     for (let i = 0; i < (BIOME === 'snow' || BIOME === 'arctic' || BIOME === 'snowpark' || CITYB() ? 0 : 46); i++) {
@@ -1664,7 +2185,7 @@ function buildObjects() {
         if (SEASIDE() && (waterD(x, z) > (BIOME === 'city' ? -14 : -1.5) || Math.hypot(x - FOUNT.x, z - FOUNT.z) < FOUNT.pr + 2)) continue;
         const r = 0.25 + R() * R() * 1.3, g = 0.24 + R() * 0.1;
         if (H(x, z) < SEA + 0.3) continue;
-        m.rock(x, H(x, z) - r * 0.25, z, r, 0.6 + R() * 0.3, i + 3, BIOME === 'coast' ? [g * 0.75, g * 0.72, g * 0.72] : [g, g * 1.02, g * 1.08]);
+        m.rock(x, H(x, z) - r * 0.25, z, r, 0.6 + R() * 0.3, i + 3, mt(BIOME === 'coast' ? [g * 0.75, g * 0.72, g * 0.72] : [g, g * 1.02, g * 1.08], M_STONE));
         if (r > 0.45) colliders.push([x, z, r * 0.85]);
     }
     if (BIOME === 'coast') buildIcebergs(m);
@@ -1808,21 +2329,21 @@ function drawTrees(tm) {
 const nearStair = (x, z, r) => NYC_STAIRS.some((S2) => { const dx = x - S2.m[0], dz = z - S2.m[1], out = dx * S2.n[0] + dz * S2.n[1], side = dx * S2.e[0] + dz * S2.e[1]; return Math.abs(side) < S2.w / 2 + r && out > -r && out < S2.len + r; });
 function buildNycPark(m) {
     // 屋上へ上がる階段と手すり（もとの屋上は12段、砦は20段）、階段の下の灯り
-    const st = [0.34, 0.33, 0.31], mt = [0.3, 0.31, 0.33];
+    const st = mt([0.34, 0.33, 0.31], M_STONE), mtl = mt([0.3, 0.31, 0.33], M_METAL);
     NYC_STAIRS.forEach((S2) => {
         const b = [S2.m[0] + S2.n[0] * S2.len, S2.m[1] + S2.n[1] * S2.len], g0 = nycG(b[0], b[1]), ry = Math.atan2(S2.n[1], S2.n[0]), N = S2.steps;
         // 段は重ねずに並べ、建物の壁から3cm離す（面が同じ所に重なると、ちらついて見えるため）
         for (let i = 0; i < N; i++) { const a0 = Math.max(0.03, S2.len * (1 - (i + 1) / N)), a1 = S2.len * (1 - i / N), so = (a0 + a1) / 2, h = g0 + (S2.top - g0) * (i + 1) / N; m.box(S2.m[0] + S2.n[0] * so, (g0 - 0.5 + h) / 2, S2.m[1] + S2.n[1] * so, a1 - a0, h - g0 + 0.5, S2.w, ry, st); }
         [-1, 1].forEach((sd) => { const o = [S2.e[0] * sd * (S2.w / 2 + 0.05), S2.e[1] * sd * (S2.w / 2 + 0.05)];
             const lo = [b[0] + o[0], g0 + 0.95, b[1] + o[1]], hi = [S2.m[0] + o[0], S2.top + 0.95, S2.m[1] + o[1]], np = Math.ceil(S2.len / 1.8);
-            m.cyl(lo, hi, 0.035, 0.035, 5, mt); for (let t = 0; t <= np; t++) { const f = t / np, p = [mix(lo[0], hi[0], f), mix(lo[1], hi[1], f), mix(lo[2], hi[2], f)]; m.cyl([p[0], p[1] - 0.95, p[2]], p, 0.03, 0.03, 5, mt); } });
-        LIGHTS.push([b[0], g0 + 2.2, b[1], 0.8]); m.box(b[0] + S2.e[0] * 1.6, g0 + 1.1, b[1] + S2.e[1] * 1.6, 0.12, 2.2, 0.12, 0, mt); m.box(b[0] + S2.e[0] * 1.6, g0 + 2.3, b[1] + S2.e[1] * 1.6, 0.25, 0.25, 0.25, 0, [1, 0.86, 0.6], 1.4);
+            m.cyl(lo, hi, 0.035, 0.035, 5, mtl); for (let t = 0; t <= np; t++) { const f = t / np, p = [mix(lo[0], hi[0], f), mix(lo[1], hi[1], f), mix(lo[2], hi[2], f)]; m.cyl([p[0], p[1] - 0.95, p[2]], p, 0.03, 0.03, 5, mtl); } });
+        LIGHTS.push([b[0], g0 + 2.2, b[1], 0.8]); m.box(b[0] + S2.e[0] * 1.6, g0 + 1.1, b[1] + S2.e[1] * 1.6, 0.12, 2.2, 0.12, 0, mtl); m.box(b[0] + S2.e[0] * 1.6, g0 + 2.3, b[1] + S2.e[1] * 1.6, 0.25, 0.25, 0.25, 0, [1, 0.86, 0.6], 1.4);
     });
     // 手すり：a から c へ、2.5mごとの柱と上の横棒。階段の上がり口はあける
     const rail = (a, c, y) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]); let prev = null;
         for (let t = 0; t <= l + 0.01; t += Math.min(2.5, l / Math.max(1, Math.round(l / 2.5)))) { const x = a[0] + (c[0] - a[0]) * t / Math.max(l, 1e-6), z = a[1] + (c[1] - a[1]) * t / Math.max(l, 1e-6);
             if (NYC_STAIRS.some((S2) => Math.abs(S2.top - y) < 0.3 && Math.hypot(x - S2.m[0], z - S2.m[1]) < S2.w / 2 + 0.6)) { prev = null; continue; }
-            const p = [x, y, z]; m.cyl(p, [x, y + 1.0, z], 0.03, 0.03, 5, mt); if (prev) m.cyl([prev[0], y + 1.0, prev[2]], [x, y + 1.0, z], 0.03, 0.03, 4, mt); prev = p; } };
+            const p = [x, y, z]; m.cyl(p, [x, y + 1.0, z], 0.03, 0.03, 5, mtl); if (prev) m.cyl([prev[0], y + 1.0, prev[2]], [x, y + 1.0, z], 0.03, 0.03, 4, mtl); prev = p; } };
     { const R2 = NYC_ROOF; for (let k = 0; k < R2.length; k++) rail(R2[k], R2[(k + 1) % R2.length], NYC_ROOF_Y); } // もとの屋上のふち
     { // 砦の屋上のふち（外側と、中庭の側）：屋上の三角形のうち、1枚にしか使われていない辺
         const E = new Map(), key = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
@@ -1892,26 +2413,36 @@ function paint(m, c, a, b, la, lb, col) { // 中心 c、向き a（長さ la）�
     const p = (s, t) => [c[0] + a[0] * s * la / 2 + b[0] * t * lb / 2, 0.025, c[1] + a[1] * s * la / 2 + b[1] * t * lb / 2];
     const q = [p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)];
     const up = (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]) > 0;
-    if (up) m.quad(q[0], q[1], q[2], q[3], col, 0.04); else m.quad(q[0], q[3], q[2], q[1], col, 0.04);
+    if (up) m.quad(q[0], q[1], q[2], q[3], col); else m.quad(q[0], q[3], q[2], q[1], col);
 }
 // 横断歩道：中心 (cx, cz)、歩く向き w、渡る長さ len、縞の長さ sl
 function zebra(m, cx, cz, w, len, sl) {
-    const l = [-w[1], w[0]], col = [0.66, 0.66, 0.64];
+    const l = [-w[1], w[0]], col = mt([0.66, 0.66, 0.64], M_PAINT);
     for (let s = -len / 2 + 0.45; s <= len / 2 - 0.4; s += 0.9) paint(m, [cx + w[0] * s, cz + w[1] * s], w, l, 0.45, sl, col);
 }
 // 光る看板・画面の材料（画面は別のシェーダーで、ゆっくり動く色の模様にする）
 const SCREENS = [];
 function screenAt(c, y, r, w, h, seed) { SCREENS.push({ c, y, r, w, h, seed }); } // c：中心（x,z）、r：右向き（x,z）
 // 角を落とした多角形の建物（窓の明かりつき）。pts：足元の角（反時計回りでなくてよい）
+// 屋上の設備：階段室・空調の室外機・水槽・アンテナ（場所は建物ごとに決まる）
+function roofTop(m, pts, cx, cz, T) {
+    const R = rng(Math.floor(Math.abs(cx * 31.7 + cz * 57.3)) + 5), e = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]], ry = Math.atan2(e[1], e[0]);
+    let rr = 1e9; pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); rr = Math.min(rr, Math.abs((b[0] - a[0]) * (cz - a[1]) - (b[1] - a[1]) * (cx - a[0])) / l); });
+    const con = mt([0.34, 0.33, 0.32], M_STONE), met = mt([0.42, 0.43, 0.44], M_METAL), c = Math.cos(ry), s = Math.sin(ry), at = (u, v) => [cx + u * c - v * s, cz + u * s + v * c];
+    if (rr < 3) return;
+    const w = rr * (0.5 + R() * 0.35), d = rr * (0.4 + R() * 0.3), hh = 2.8 + R() * 1.8, q = at((R() - 0.5) * rr * 0.5, (R() - 0.5) * rr * 0.5);
+    m.box(q[0], T + hh / 2, q[1], w, hh, d, ry, con); m.box(q[0], T + hh + 0.1, q[1], w + 0.4, 0.2, d + 0.4, ry, con);
+    for (let k = 0, nn = Math.min(9, Math.floor(rr)); k < nn; k++) { const p = at((R() - 0.5) * rr * 1.5, (R() < 0.5 ? -1 : 1) * rr * (0.55 + R() * 0.2)); m.box(p[0], T + 0.75, p[1], 1.3 + R(), 1.3, 0.9, ry, met); }
+    if (R() < 0.45) { const p = at(rr * 0.55, -rr * 0.1); m.cyl([p[0], T + 1.4, p[1]], [p[0], T + 3.6, p[1]], 1.1, 1.1, 14, met, 0, true); [-0.7, 0.7].forEach((o) => [-0.7, 0.7].forEach((o2) => m.box(p[0] + o, T + 0.7, p[1] + o2, 0.12, 1.4, 0.12, 0, met))); }
+    if (R() < 0.6) { const p = at(-rr * 0.4, rr * 0.2); m.cyl([p[0], T, p[1]], [p[0], T + 5 + R() * 5, p[1]], 0.07, 0.03, 5, met); }
+}
 function extrude(m, pts, y0, h, wc) {
     const n = pts.length, cx = pts.reduce((a, p) => a + p[0], 0) / n, cz = pts.reduce((a, p) => a + p[1], 0) / n;
-    for (let k = 0; k < n; k++) {
-        const a = pts[k], b = pts[(k + 1) % n], A = [a[0], y0, a[1]], B = [b[0], y0, b[1]], C = [b[0], y0 + h, b[1]], D = [a[0], y0 + h, a[1]];
-        const nx = b[1] - a[1], nz = -(b[0] - a[0]), out = nx * ((a[0] + b[0]) / 2 - cx) + nz * ((a[1] + b[1]) / 2 - cz) > 0;
-        if (out) m.quad(A, D, C, B, wc, -1); else m.quad(A, B, C, D, wc, -1);
-    }
-    const top = pts.map((p) => [p[0], y0 + h, p[1]]), ct = [cx, y0 + h, cz];
-    for (let k = 0; k < n; k++) { const a = top[k], b = top[(k + 1) % n]; const up = (b[2] - ct[2]) * (a[0] - ct[0]) - (b[0] - ct[0]) * (a[2] - ct[2]) > 0; if (up) m.tri(ct, b, a, [0.06, 0.06, 0.07]); else m.tri(ct, a, b, [0.06, 0.06, 0.07]); }
+    const sd = bSeed(cx, cz), T = y0 + h, PAR = 1.1; // PAR：屋上のふちの立ち上がり
+    for (let k = 0; k < n; k++) m.wall(pts[k], pts[(k + 1) % n], y0, T + PAR, [cx, cz], wc, sd);
+    const top = pts.map((p) => [p[0], T, p[1]]), ct = [cx, T, cz];
+    for (let k = 0; k < n; k++) { const a = top[k], b = top[(k + 1) % n]; const up = (b[2] - ct[2]) * (a[0] - ct[0]) - (b[0] - ct[0]) * (a[2] - ct[2]) > 0; if (up) m.tri(ct, b, a, ROOF); else m.tri(ct, a, b, ROOF); }
+    roofTop(m, pts, cx, cz, T);
     hgPoly(pts, y0 + h);
 }
 // 1階のお店の明かり（足元の帯）
@@ -1919,8 +2450,10 @@ function shopBand(m, pts, col) {
     const n = pts.length, cx = pts.reduce((a, p) => a + p[0], 0) / n, cz = pts.reduce((a, p) => a + p[1], 0) / n;
     for (let k = 0; k < n; k++) {
         const a = pts[k], b = pts[(k + 1) % n], ox = (a[0] + b[0]) / 2 - cx, oz = (a[1] + b[1]) / 2 - cz, l = Math.hypot(ox, oz) || 1, e = 0.06;
-        const A = [a[0] + ox / l * e, 0.3, a[1] + oz / l * e], B = [b[0] + ox / l * e, 0.3, b[1] + oz / l * e];
-        m.quad(A, B, [B[0], 3.4, B[2]], [A[0], 3.4, A[2]], col, 0.3);
+        const w = Math.hypot(b[0] - a[0], b[1] - a[1]), nx0 = (b[1] - a[1]) / w, nz0 = -(b[0] - a[0]) / w, sg = nx0 * ox + nz0 * oz > 0 ? 1 : -1, nx = nx0 * sg, nz = nz0 * sg;
+        m.wall([a[0] + nx * e, a[1] + nz * e], [b[0] + nx * e, b[1] + nz * e], 0, 3.45, [cx, cz], col, M_STORE);
+        // 店先のひさし
+        m.box((a[0] + b[0]) / 2 + nx * 0.6, 3.58, (a[1] + b[1]) / 2 + nz * 0.6, w, 0.2, 1.2, Math.atan2(b[1] - a[1], b[0] - a[0]), mt([0.2, 0.2, 0.21], M_METAL));
     }
 }
 const rectPts = (x, z, w, d, ry) => { const c = Math.cos(ry), sn = Math.sin(ry); return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map((p) => [x + p[0] * c - p[1] * sn, z + p[0] * sn + p[1] * c]); };
@@ -1947,19 +2480,19 @@ function scrLandmarks(m) {
     const D2 = [[-52, -17], [-95, -17], [-95, -80], [-52, -80]];
     extrude(m, D2, 0, 46, W[3]); shopBand(m, D2, SHOP[0]);
     screenAt([-51.7, -26], 24, [0, 1], 16, 11, 5.9); // 東（広場）向き
-    m.box(-51.6, 26, -50, 0.4, 22, 3, 0, NEON[1], 0.9); // 縦長の看板
+    m.box(-51.6, 26, -50, 0.4, 22, 3, 0, NEON[1], M_SIGN); // 縦長の看板
     // 広場の東：細長いビルに縦長の看板と小さめの画面
     const E = [[52, -17], [90, -17], [90, -70], [52, -70]];
     extrude(m, E, 0, 58, W[1]); shopBand(m, E, SHOP[1]);
     screenAt([51.7, -30], 20, [0, -1], 12, 8, 7.7);
-    m.box(51.6, 38, -55, 0.4, 26, 3.2, 0, NEON[0], 0.9);
+    m.box(51.6, 38, -55, 0.4, 26, 3.2, 0, NEON[0], M_SIGN);
     // 駅舎（低く横長）と、その上を東西に通る高架の線路
     const S = [[-70, -82], [70, -82], [70, -104], [-70, -104]];
     extrude(m, S, 0, 13, W[3]); shopBand(m, S, SHOP[1]);
     m.box(0, 9, -81.9, 40, 1.2, 0.2, 0, [0.9, 0.95, 1], 0.8); // 駅の入口の上の明かり
-    for (let x = -900; x <= 900; x += 25) { if (Math.abs(x) > 72) { m.box(x, 7, -92, 1.6, 14, 1.6, 0, [0.24, 0.24, 0.26]); hgPoly(rectPts(x, -92, 1.6, 1.6, 0), 14); } }
-    m.box(0, 15, -92, 1800, 2, 11, 0, [0.2, 0.2, 0.22]);
-    m.box(0, 16.6, -86.7, 1800, 1.2, 0.3, 0, [0.3, 0.3, 0.32]); m.box(0, 16.6, -97.3, 1800, 1.2, 0.3, 0, [0.3, 0.3, 0.32]);
+    for (let x = -900; x <= 900; x += 25) { if (Math.abs(x) > 72) { m.box(x, 7, -92, 1.6, 14, 1.6, 0, mt([0.24, 0.24, 0.26], M_STONE)); hgPoly(rectPts(x, -92, 1.6, 1.6, 0), 14); } }
+    m.box(0, 15, -92, 1800, 2, 11, 0, mt([0.2, 0.2, 0.22], M_STONE));
+    m.box(0, 16.6, -86.7, 1800, 1.2, 0.3, 0, mt([0.3, 0.3, 0.32], M_STONE)); m.box(0, 16.6, -97.3, 1800, 1.2, 0.3, 0, mt([0.3, 0.3, 0.32], M_STONE));
 }
 function buildScramble(m) {
     SCREENS.length = 0; hgData.fill(0);
@@ -1969,7 +2502,7 @@ function buildScramble(m) {
     zebra(m, 0, 0, SCR_DIAG, 29, 4); zebra(m, 0, 0, [SCR_DIAG[0], -SCR_DIAG[1]], 29, 4);
     zebra(m, 17, 17, [SCR_DIAG[0], -SCR_DIAG[1]], 14, 4); zebra(m, 28, 0, [0, 1], 20, 4); zebra(m, -28, 0, [0, 1], 20, 4);
     // 車線のまん中の破線
-    const dash = (x0, z0, dx, dz, from, to) => { for (let t = from; t < to; t += 7) paint(m, [x0 + dx * t, z0 + dz * t], [dx, dz], [-dz, dx], 3, 0.15, [0.6, 0.6, 0.55]); };
+    const dash = (x0, z0, dx, dz, from, to) => { for (let t = from; t < to; t += 7) paint(m, [x0 + dx * t, z0 + dz * t], [dx, dz], [-dz, dx], 3, 0.15, mt([0.6, 0.6, 0.55], M_PAINT)); };
     dash(0, 0, -1, 0, 33, 400); dash(0, 0, 1, 0, 33, 400); dash(0, 0, 0, 1, 18, 400); dash(0, 0, SCR_DIAG[0], SCR_DIAG[1], 28, 400);
     scrLandmarks(m);
     // 街灯（歩道の外側。腕を車道へのばす）
@@ -1989,9 +2522,9 @@ function buildScramble(m) {
     });
     // 駅前広場：植え込みの木、ベンチ、低い灯り
     [[-30, -30], [32, -28], [-34, -62], [30, -64], [-16, -72], [16, -73], [-40, -46], [40, -44]].forEach((p) => {
-        roundTree(m, p[0], 0.3, p[1], 8 + R() * 3, true); m.cyl([p[0], 0, p[1]], [p[0], 0.5, p[1]], 1.8, 1.8, 10, [0.3, 0.29, 0.28], 0, true); colliders.push([p[0], p[1], 2.1]);
+        roundTree(m, p[0], 0.3, p[1], 8 + R() * 3, true); m.cyl([p[0], 0, p[1]], [p[0], 0.5, p[1]], 1.8, 1.8, 10, mt([0.3, 0.29, 0.28], M_STONE), 0, true); colliders.push([p[0], p[1], 2.1]);
     });
-    [[-20, -40, 0], [20, -40, 0], [-8, -28, 1.57], [8, -70, 1.57]].forEach((p) => { m.box(p[0], 0.45, p[1], 2.2, 0.08, 0.5, p[2], [0.3, 0.22, 0.15]); colliders.push([p[0], p[1], 1.1]); });
+    [[-20, -40, 0], [20, -40, 0], [-8, -28, 1.57], [8, -70, 1.57]].forEach((p) => { m.box(p[0], 0.45, p[1], 2.2, 0.08, 0.5, p[2], mt([0.3, 0.22, 0.15], M_WOOD)); colliders.push([p[0], p[1], 1.1]); });
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, x = Math.cos(a) * 20, z = -48 + Math.sin(a) * 20; if (Math.abs(x) < 5 && z > -55) continue; m.cyl([x, 0, z], [x, 3.2, z], 0.06, 0.05, 6, [0.2, 0.21, 0.23]); m.box(x, 3.3, z, 0.3, 0.3, 0.3, 0, [1, 0.88, 0.66], 1.4); LIGHTS.push([x, 3.2, z, 1.0]); colliders.push([x, z, 0.15]); }
     // 交差点の近くの街：通りに面したビル（窓・1階のお店の明かり・ときどき縦長の看板や画面）
     for (let gx = -400; gx <= 400; gx += 24) for (let gz = -400; gz <= 400; gz += 24) {
@@ -2009,7 +2542,7 @@ function buildScramble(m) {
             const tx = -x / Rr, tz = -z / Rr; let best = 0, bk = 0;
             for (let k = 0; k < 4; k++) { const a = pts[k], b = pts[(k + 1) % 4], nx = (a[0] + b[0]) / 2 - x, nz = (a[1] + b[1]) / 2 - z, dd = (nx * tx + nz * tz) / (Math.hypot(nx, nz) || 1); if (dd > best) { best = dd; bk = k; } }
             const a = pts[bk], b = pts[(bk + 1) % 4], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, ox = mx - x, oz = mz - z, ol = Math.hypot(ox, oz), ux = (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]), uz = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
-            if (R() < 0.6 || h < 22) { const sh = Math.min(h - 6, 6 + R() * 10), sx = mx + ux * (R() - 0.5) * w * 0.6 + ox / ol * 0.4, sz = mz + uz * (R() - 0.5) * w * 0.6 + oz / ol * 0.4; m.box(sx, 4.5 + sh / 2, sz, 1.0, sh, 0.35, Math.atan2(uz, ux) + Math.PI / 2, NEON[Math.floor(R() * NEON.length)], 0.85); }
+            if (R() < 0.6 || h < 22) { const sh = Math.min(h - 6, 6 + R() * 10), sx = mx + ux * (R() - 0.5) * w * 0.6 + ox / ol * 0.4, sz = mz + uz * (R() - 0.5) * w * 0.6 + oz / ol * 0.4; m.box(sx, 4.5 + sh / 2, sz, 1.0, sh, 0.35, Math.atan2(uz, ux) + Math.PI / 2, NEON[Math.floor(R() * NEON.length)], M_SIGN); }
             else screenAt([mx + ox / ol * 0.25, mz + oz / ol * 0.25], Math.min(h - 6, 10 + R() * 12), [ux, uz], Math.min(w * 0.7, 9), 5 + R() * 2, R() * 20);
         }
     }
@@ -2018,7 +2551,7 @@ function buildScramble(m) {
 /* ---------------- 海辺：ヤシの木・丸い葉の木・街の遊歩道と噴水・浜の低い茂み ---------------- */
 // ヤシの木：ゆるく曲がった幹と、弧を描いて垂れる葉（小葉が羽のように並ぶ）
 function palm(m, x, z, h, lean, la, R) {
-    const y0 = H(x, z) - 0.25, dx = Math.cos(la), dz = Math.sin(la), tA = [0.23, 0.19, 0.15], tB = [0.17, 0.14, 0.11];
+    const y0 = H(x, z) - 0.25, dx = Math.cos(la), dz = Math.sin(la), tA = mt([0.25, 0.21, 0.17], M_BARK), tB = mt([0.2, 0.165, 0.13], M_BARK);
     const at = (t) => [x + dx * lean * h * t * t, y0 + h * t, z + dz * lean * h * t * t];
     for (let i = 0; i < 7; i++) m.cyl(at(i / 7), at((i + 1) / 7), 0.21 - 0.07 * i / 7, 0.21 - 0.07 * (i + 1) / 7, 7, i % 2 ? tA : tB);
     const top = at(1), lA = [0.07, 0.12, 0.055], lB = [0.09, 0.15, 0.06], nF = 9 + Math.floor(R() * 4), ph = R() * 6.28, sc = 0.8 + h / 40;
@@ -2039,10 +2572,10 @@ function palm(m, x, z, h, lean, la, R) {
 }
 // 丸い葉の木（遠くの林・公園の木）：幹と、上下2段の円すいでふくらんだ樹冠
 function roundTree(m, x, y, z, h, near) {
-    m.cyl([x, y, z], [x, y + h * 0.55, z], h * 0.035, h * 0.025, 6, [0.16, 0.12, 0.1]);
+    m.cyl([x, y, z], [x, y + h * 0.55, z], h * 0.035, h * 0.025, 6, mt([0.16, 0.12, 0.1], M_BARK));
     const r = h * 0.3, seed = Math.floor(Math.abs(x * 7.3 + z * 13.1)) + 11;
-    if (!near) { blob(m, x, y + h * 0.68, z, r * 1.15, 0.7, seed, [0.035, 0.055, 0.04]); return; }
-    const R = rng(seed), cl = [0.045, 0.075, 0.045];
+    if (!near) { blob(m, x, y + h * 0.68, z, r * 1.15, 0.7, seed, mt([0.045, 0.07, 0.05], M_LEAF)); return; }
+    const R = rng(seed), cl = mt([0.07, 0.11, 0.06], M_LEAF);
     for (let k = 0; k < 3; k++) { const a = R() * 6.28, o = r * (k ? 0.55 : 0); m.rock(x + Math.cos(a) * o, y + h * (0.66 + R() * 0.12), z + Math.sin(a) * o, r * (k ? 0.85 : 1.1), 0.62, seed + k, cl); }
 }
 // 軽い塊（八面体を1回だけ細かくして、少しゆがめたもの：32枚）
@@ -2083,7 +2616,7 @@ function buildSeaside(m) {
             const x = (R() - 0.5) * 300, z = -20 + R() * 100, wd = waterD(x, z);
             if (!free(x, z, 0.5) || wd > -4 || Math.hypot(x, z) > MASKR - 6) continue;
             const r = 0.35 + R() * 0.6, g = 0.1 + R() * 0.05;
-            m.rock(x, H(x, z) - r * 0.2, z, r, 0.55, 600 + i, [g * 0.9, g * 1.1, g * 0.85]);
+            m.rock(x, H(x, z) - r * 0.2, z, r, 0.55, 600 + i, mt([g * 0.9, g * 1.1, g * 0.85], M_LEAF));
         }
     }
     if (BIOME === 'city') {
@@ -2112,7 +2645,7 @@ function buildSeaside(m) {
             }
         }
         // 噴水：丸い池（縁石）、2段の水盤、池の底からの灯り
-        const fx = FOUNT.x, fz = FOUNT.z, fy = H(fx, fz), st = [0.5, 0.5, 0.48], st2 = [0.42, 0.42, 0.41], N = 36;
+        const fx = FOUNT.x, fz = FOUNT.z, fy = H(fx, fz), st = mt([0.5, 0.5, 0.48], M_STONE), st2 = mt([0.42, 0.42, 0.41], M_STONE), N = 36;
         m.cyl([fx, fy - 0.3, fz], [fx, fy + 0.55, fz], FOUNT.r, FOUNT.r, N, st);
         m.cyl([fx, fy + 0.55, fz], [fx, fy - 0.3, fz], FOUNT.r - 0.3, FOUNT.r - 0.3, N, st2);
         for (let k = 0; k < N; k++) {
@@ -2237,23 +2770,23 @@ const WINC = [[1, 0.8, 0.52], [0.96, 0.92, 0.82], [0.76, 0.87, 1], [1, 0.86, 0.6
 const CROWN = [[0.55, 0.85, 1], [1, 0.75, 0.45], [0.8, 0.72, 1], [0.6, 1, 0.85]];
 // ビル：窓の明かりは地形のシェーダーで描く（色＝窓の明かりの色、光の強さ −1 の面）
 function tower(m, x, z, w, dd, h, ry, R, PT) {
-    const y0 = H(x, z) - 1.5, wc = WINC[Math.floor(R() * WINC.length)], roof = [0.05, 0.05, 0.06], t = R();
+    const y0 = H(x, z) - 1.5, wc = WINC[Math.floor(R() * WINC.length)], roof = ROOF, sd = bSeed(x, z), t = R();
     let top = y0 + h;
-    if (t < 0.32) m.box(x, y0 + h / 2, z, w, h, dd, ry, wc, -1);
+    if (t < 0.32) { m.box(x, y0 + h / 2, z, w, h, dd, ry, wc, sd); m.box(x, top + 1.8, z, w * 0.45, 3.6, dd * 0.4, ry, mt([0.3, 0.3, 0.31], M_STONE)); }
     else if (t < 0.55) { // 段々に細くなる
         const h1 = h * 0.58, h2 = h * 0.27, h3 = h * 0.15;
-        m.box(x, y0 + h1 / 2, z, w, h1, dd, ry, wc, -1);
-        m.box(x, y0 + h1 + h2 / 2, z, w * 0.78, h2, dd * 0.78, ry, wc, -1);
-        m.box(x, y0 + h1 + h2 + h3 / 2, z, w * 0.55, h3, dd * 0.55, ry, wc, -1);
+        m.box(x, y0 + h1 / 2, z, w, h1, dd, ry, wc, sd);
+        m.box(x, y0 + h1 + h2 / 2, z, w * 0.78, h2, dd * 0.78, ry, wc, sd);
+        m.box(x, y0 + h1 + h2 + h3 / 2, z, w * 0.55, h3, dd * 0.55, ry, wc, sd);
     } else if (t < 0.78) { // 角の多い丸い塔（上が少し細い）。半分は光る冠をのせる
         const n = 10 + Math.floor(R() * 5), r0 = w * 0.55, r1 = r0 * (0.8 + R() * 0.2);
         const ring = (y, r) => { const a = []; for (let k = 0; k < n; k++) { const an = k / n * Math.PI * 2 + ry; a.push([x + Math.cos(an) * r, y, z + Math.sin(an) * r]); } return a; };
         const A = ring(y0, r0), B = ring(top, r1);
-        for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; m.quad(A[k2], A[k], B[k], B[k2], wc, -1); }
+        for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; const L0 = 2 * Math.PI * r0, u0 = k / n * L0, u1 = (k + 1) / n * L0, a0 = (k + 0.5) / n * Math.PI * 2 + ry, nn = [Math.cos(a0), 0, Math.sin(a0)], q = m.v(A[k], nn, wc, sd, [u0, L0, 0, h]); m.v(A[k2], nn, wc, sd, [u1, L0, 0, h]); m.v(B[k2], nn, wc, sd, [u1, L0, h, h]); m.v(B[k], nn, wc, sd, [u0, L0, h, h]); m.i.push(q, q + 1, q + 2, q, q + 2, q + 3); }
         for (let k = 1; k < n - 1; k++) m.tri(B[0], B[k + 1], B[k], roof);
         if (R() < 0.5) { const C = ring(top + 5, r1 * 0.88), cc = CROWN[Math.floor(R() * CROWN.length)]; for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; m.quad(B[k2], B[k], C[k], C[k2], cc, 0.9); } top += 5; }
     } else { // 四角い塔に、光る冠か細い尖塔
-        m.box(x, y0 + h / 2, z, w, h, dd, ry, wc, -1);
+        m.box(x, y0 + h / 2, z, w, h, dd, ry, wc, sd);
         if (R() < 0.55) { m.box(x, top + 3.5, z, w * 0.82, 7, dd * 0.82, ry, CROWN[Math.floor(R() * CROWN.length)], 0.9); top += 7; }
         else { m.cyl([x, top, z], [x, top + h * 0.14, z], 0.9, 0.15, 5, [0.3, 0.3, 0.32]); top += h * 0.14; }
     }
@@ -2269,7 +2802,7 @@ function farPatch(m, az, dist, U, V0, V1, du, dv, hf, colf) {
         const u = -U + i * du, v = V0 + j * dv, h = hf(u, v), q = P(u, v), e = 8;
         const hx = hf(u + e, v) - hf(u - e, v), hv = hf(u, v + e) - hf(u, v - e);
         const gx = (hx * Rv[0] + hv * s) / (2 * e), gz = (hx * Rv[1] + hv * c) / (2 * e); // 世界の x・z 方向の傾き
-        m.v([q[0], h, q[1]], norm3([-gx, 1, -gz]), colf(u, v, h), 0);
+        m.v([q[0], h, q[1]], norm3([-gx, 1, -gz]), mt(colf(u, v, h), M_CLIFF), 0);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, d = a + nu + 1, e2 = d + 1; m.i.push(a, d, b, b, d, e2); }
     return P;
@@ -2413,16 +2946,38 @@ function libStatue(PT, cx, cz, base, fw, rt) {
     PT.push([tp[0], tp[1] - 1, tp[2], 1, 0.82, 0.45, 3.4, 0, 0.5]); // たいまつの灯り
     PT.push([cx, base - 8, cz, 0.7, 0.85, 0.8, 2.4, 0, 0.3]);         // 足元の投光
 }
+const FORT = mt([0.42, 0.36, 0.3], M_MASON), SEAW = mt([0.3, 0.29, 0.27], M_MASON);
+// 街のデータの壁の三角形を、建物（頂点でつながったかたまり）と平らな面ごとにまとめ、面の幅・足元・高さを調べる（窓を壁の幅に合わせて並べるため）
+function nycWalls(P, I, C) {
+    const id = new Map(), par = [], find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    const vid = new Int32Array(P.length / 3); for (let i = 0; i < vid.length; i++) { const k = P[i * 3].toFixed(1) + ',' + P[i * 3 + 1].toFixed(1) + ',' + P[i * 3 + 2].toFixed(1); let q = id.get(k); if (q === undefined) { q = par.length; par.push(q); id.set(k, q); } vid[i] = q; }
+    for (let t = 0; t < C.length; t++) if (C[t] === 1 || C[t] === 2) { const a = find(vid[I[t * 3]]); par[find(vid[I[t * 3 + 1]])] = a; par[find(vid[I[t * 3 + 2]])] = a; }
+    const G = new Map(), out = new Array(C.length);
+    for (let t = 0; t < C.length; t++) {
+        if (C[t] !== 2) continue;
+        const v = [0, 1, 2].map((k) => { const o = I[t * 3 + k] * 3; return [P[o], P[o + 1], P[o + 2]]; });
+        const n = norm3(cross3([v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]], [v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2]])), l = Math.hypot(n[0], n[2]); if (l < 0.5) continue;
+        const root = find(vid[I[t * 3]]), nx = n[0] / l, nz = n[2] / l, d = v[0][0] * nx + v[0][2] * nz, key = root + ':' + Math.round(Math.atan2(nz, nx) * 40) + ':' + Math.round(d);
+        let g = G.get(key); if (!g) { const h = Math.abs(Math.sin(root * 12.9898) * 43758.5453) % 1; g = { t: [-nz, nx], u0: 1e9, u1: -1e9, y0: 1e9, y1: -1e9, h, w: 1 }; G.set(key, g); }
+        v.forEach((p) => { const u = p[0] * g.t[0] + p[2] * g.t[1]; g.u0 = Math.min(g.u0, u); g.u1 = Math.max(g.u1, u); g.y0 = Math.min(g.y0, p[1]); g.y1 = Math.max(g.y1, p[1]); g.w = Math.max(0.5, g.u1 - g.u0); });
+        out[t] = g;
+    }
+    return out;
+}
 function buildNycFar(m, PT, light, R) {
     // 模型のビル（屋上・壁）と護岸。低い建物（砦の跡など）は窓なしの石の色
     const P = NYC.P, I = NYC.I, C = NYC.C, v = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]];
+    const WU = nycWalls(P, I, C);
     for (let t = 0; t < C.length; t++) {
         const a = v(I[t * 3]), b = v(I[t * 3 + 1]), c = v(I[t * 3 + 2]), cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3, top = Math.max(a[1], b[1], c[1]);
-        if (C[t] === 1) { m.tri(a, b, c, [0.06, 0.06, 0.065]); hgPoly([[a[0], a[2]], [b[0], b[2]], [c[0], c[2]]], top); }
+        if (C[t] === 1) { m.tri(a, b, c, ROOF); hgPoly([[a[0], a[2]], [b[0], b[2]], [c[0], c[2]]], top); }
         else if (C[t] === 2) {
-            const low = top - nycG(cx, cz) < 13, h = Math.abs(Math.sin(Math.floor(cx / 40) * 12.9898 + Math.floor(cz / 40) * 78.233) * 43758.5453) % 1;
-            if (low) m.tri(a, b, c, [0.42, 0.38, 0.32]); else m.tri(a, b, c, WINC[Math.floor(h * WINC.length)], -1);
-        } else m.tri(a, b, c, [0.3, 0.29, 0.27]);
+            const low = top - nycG(cx, cz) < 13, W = WU[t], h = W ? W.h : 0;
+            if (low || !W) m.tri(a, b, c, FORT); else {
+                const n = norm3(cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])), wc = WINC[Math.floor(h * WINC.length)], e = -1 - Math.floor(((h * 7.31) % 1) * 194) / 200, q = m.p.length / 3;
+                [a, b, c].forEach((p) => m.v(p, n, wc, e, [p[0] * W.t[0] + p[2] * W.t[1] - W.u0, W.w, p[1] - W.y0, W.y1 - W.y0])); m.i.push(q, q + 1, q + 2);
+            }
+        } else m.tri(a, b, c, SEAW);
         if (C[t] === 1 && top - nycG(cx, cz) > 14 && R() < 0.5) ctAdd(cx, cz, 6, WINC[1], Math.min(2, (top - nycG(cx, cz)) / 90) * 0.5);
     }
     // 街灯（歩道の上の光の点）
@@ -2609,20 +3164,30 @@ buildFarAll();
 /* ---------------- 草（カメラのまわりに敷きつめて、歩くと位置が回り込む） ---------------- */
 const GS = MOBILE ? 44 : 58, GSP = MOBILE ? 0.6 : 0.47;
 const grass = (function () {
-    const pos = [], tip = [], flw = [], R = rng(9);
+    const pos = [], tip = [], flw = [], idx = [], R = rng(9);
     for (let b = 0; b < 4; b++) {
         const a = R() * 6.28, h = 0.55 + R() * 0.45, w = 0.022 + R() * 0.012, lean = 0.06 + R() * 0.18, ox = (R() - 0.5) * 0.22, oz = (R() - 0.5) * 0.22;
         const dx = Math.cos(a), dz = Math.sin(a), px = -dz * w, pz = dx * w;
         const B1 = [ox - px, 0, oz - pz], B2 = [ox + px, 0, oz + pz], M1 = [ox - px * 0.7 + dx * lean * 0.35, h * 0.55, oz - pz * 0.7 + dz * lean * 0.35],
             M2 = [ox + px * 0.7 + dx * lean * 0.35, h * 0.55, oz + pz * 0.7 + dz * lean * 0.35], T = [ox + dx * lean, h, oz + dz * lean];
-        [[B1, 0], [B2, 0], [M1, 0.55], [B2, 0], [M2, 0.55], [M1, 0.55], [M1, 0.55], [M2, 0.55], [T, 1]].forEach((v) => { pos.push(v[0][0], v[0][1], v[0][2]); tip.push(v[1]); flw.push(0); });
+        const q = tip.length; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4);
+        [[B1, 0], [B2, 0], [M1, 0.55], [M2, 0.55], [T, 1]].forEach((v) => { pos.push(v[0][0], v[0][1], v[0][2]); tip.push(v[1]); flw.push(0); });
     }
     const n = Math.floor(GS / GSP), inst = new Float32Array(n * n * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; inst[o] = (i + R()) * GSP; inst[o + 1] = (j + R()) * GSP; inst[o + 2] = R(); inst[o + 3] = R(); }
-    const vao = makeVAO([{ loc: 0, data: new Float32Array(pos), size: 3 }, { loc: 1, data: new Float32Array(tip), size: 1 }, { loc: 2, data: new Float32Array(flw), size: 1 }, { loc: 3, data: inst, size: 4, div: 1 }]);
-    return { vao, verts: pos.length / 3, count: n * n };
+    // GT×GT の区画に分けて並べ替える（区画の中の順番はばらばらにして、少なく描いても偏らないように）
+    const GT = 12, W = GS / GT, cell = Array.from({ length: GT * GT }, () => []), srt = new Float32Array(inst.length), tiles = []; let o = 0;
+    for (let k = 0; k < n * n; k++) { const f = (v) => Math.floor((v % GS) / W) % GT; cell[f(inst[k * 4 + 1]) * GT + f(inst[k * 4])].push(k); }
+    cell.forEach((c, ci) => {
+        for (let k = c.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)), t = c[k]; c[k] = c[j]; c[j] = t; }
+        tiles.push({ x: (ci % GT + 0.5) * W, z: (Math.floor(ci / GT) + 0.5) * W, off: o * 16, n: c.length });
+        c.forEach((k) => { srt.set(inst.subarray(k * 4, k * 4 + 4), o * 4); o++; });
+    });
+    const vao = makeVAO([{ loc: 0, data: new Float32Array(pos), size: 3 }, { loc: 1, data: new Float32Array(tip), size: 1 }, { loc: 2, data: new Float32Array(flw), size: 1 }, { loc: 3, data: srt, size: 4, div: 1 }], new Uint16Array(idx));
+    return { vao, idx: idx.length, tiles, W, n: n * n };
 })();
 const progGrass = program(`#version 300 es
+#define NO_SH
 precision highp float;
 layout(location=0) in vec3 aP;layout(location=1) in float aT;layout(location=2) in float aF;layout(location=3) in vec4 aI;
 uniform mat4 uVP;uniform vec3 uPly;uniform float uS,uT,uWind,uMaskR;uniform sampler2D uMask;
@@ -2636,6 +3201,7 @@ void main(){
   float hg=(.42+aI.z*.6)*smoothstep(.17,.5,m.r)*(1.-m.g)*(1.-smoothstep(uS*.3,uS*.47,dist))*mix(.55,1.,inside);
   float isF=aF*step(aI.w,.02+m.b*.22);
   if(aF>.5&&isF<.5)hg=0.;
+  if(hg<.03){gl_Position=vec4(2.,2.,2.,1.);vC=vec3(0.);return;} // 生えていない所は、ここで終わり
   float rot=aI.w*61.;float c=cos(rot),s=sin(rot);
   vec3 lp=vec3(aP.x*c-aP.z*s,aP.y*hg,aP.x*s+aP.z*c);
   float ph=wp.x*.31+wp.y*.23;
@@ -2645,7 +3211,7 @@ void main(){
   lp.xz+=dp/dd*pk;lp.y-=pk*.35;
   vec3 W=vec3(wp.x,hgt(wp.x,wp.y)-.03,wp.y)+lp;
   gl_Position=uVP*vec4(W,1.);
-  vec3 base=mix(vec3(.13,.19,.11),vec3(.24,.32,.16),aI.z);
+  vec3 base=mix(vec3(.12,.16,.08),vec3(.23,.27,.125),aI.z);base=mix(base,vec3(.33,.28,.15),step(.86,fract(aI.w*13.))*.7);
   vec3 alb=mix(base*.4,base*1.3,aT);
   if(isF>.5)alb=mix(vec3(.62,.64,.74),vec3(.56,.5,.74),step(.5,fract(aI.z*7.)));
   vec3 n=normalize(vec3(lp.x*.5,1.,lp.z*.5));
@@ -2903,9 +3469,10 @@ function computeWarp(W, Hh) {
 const MSAA = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0), MAXTEX = gl.getParameter(gl.MAX_TEXTURE_SIZE);
 const RT = { w: 0, h: 0, tex: null, fb: null, msfb: null, msC: null, msD: null, dep: null };
 function ensureRT(w, h) {
-    w = Math.min(w, MAXTEX); h = Math.min(h, MAXTEX);
-    if (RT.w === w && RT.h === h) return;
-    RT.w = w; RT.h = h;
+    const smp = Math.min(Q_LV[Q.lv].s, MSAA), k = Math.min(1, Math.sqrt(Q_LV[Q.lv].px / (w * h)), MAXTEX / w, MAXTEX / h);
+    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    if (RT.w === w && RT.h === h && RT.s === smp) return;
+    RT.w = w; RT.h = h; RT.s = smp;
     [RT.tex].forEach((t) => t && gl.deleteTexture(t));
     [RT.msC, RT.msD, RT.dep].forEach((r) => r && gl.deleteRenderbuffer(r));
     [RT.fb, RT.msfb].forEach((f) => f && gl.deleteFramebuffer(f));
@@ -2916,7 +3483,7 @@ function ensureRT(w, h) {
     RT.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT.tex, 0);
     // 線や草のふちがギザギザにならないよう、できればマルチサンプルで描いてから写す
-    const samples = w * h > 6e6 ? Math.min(2, MSAA) : MSAA;
+    const samples = smp;
     if (samples > 0) {
         RT.msfb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.msfb);
         RT.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
@@ -2934,6 +3501,7 @@ const progWarp = program(`#version 300 es
 precision highp float;layout(location=0) in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,0.,1.);}`, `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform sampler2D uTex;uniform vec2 uM,uS;uniform float uD;
 void main(){
+  if(uD<0.){o=texture(uTex,vP*.5+.5);return;} // 補正なし
   float X=vP.x*uM.x,Y=vP.y*uM.y,d=uD;
   float k=X*X/((d+1.)*(d+1.));
   float c=max(.15,(-k*d+sqrt(max(0.,k*k*d*d-(k+1.)*(k*d*d-1.))))/(k+1.));
@@ -3222,7 +3790,6 @@ function drawAvatar() {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.depthMask(false);
     gl.bindVertexArray(B.face.vao.v); gl.drawElements(gl.TRIANGLES, B.face.n, gl.UNSIGNED_INT, 0);
     gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND);
-    gl.useProgram(progLit.p);
 }
 function updateCamera(W, Hh) {
     const y = P.yaw * DEG, p = P.pitch * DEG;
@@ -3769,6 +4336,7 @@ function syncUI() {
     $('sWarp').value = String(cfg.warp); $('sMoon').value = cfg.moon; $('vMoon').textContent = cfg.moon === 1 ? '実際の大きさ' : cfg.moon.toFixed(1) + '倍';
     $('sSpeed').value = String(speed);
     document.querySelectorAll('#warpSeg [data-w]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.w === cfg.warp ? 'true' : 'false'));
+    document.querySelectorAll('#qSeg [data-q]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.q === Q.mode ? 'true' : 'false')); $('gpuName').textContent = '描画に使っているGPU：' + (Q.gpu || '不明') + (Q.soft ? '（GPUなし）' : '');
     document.querySelectorAll('#avSeg [data-av]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.av === cfg.avatar ? 'true' : 'false'));
     document.querySelectorAll('#panel input[type=range]').forEach((r) => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'));
 }
@@ -4033,6 +4601,7 @@ $('bNorth').addEventListener('click', () => {
     if (SP()) { P.tpitch = 89.5; toast('天の北極（北極星のあたり）を向きました', 1600); return; }
     P.tyaw = Math.round(P.tyaw / 360) * 360; stopTrackIf(); followObj = null; toast('北を向きました', 1400);
 });
+document.querySelectorAll('#qSeg [data-q]').forEach((b) => b.addEventListener('click', () => { Q.mode = b.dataset.q; if (Q.mode === 'auto') { Q.cap = 8; Q.caps = {}; Q.capT = 0; } saveQ(); syncUI(); })); // 「リアル」を選び直すと、もう一度上の段階も試す
 document.querySelectorAll('#warpSeg [data-w]').forEach((b) => b.addEventListener('click', () => { $('sWarp').value = b.dataset.w; $('sWarp').dispatchEvent(new Event('change')); }));
 document.querySelectorAll('#avSeg [data-av]').forEach((b) => b.addEventListener('click', () => setCfg('avatar', b.dataset.av)));
 
@@ -5535,7 +6104,7 @@ function applyBiome() {
     TEL.x = DECK.x + 0.2 * Math.cos(DECK.rot) + 2.2 * Math.sin(DECK.rot); TEL.z = DECK.z + 0.2 * Math.sin(DECK.rot) - 2.2 * Math.cos(DECK.rot); GAZ.y = H(GAZ.x, GAZ.z) + 0.3;
     colliders.length = 0; LIGHTS.length = 0;
     delVAO(terrain.vao); delVAO(objects.vao);
-    terrain = buildTerrain(); objects = buildObjects(); buildFarAll(); maskGrass();
+    terrain = buildTerrain(); objects = buildObjects(); buildFarAll(); maskGrass(); SH.dirty = true;
     if (SEASIDE() && waterD(P.x, P.z) > (BIOME === 'city' ? -2.5 : -1)) { P.x = START[0]; P.z = START[1]; P.vx = P.vz = 0; } // 海の上になったら、歩き始めの場所へ
     if (SCR()) { P.x = SCR_START[0]; P.z = SCR_START[1]; P.vx = P.vz = 0; } // 渋谷は駅前広場のはしから
     else if (NYCB()) { P.x = NYC_START[0]; P.z = NYC_START[1]; P.vx = P.vz = 0; P.tyaw = 215; } // ニューヨークは公園の南の海辺から、南西の海を見る
@@ -5724,15 +6293,46 @@ function placeMists() {
 placeMists();
 
 /* ---------------- 毎フレーム ---------------- */
-let perfT = 0, perfN = 0, perfSum = 0;
+// 画質の自動調整：GPU が1枚を描く時間（測れるとき）と、画面の更新の間隔から決める
+const GT_EXT = gl.getExtension('EXT_disjoint_timer_query_webgl2'), qt = { q: null, on: false, wait: false, sum: 0, n: 0, dt: 0, dn: 0, cool: 1.5, slow: 0, hang: 0, try: 0 };
+const qtReset = () => { qt.sum = qt.n = qt.dt = qt.dn = 0; };
+function gpuBegin() {
+    if (!GT_EXT) return;
+    if (qt.wait) {
+        if (!gl.getQueryParameter(qt.q, gl.QUERY_RESULT_AVAILABLE)) return;
+        if (!gl.getParameter(GT_EXT.GPU_DISJOINT_EXT)) { qt.sum += gl.getQueryParameter(qt.q, gl.QUERY_RESULT) / 1e6; qt.n++; }
+        qt.wait = false;
+    }
+    if (!qt.q) qt.q = gl.createQuery();
+    gl.beginQuery(GT_EXT.TIME_ELAPSED_EXT, qt.q); qt.on = true;
+}
+function gpuEnd() { if (qt.on) { gl.endQuery(GT_EXT.TIME_ELAPSED_EXT); qt.on = false; qt.wait = true; } }
+const qMax = () => Q.soft ? 1 : Q.mode === 'light' ? Q_BASE : Math.min(Q.cap, GT_EXT ? 8 : 6, Q.lost ? 5 : 8, Q.caps[Q.key] === undefined ? 8 : Q.caps[Q.key]);
+function setQ(lv) {
+    qtReset(); qt.cool = 1.2; qt.slow = qt.hang = 0; if (lv === Q.lv) return;
+    if (lv < Q.lv) { if (Q.lv >= Q_REAL) { lv = Math.min(lv, qLower(Q.lv)); Q.caps[Q.key] = lv; Q.capT = Date.now(); } else Q.cap = lv; Q.tr = 0; } else Q.tr = lv >= Q_REAL ? lv : 0; // 一度下げたら、その日はその上へ戻さない
+    qt.try = 4; Q.lv = lv; saveQ();
+}
+document.addEventListener('visibilitychange', () => { qt.cool = 1.2; qtReset(); });
+function tuneQ(dt) {
+    if (document.hidden) { qtReset(); return; }
+    if (Q.key !== BKEY) { Q.key = BKEY; Q.tr = 0; if (Q.lv > Q_BASE) Q.lv = Q_BASE; qt.cool = 1; qtReset(); saveQ(); } // 観測地が変わったら、また軽い描き方から始める
+    if (Q.lv > qMax()) { Q.lv = qMax(); Q.tr = 0; qt.cool = 1; qtReset(); }
+    if (Q.tr && (qt.try -= Math.min(dt, 0.25)) <= 0) { Q.tr = 0; saveQ(); } // しばらく問題なく描けた
+    if (Q.lv >= Q_REAL && dt > 0.5 && qt.cool < 0.8 && ++qt.hang >= 2) { qt.hang = 0; setQ(Q_BASE); return; } // 1枚に0.5秒以上かかることが続いたら、すぐに戻す
+    if (qt.cool > 0) { qt.cool -= Math.min(dt, 0.4); qtReset(); return; }
+    qt.slow = dt > 0.2 ? qt.slow + 1 : 0; if (qt.slow >= 3 && Q.lv > 0) { setQ(Q.lv > Q_BASE ? Q_BASE : 0); return; } // とても重いときは、すぐに軽い描き方へ
+    qt.dt += dt; qt.dn++; if (qt.dn < 45 && qt.dt < 1.2) return;
+    const f = qt.dt / qt.dn, g = qt.n > 4 ? qt.sum / qt.n : -1, gpuOk = g > 0 && g < 8; // gpuOk：GPU には余裕がある（遅いのは別の理由）
+    if (Q.lv > 0 && (g > 13 || (f > 1 / 38 && !gpuOk))) setQ(Q.lv - 1);
+    else if (Q.lv < qMax() && f < 1 / 50 && (g < 0 || g < (Q.lv < Q_BASE ? 8 : Q.lv === Q_REAL + 1 ? 8.5 : 5.5))) { if (Q.lv + 1 < Q_REAL || litReady()) setQ(Q.lv + 1); else qt.cool = 0.1; }
+    else qtReset();
+}
 let last = performance.now(), T = 0, hudT = 0, lightT = 0, labelCache = [], labelT = 0, stepPrev = 0, seasonT = 1;
 function frame(now) {
     const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; T += dt;
-    // 歩き出してから数秒の平均で重さを見て、重ければ描画の解像度を下げる
-    if (started && DPR > 1 && perfT < 12) {
-        perfT += rawDt; if (perfT > 2) { perfSum += rawDt; perfN++; }
-        if (perfN >= 90) { if (perfSum / perfN > 1 / 40) { DPR = Math.max(1, DPR * 0.7); resize(); } perfN = 0; perfSum = 0; }
-    }
+    if (glLost || gl.isContextLost()) return;
+    tuneQ(rawDt); gpuBegin();
     // 時刻
     if (live) simMs = Date.now(); else simMs += dt * 1000 * speed;
     updateSky(); updateLighting(); updatePlanets(); teleFrame(); updatePenguins(dt); updateBears(dt);
@@ -5791,7 +6391,7 @@ function frame(now) {
         ensureRT(Math.round(cv.width * sx), Math.round(cv.height * sy));
         WARP.tw = RT.w; WARP.th = RT.h;
         WARP.pxs = (RT.w / (2 * WARP.tx)) / (cv.width / (2 * WARP.Xm)); // 中心で、画面1画素が描く画像の何画素か
-    } else { WARP.tw = cv.width; WARP.th = cv.height; WARP.pxs = 1; }
+    } else { ensureRT(cv.width, cv.height); WARP.tw = RT.w; WARP.th = RT.h; WARP.pxs = RT.w / cv.width; }
     updateCamera(cv.width, cv.height);
     if (AU) { // 環境音（風・ざわめき）は、北極・南極（昭和基地を含む）だけ。観測地を変えたときは、ふっと消える／入るようにする
         ambK += ((POLAR() ? 1 : 0) - ambK) * Math.min(1, dt * 2.5);
@@ -5807,32 +6407,22 @@ function frame(now) {
             .forEach((q, i) => { L.pl[i * 4] = q[1][0]; L.pl[i * 4 + 1] = q[1][1]; L.pl[i * 4 + 2] = q[1][2]; L.pl[i * 4 + 3] = q[1][3] * (1 - ss(0.3, 0.9, S.sunAlt > 0 ? 1 : 0)); });
     }
 
+    if (!SP()) { drawShadow(); bindDetail(); }
     // ---------- 描く ----------
-    gl.bindFramebuffer(gl.FRAMEBUFFER, WARP.on ? (RT.msfb || RT.fb) : null);
-    gl.viewport(0, 0, WARP.tw, WARP.th);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.msfb || RT.fb);
+    gl.viewport(0, 0, WARP.tw, WARP.th); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); // 描き先の画像を、同時に読まないように外しておく
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     // 地形と建物（星の空間では描かない）
     if (!SP()) {
-    gl.useProgram(progLit.p); setLightUniforms(progLit); gl.uniformMatrix4fv(progLit.u.uVP, false, cam.VP);
-    gl.uniform1f(progLit.u.uWinOn, S.winOn); gl.uniform1f(progLit.u.uEmK, CITYB() ? mix(0.25, 1, clamp((-S.sunAlt + 4) / 10, 0, 1)) : 1); /* 渋谷の看板・お店の明かりは、昼は控えめ */ gl.uniform1f(progLit.u.uWinK, 0.8 * clamp((-S.sunAlt + 4) / 10, 0, 1));
-    gl.uniform1f(progLit.u.uNyc, NYCB() && nycTexOk ? 1 : 0);
-    if (NYCB() && nycTexOk) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, nycTex); gl.uniform1i(progLit.u.uNycT, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(progLit.u.uNycO, NYC.ox, NYC.oy, NYC.t0, 0); }
-    gl.uniform1f(progLit.u.uSnow, SNOWY() ? 1 : 0); gl.uniform1f(progLit.u.uGrain, 1); gl.bindVertexArray(terrain.vao.v); gl.drawElements(gl.TRIANGLES, terrain.count, gl.UNSIGNED_INT, 0);
-    gl.uniform1f(progLit.u.uGrain, 0); gl.bindVertexArray(objects.vao.v); gl.drawElements(gl.TRIANGLES, objects.count, gl.UNSIGNED_INT, 0);
-    if (scrV) { gl.useProgram(progScreen.p); const su2 = progScreen.u; gl.uniformMatrix4fv(su2.uVP, false, cam.VP); gl.uniform1f(su2.uT, REDUCE ? 0 : T); gl.uniform3fv(su2.uCam, cam.eye); gl.uniform3fv(su2.uFogC, L.fog); gl.uniform1f(su2.uFogD, L.fogD); gl.bindVertexArray(scrV.vao.v); gl.drawArrays(gl.TRIANGLES, 0, scrV.count); gl.useProgram(progLit.p); }
-    if (farM) { gl.uniform1f(progLit.u.uFogD, FAR_FOGD); gl.bindVertexArray(farM.vao.v); gl.drawElements(gl.TRIANGLES, farM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); }
-    if (libM && NYCB()) { gl.uniform1f(progLit.u.uFogD, 0.00004); gl.bindVertexArray(libM.vao.v); gl.drawElements(gl.TRIANGLES, libM.count, gl.UNSIGNED_INT, 0); gl.uniform1f(progLit.u.uFogD, L.fogD); } // 自由の女神 // 遠景（霧はうすく）
-    drawAvatar(); // 三人称視点の自分の姿（progLit のまま描く）
+    if (!Q_LV[Q.lv].cl) wallDepth([objects, farM]);
+    drawLit(objects, L.fogD); if (farM) drawLit(farM, FAR_FOGD); // 遠景は、霧をうすく
+    if (libM && NYCB()) drawLit(libM, 0.00004); // 自由の女神
+    if (BIOME === 'meadow' || SEASIDE()) drawGrass(); // 地面より先に描く（草にかくれる地面を計算しないため）
+    useLit('g' + groundType(), L.fogD); gl.bindVertexArray(terrain.vao.v); gl.drawElements(gl.TRIANGLES, terrain.count, gl.UNSIGNED_INT, 0);
+    if (scrV) { gl.useProgram(progScreen.p); const su2 = progScreen.u; gl.uniformMatrix4fv(su2.uVP, false, cam.VP); gl.uniform1f(su2.uT, REDUCE ? 0 : T); gl.uniform3fv(su2.uCam, cam.eye); gl.uniform3fv(su2.uFogC, L.fog); gl.uniform1f(su2.uFogD, L.fogD); gl.bindVertexArray(scrV.vao.v); gl.drawArrays(gl.TRIANGLES, 0, scrV.count); }
+    drawAvatar(); // 三人称視点の自分の姿
     if (NYCB()) drawTrees(T); // ニューヨークの公園の木
-    // 草
-    gl.useProgram(progGrass.p); setLightUniforms(progGrass);
-    const gu = progGrass.u;
-    gl.uniformMatrix4fv(gu.uVP, false, cam.VP); gl.uniform3f(gu.uPly, P.x, P.fy, P.z); gl.uniform1f(gu.uS, GS); gl.uniform1f(gu.uT, REDUCE ? 0 : T);
-    gl.uniform1f(gu.uWind, REDUCE ? 0 : 1); gl.uniform1f(gu.uMaskR, MASKR);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.uniform1i(gu.uMask, 0);
-    gl.uniform1f(gu.uSeaM, BIOME === 'city' ? 2 : SEASIDE() ? 1 : 0); gl.uniform1f(gu.uCurv, nearCurv());
-    if (BIOME === 'meadow' || SEASIDE()) { gl.bindVertexArray(grass.vao.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, grass.verts, grass.count); }
     drawSea(); drawPenguins(); drawBears();
     }
 
@@ -5854,7 +6444,7 @@ function frame(now) {
     gl.useProgram(progStar.p);
     const st = progStar.u;
     gl.uniformMatrix4fv(st.uVPs, false, cam.VPs); gl.uniformMatrix3fv(st.uEq, false, S.eqGL); gl.uniform1f(st.uT, T);
-    gl.uniform1f(st.uNight, S.night); gl.uniform1f(st.uSunA, S.sunAlt); gl.uniform1f(st.uMoonW, S.moonW); gl.uniform1f(st.uPx, cam.px); gl.uniform1f(st.uScale, tele.on ? DPR : DPR * WARP.pxs * Math.min(SP() ? 2.2 : 99, (FOV0 / P.fov) ** 0.35)); gl.uniform1f(st.uTele, tele.on ? 1 : 0); gl.uniform1f(st.uSpace, SP() ? 1 : 0);
+    gl.uniform1f(st.uNight, S.night); gl.uniform1f(st.uSunA, S.sunAlt); gl.uniform1f(st.uMoonW, S.moonW); gl.uniform1f(st.uPx, cam.px); gl.uniform1f(st.uScale, tele.on ? DPR * WARP.pxs : DPR * WARP.pxs * Math.min(SP() ? 2.2 : 99, (FOV0 / P.fov) ** 0.35)); gl.uniform1f(st.uTele, tele.on ? 1 : 0); gl.uniform1f(st.uSpace, SP() ? 1 : 0);
     gl.uniform1f(st.uMW, cfg.milky ? 1 : 0); gl.uniform1f(st.uMax, MAXPT); gl.uniform1f(st.uTw, REDUCE ? 0 : DBG.twinkle); gl.uniform1f(st.uBr, DBG.starBr);
     setLPUniforms(progStar, S.lp); gl.uniform1f(st.uNReal, starCountReal);
     gl.bindVertexArray(stars.vao.v);
@@ -5941,15 +6531,15 @@ function frame(now) {
     if (!SP() && !CITYB() && DBG.mist) mists.forEach((q) => { const ox = REDUCE ? 0 : Math.sin(T * q.v + q.p) * 4; sprite(q.x + ox, Math.max(H(q.x, q.z), SEA) + q.oy, q.z, q.w, q.h, [fc[0] * 1.5 * ml + 0.02, fc[1] * 1.5 * ml + 0.025, fc[2] * 1.4 * ml + 0.035, 0.14], false); });
     flushBatch(spr, gl.TRIANGLES);
     gl.disable(gl.BLEND); gl.depthMask(true);
-    if (WARP.on) {
+    {
         if (RT.msfb) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.msfb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, RT.fb); gl.blitFramebuffer(0, 0, RT.w, RT.h, 0, 0, RT.w, RT.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
         gl.disable(gl.DEPTH_TEST);
         gl.useProgram(progWarp.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RT.tex);
-        gl.uniform1i(progWarp.u.uTex, 0); gl.uniform2f(progWarp.u.uM, WARP.Xm, WARP.Ym); gl.uniform2f(progWarp.u.uS, WARP.tx, WARP.ty); gl.uniform1f(progWarp.u.uD, WARP.d);
+        gl.uniform1i(progWarp.u.uTex, 0); gl.uniform2f(progWarp.u.uM, WARP.Xm, WARP.Ym); gl.uniform2f(progWarp.u.uS, WARP.tx, WARP.ty); gl.uniform1f(progWarp.u.uD, WARP.on ? WARP.d : -1);
         gl.bindVertexArray(skyVAO.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    gl.bindVertexArray(null);
+    gl.bindVertexArray(null); gpuEnd();
 
     drawOverlay(dt);
     dbgFrame(rawDt);
@@ -6269,7 +6859,7 @@ function dbgFrame(rawDt) {
     const yaw = ((P.yaw % 360) + 360) % 360, spd = speed === 0 ? '止めている' : speed === 1 ? '実際の速さ' : speed === 86400 ? '1秒で1日' : `${speed}倍`;
     const uf = UFO.st !== 'off' ? `謎の光：${UFO_ST[UFO.st] || UFO.st}` : !started || SP() || tele.on ? '謎の光：ここでは現れない' : `謎の光まで：あと${Math.max(0, Math.ceil(ufoStill() - UFO.still))}秒`;
     h.textContent = [
-        `${Math.round(dbgFps.v)} fps · 解像度 ${DPR.toFixed(2)}倍（${cv.width}×${cv.height}）`,
+        `${Math.round(dbgFps.v)} fps · 解像度 ${DPR.toFixed(2)}倍（${cv.width}×${cv.height}）· 画質 ${Q.lv + 1}/9（${RT.w}×${RT.h}）`,
         `向き ${dirName(yaw)} ${Math.round(yaw)}° · 高度 ${P.pitch.toFixed(1)}° · 視野 ${P.fov.toFixed(1)}°`,
         SP() ? '位置 ―（？？？）' : `位置 x ${P.x.toFixed(1)} · z ${P.z.toFixed(1)} · 地面の高さ ${P.fy.toFixed(1)}m`,
         `${place().n} · 時間 ${spd} · 太陽の高度 ${S.sunAlt.toFixed(1)}°`,
