@@ -574,7 +574,7 @@ body.rail-open #low{right:calc(var(--railw) + 24px)}
         <p class="mnote" id="gpuName" style="overflow-wrap:anywhere"></p>
         <select id="sWarp" hidden><option value="0">なし</option><option value="0.5">あり</option></select>
         <div class="frow"><span class="k" title="三人称視点で見える姿">自分の姿</span>
-          <div class="seg" id="avSeg" role="group" aria-label="自分の姿"><button type="button" data-av="pink">ピンクの服</button><button type="button" data-av="sailor">セーラー服</button></div>
+          <div class="seg" id="avSeg" role="group" aria-label="自分の姿"><button type="button" data-av="pink">ピンクの服</button><button type="button" data-av="sailor">セーラー服</button><button type="button" data-av="moka">モカ</button></div>
         </div>
       </div>
     </details>
@@ -774,7 +774,7 @@ if (!PLACES[cfg.place]) cfg.place = 'tokyo';
 if (cfg.spView !== 'ground') cfg.spView = 'space'; // ？？？を、宇宙から見るか、地上から（地面を消して）見るか
 if (!PLACES[cfg.spSite] || cfg.spSite === 'space') cfg.spSite = 'tokyo'; // 地上から見るときの観測地
 if (cfg.warp !== 0) cfg.warp = 0.5; // 補正は「なし」か「あり（弱め）」の2つ
-if (cfg.avatar !== 'sailor') cfg.avatar = 'pink'; // 三人称視点の自分の姿
+if (!['pink', 'sailor', 'moka'].includes(cfg.avatar)) cfg.avatar = 'pink'; // 三人称視点の自分の姿
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) { } }
 // 観測地「？？？」は、謎の光を追いかけてたどり着くまで一覧に出さない（一度たどり着いたら、次からは一覧に出る）
 const SECRET_KEY = 'StarryNightWalk:v1:secret';
@@ -3529,8 +3529,8 @@ const onWood = (x, z) => Math.hypot(x - DECK.x, z - DECK.z) < DECK.r;
 // 目・ほお・口は顔の表面に貼る小さな板。座標は人の足元が原点、x 右・y うしろ（前は −y）・z 上（m）
 const tpsOn = () => cfg.tps && started && !tele.on && !SP() && P.lie < 0.05;
 // 自分の姿のデータは別ファイル。三人称視点にしたときに読み込む
-const AV_FILES = { pink: 'girl-pink-StarryNightWalk.js', sailor: 'girl-sailor-StarryNightWalk.js' };
-const AV_NAMES = { pink: 'ピンクの服', sailor: 'セーラー服' };
+const AV_FILES = { pink: 'girl-pink-StarryNightWalk.js', sailor: 'girl-sailor-StarryNightWalk.js', moka: 'girl-moka-StarryNightWalk.js' };
+const AV_NAMES = { pink: 'ピンクの服', sailor: 'セーラー服', moka: 'モカ' };
 const avBuilt = {}, avLoad = {}, avBody = { yaw: null, t: 0, idle: 0, blink: 3, blinkEnd: 0, head: [0, 0, 0], htgt: [0, 0, 0], hnext: 3 };
 function loadAvatar(key) {
     if (avLoad[key]) return; avLoad[key] = 'loading';
@@ -3538,7 +3538,10 @@ function loadAvatar(key) {
     sc.onload = () => {
         const D = window.SNW_AV && window.SNW_AV[key];
         if (!D) { avLoad[key] = 'fail'; toast(`自分の姿のデータ（${AV_FILES[key]}）を読み込めませんでした`, 5600); return; }
-        if (D.face && D.face.eyeImg) { // 目の画像があれば、読み込んでから使う（読めないときは描いた目にする）
+        if (D.face && D.face.tex) { // 顔の絵（開いた目・閉じた目）が画像で入っている姿（モカ）。読めないときは描いた目にする
+            Promise.all(D.face.tex.map((src) => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = src; })))
+                .then((a) => { D.face._tex = a; }).catch(() => { }).then(() => { avLoad[key] = 'ok'; });
+        } else if (D.face && D.face.eyeImg) { // 目の画像があれば、読み込んでから使う（読めないときは描いた目にする）
             const im = new Image();
             im.onload = () => { D.face._img = im; avLoad[key] = 'ok'; };
             im.onerror = () => { avLoad[key] = 'ok'; };
@@ -3740,7 +3743,8 @@ function buildAvatar(A) {
     const face = { vao: makeVAO([{ loc: 0, data: fP, size: 3 }, { loc: 1, data: fN, size: 3 }, { loc: 2, data: fC, size: 3 }, { loc: 3, data: fW, size: 2 }, { loc: 4, data: fT, size: 2 }], new Uint32Array(fI)), n: fI.length };
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * (Fc.z1 - Fc.z0) / (Fc.x1 - Fc.x0));
     const mkTex = (closed) => { // 開いた目と閉じた目の2枚（まばたきで入れかえる）
-        drawAvatarFace(cv, Fc, closed);
+        if (Fc._tex) { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(Fc._tex[closed ? 1 : 0], 0, 0, cv.width, cv.height); }
+        else drawAvatarFace(cv, Fc, closed);
         const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
